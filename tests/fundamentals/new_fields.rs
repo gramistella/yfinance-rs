@@ -183,7 +183,7 @@ async fn annual_statements_request_data_ids_and_old_types_together() {
     let income = mock_exact_types(
         &server,
         symbol,
-        "EQT07_12M,annualCostOfRevenue,EQ46Q_12M,EQIEA_12M,annualEBIT,EQ7WE_12M,annualNetIncomeFromContinuingOperations,EQHQA_12M,annualInterestExpense,annualTaxProvision,annualDepreciationAndAmortization,EQAFC_12M",
+        "EQT07_12M,EQ8Y4_12M,EQ46Q_12M,EQIEA_12M,annualEBIT,EQ7WE_12M,annualNetIncomeFromContinuingOperations,EQHQA_12M,EQC28_12M,EQYDI_12M,annualDepreciationAndAmortization,EQAFC_12M",
     );
     let balance = mock_exact_types(
         &server,
@@ -451,17 +451,19 @@ async fn income_statement_processes_all_fields_in_grouped_timeseries_item() {
 async fn income_statement_maps_each_type_to_its_paft_field() {
     let server = MockServer::start();
     let date = "2024-09-30";
+    // Yahoo sends cost of revenue, interest expense and tax provision as negative expenses;
+    // the fork passes them through unchanged.
     let body = timeseries_body(&[
         ("EQT07_12M", &[(date, 1)]),
-        ("annualCostOfRevenue", &[(date, 2)]),
+        ("EQ8Y4_12M", &[(date, -2)]),
         ("EQ46Q_12M", &[(date, 3)]),
         ("EQIEA_12M", &[(date, 4)]),
         ("annualEBIT", &[(date, 5)]),
         ("EQ7WE_12M", &[(date, 6)]),
         ("annualNetIncomeFromContinuingOperations", &[(date, 7)]),
         ("EQHQA_12M", &[(date, 8)]),
-        ("annualInterestExpense", &[(date, 9)]),
-        ("annualTaxProvision", &[(date, 10)]),
+        ("EQC28_12M", &[(date, -9)]),
+        ("EQYDI_12M", &[(date, -10)]),
         ("annualDepreciationAndAmortization", &[(date, 11)]),
         ("EQAFC_12M", &[(date, 12)]),
     ]);
@@ -470,15 +472,15 @@ async fn income_statement_maps_each_type_to_its_paft_field() {
 
     let row = &rows[0];
     assert_eq!(row.total_revenue, Some(usd(1)));
-    assert_eq!(row.cost_of_revenue, Some(usd(2)));
+    assert_eq!(row.cost_of_revenue, Some(usd(-2)));
     assert_eq!(row.gross_profit, Some(usd(3)));
     assert_eq!(row.operating_income, Some(usd(4)));
     assert_eq!(row.ebit, Some(usd(5)));
     assert_eq!(row.net_income, Some(usd(6)));
     assert_eq!(row.net_income_from_continuing_operations, Some(usd(7)));
     assert_eq!(row.normalized_net_income, Some(usd(8)));
-    assert_eq!(row.interest_expense, Some(usd(9)));
-    assert_eq!(row.income_tax_expense, Some(usd(10)));
+    assert_eq!(row.interest_expense, Some(usd(-9)));
+    assert_eq!(row.income_tax_expense, Some(usd(-10)));
     assert_eq!(row.depreciation_and_amortization, Some(usd(11)));
     assert_eq!(row.diluted_average_shares, Some(shares(12)));
 }

@@ -35,12 +35,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - `paft` is now a path dependency on the local fork (`../paft/paft`).
 - Statements now read most fields from Yahoo's Morningstar data IDs
   (`<dataId>_12M`, `_3M`, `_TTM`), requested in the same call as the old
-  types still in use: EBIT, net income from continuing operations, cost of
-  revenue, interest expense, tax provision and depreciation and amortization on
-  the income statement; cash, current debt, total debt, goodwill, other
-  intangible assets and ordinary shares on the balance sheet; net income on the
-  cash flow statement. `normalized_net_income` now follows Morningstar's
-  `NormalizedIncome` definition.
+  types still in use: EBIT, net income from continuing operations and
+  depreciation and amortization on the income statement; cash, current debt,
+  total debt, goodwill, other intangible assets and ordinary shares on the
+  balance sheet; net income on the cash flow statement. `normalized_net_income`
+  now follows Morningstar's `NormalizedIncome` definition.
+- `cost_of_revenue`, `interest_expense` and `income_tax_expense` now come from
+  `CostOfRevenue`, `InterestExpenseNetOfCapitalizedInterest` and
+  `ProvisionForIncomeTax`, and keep Yahoo's sign: expenses are negative. Banks
+  have no `InterestExpenseNetOfCapitalizedInterest` rows, so their
+  `interest_expense` is `None`.
 - Each observation is matched to its period by its `asOfDate`, not by its
   position in the series, and an observation without `asOfDate` is dropped
   with a diagnostic. Its value is `restatedValue`, falling back to

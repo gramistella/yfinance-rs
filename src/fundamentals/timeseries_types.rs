@@ -33,7 +33,8 @@ pub(super) mod income {
 
     /// `TotalRevenue`.
     pub(in crate::fundamentals) const TOTAL_REVENUE: TimeseriesType = DataId("EQT07");
-    pub(in crate::fundamentals) const COST_OF_REVENUE: TimeseriesType = Legacy("CostOfRevenue");
+    /// `CostOfRevenue`, negative as Yahoo sends it.
+    pub(in crate::fundamentals) const COST_OF_REVENUE: TimeseriesType = DataId("EQ8Y4");
     /// `GrossProfit`.
     pub(in crate::fundamentals) const GROSS_PROFIT: TimeseriesType = DataId("EQ46Q");
     /// `TotalOperatingProfitLoss`.
@@ -45,8 +46,11 @@ pub(super) mod income {
         Legacy("NetIncomeFromContinuingOperations");
     /// `NormalizedIncome`, which Morningstar defines differently from Yahoo's old type.
     pub(in crate::fundamentals) const NORMALIZED_INCOME: TimeseriesType = DataId("EQHQA");
-    pub(in crate::fundamentals) const INTEREST_EXPENSE: TimeseriesType = Legacy("InterestExpense");
-    pub(in crate::fundamentals) const TAX_PROVISION: TimeseriesType = Legacy("TaxProvision");
+    /// `InterestExpenseNetOfCapitalizedInterest`, negative as Yahoo sends it. Banks have no
+    /// rows.
+    pub(in crate::fundamentals) const INTEREST_EXPENSE: TimeseriesType = DataId("EQC28");
+    /// `ProvisionForIncomeTax`, negative for a tax expense as Yahoo sends it.
+    pub(in crate::fundamentals) const TAX_PROVISION: TimeseriesType = DataId("EQYDI");
     pub(in crate::fundamentals) const DEPRECIATION_AND_AMORTIZATION: TimeseriesType =
         Legacy("DepreciationAndAmortization");
     /// `DilutedWeightedAverageSharesOutstanding`, a share count.
