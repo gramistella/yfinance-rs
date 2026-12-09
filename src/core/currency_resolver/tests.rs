@@ -11,12 +11,13 @@ use super::{
 };
 use crate::core::{
     CallOptions, DataQuality, ProjectionContext, ProjectionIssue, YfClient, YfCurrencyInference,
-    YfCurrencyPurpose, YfError, YfWarning, client::CacheMode,
+    YfCurrencyPurpose, YfError, YfWarning,
+    client::{Backoff, CacheMode, RetryConfig},
 };
 use httpmock::{Method::GET, MockServer};
 use paft::Decimal;
 use paft::money::{Currency, IsoCurrency};
-use std::num::NonZeroUsize;
+use std::{num::NonZeroUsize, time::Duration};
 use url::Url;
 
 fn unit(code: &str) -> ResolvedCurrencyUnit {
@@ -32,6 +33,15 @@ fn currency(unit: &ResolvedCurrencyUnit) -> Currency {
 
 fn test_options() -> CallOptions {
     CallOptions::default().with_cache_mode(CacheMode::Use)
+}
+
+/// The default retry policy without the backoff sleeps, for tests that go
+/// through a failing response.
+fn zero_backoff_retry_config() -> RetryConfig {
+    RetryConfig {
+        backoff: Backoff::Fixed(Duration::ZERO),
+        ..RetryConfig::default()
+    }
 }
 
 fn assert_inferred_currency_projection(
@@ -632,6 +642,7 @@ async fn listing_inference_uses_yahoo_quote_units() {
     });
     let client = YfClient::builder()
         .base_quote_v7(Url::parse(&format!("{}/v7/finance/quote", server.base_url())).unwrap())
+        .retry_config(zero_backoff_retry_config())
         .build()
         .unwrap();
 
@@ -662,15 +673,20 @@ async fn failed_quote_enrichment_is_not_cached() {
             .query_param("symbols", "MISS");
         then.status(500);
     });
+    let retry = zero_backoff_retry_config();
+    let attempts_per_fetch = retry.max_retries as usize + 1;
     let client = YfClient::builder()
         .base_quote_v7(Url::parse(&format!("{}/v7/finance/quote", server.base_url())).unwrap())
+        .retry_config(retry)
         .build()
         .unwrap();
 
     client.enrich_quote_hints("MISS", &test_options()).await;
+    assert_eq!(quote_mock.calls(), attempts_per_fetch);
     client.enrich_quote_hints("MISS", &test_options()).await;
 
-    assert!(quote_mock.calls() > 1);
+    // The second enrichment fetches again because the failure was not cached.
+    assert_eq!(quote_mock.calls(), 2 * attempts_per_fetch);
     assert!(
         client
             .cached_currency_hints("MISS")

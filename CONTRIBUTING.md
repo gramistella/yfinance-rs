@@ -36,6 +36,30 @@ just test
 just test-offline
 ```
 
+### One suite
+
+All integration tests build into one binary, `tests/all/main.rs`, with one
+module per suite (`analysis`, `auth`, `core`, `currency`, `download`, `esg`,
+`fundamentals`, `history`, `holders`, `news`, `profile`, `quotes`,
+`quotes_status_mapping`, `screener`, `search`, `stream`, `ticker`). The
+`test-offline`, `test-live`, `test-record`, `test-with-fixdir`, `test-full`
+and `test-full-debug` recipes take a suite name as their first argument and
+run `cargo test --test all -- <suite>::`, which selects exactly that suite:
+
+```bash
+just test-offline history
+just test-record fundamentals
+```
+
+Test-name filters after the suite replace the suite filter, because libtest
+ORs filters and keeping both would run the whole suite. They match anywhere in
+the `all` binary, so use a name unique there or a module path:
+
+```bash
+just test-live ticker live_quote_smoke     # runs: --test all -- live_quote_smoke
+just test-offline analysis::price_target   # module path, no suite argument
+```
+
 ### Lint & Format
 
 ```bash
