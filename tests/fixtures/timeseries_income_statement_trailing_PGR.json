@@ -333,7 +333,47 @@
             "PGR"
           ],
           "type": [
+            "EQFK8_TTM"
+          ]
+        }
+      },
+      {
+        "meta": {
+          "symbol": [
+            "PGR"
+          ],
+          "type": [
             "EQIEA_TTM"
+          ]
+        }
+      },
+      {
+        "meta": {
+          "symbol": [
+            "PGR"
+          ],
+          "type": [
+            "EQTCY_TTM"
+          ]
+        }
+      },
+      {
+        "meta": {
+          "symbol": [
+            "PGR"
+          ],
+          "type": [
+            "EQYWG_TTM"
+          ]
+        }
+      },
+      {
+        "meta": {
+          "symbol": [
+            "PGR"
+          ],
+          "type": [
+            "EQWH1_TTM"
           ]
         }
       },

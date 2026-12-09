@@ -13,8 +13,8 @@ use crate::{
         },
         diagnostics::{
             WireProjection, WireRaw, optional_money_decimal_with_currency_issue,
-            optional_price_f64_with_currency_issue, required_parsed, required_period,
-            required_timestamp,
+            optional_price_decimal_with_currency_issue, optional_price_f64_with_currency_issue,
+            required_parsed, required_period, required_timestamp,
         },
         wire::{BorrowedWireValue, RawDate, RawDecimal, RawNumU64, WireField, WireValue},
     },
@@ -22,14 +22,14 @@ use crate::{
 };
 use paft::domain::ReportingPeriod;
 use paft::fundamentals::profile::ShareCount;
-use paft::money::{Currency, Money, QuantityAmount};
+use paft::money::{Currency, Money, Price, QuantityAmount};
 use url::Url;
 
 use super::fetch::{fetch_modules_body, parse_modules};
 use super::timeseries_types::{TimeseriesType, balance, cashflow, income};
 use super::{
     BalanceSheetRow, CashflowRow, Earnings, EarningsQuarter, EarningsQuarterEps, EarningsYear,
-    IncomeStatementRow, StatementPeriod,
+    IncomeStatementRow, MaturitySchedule, StatementPeriod,
 };
 
 const SECONDS_PER_DAY: i64 = 24 * 60 * 60;
@@ -646,10 +646,36 @@ where
     Ok(())
 }
 
+/// Converts a statement value to an amount in the statement's currency, such as `Money` or a
+/// per-share `Price`.
+type CurrencyConversion<V> = fn(
+    &mut ProjectionContext,
+    &'static str,
+    Option<&str>,
+    Option<&ResolvedCurrencyUnit>,
+    Option<&ProjectionIssue>,
+    Option<paft::Decimal>,
+    &'static str,
+) -> Result<Option<V>, YfError>;
+
 fn process_statement_money_values<T>(
     item: TimeseriesItem<'_, T>,
     create_row: fn(ReportingPeriod) -> T,
     assign_money: fn(&mut T, TimeseriesType, Option<Money>),
+) -> Result<(), YfError> {
+    process_statement_currency_values(
+        item,
+        create_row,
+        optional_money_decimal_with_currency_issue,
+        assign_money,
+    )
+}
+
+fn process_statement_currency_values<T, V>(
+    item: TimeseriesItem<'_, T>,
+    create_row: fn(ReportingPeriod) -> T,
+    convert: CurrencyConversion<V>,
+    assign_amount: fn(&mut T, TimeseriesType, Option<V>),
 ) -> Result<(), YfError> {
     let TimeseriesItem {
         series,
@@ -670,7 +696,7 @@ fn process_statement_money_values<T>(
         rows_map,
         create_row,
         |ctx, row, observation, value, row_key| {
-            let money = match timeseries_value_currency_issue(
+            let amount = match timeseries_value_currency_issue(
                 observation.currency_code,
                 expected_currency_code,
                 ignore_value_currency_codes,
@@ -679,7 +705,7 @@ fn process_statement_money_values<T>(
                     ctx.omitted_present_field("timeseries.value", Some(row_key), issue)?;
                     None
                 }
-                None => optional_money_decimal_with_currency_issue(
+                None => convert(
                     ctx,
                     "timeseries.value",
                     Some(row_key),
@@ -689,7 +715,7 @@ fn process_statement_money_values<T>(
                     "statement monetary value",
                 )?,
             };
-            assign_money(row, series, money);
+            assign_amount(row, series, amount);
             Ok(())
         },
     )
@@ -826,6 +852,12 @@ fn assign_income_statement_money(
                 money.and_then(|money| (&money * -paft::Decimal::ONE).ok());
         }
         income::STOCK_BASED_COMPENSATION => row.stock_based_compensation = money,
+        income::RESEARCH_AND_DEVELOPMENT => row.research_and_development = money,
+        income::SELLING_GENERAL_AND_ADMINISTRATIVE => {
+            row.selling_general_and_administrative = money;
+        }
+        income::INTEREST_INCOME => row.interest_income = money,
+        income::NET_INTEREST_INCOME => row.net_interest_income = money,
         _ => {}
     }
 }
@@ -983,8 +1015,55 @@ fn assign_balance_sheet_money(
         balance::NET_PPE => row.net_property_plant_equipment = money,
         balance::GOODWILL => row.goodwill = money,
         balance::OTHER_INTANGIBLE_ASSETS => row.intangible_assets = money,
-        _ => {}
+        balance::WORKING_CAPITAL => row.working_capital = money,
+        balance::TANGIBLE_BOOK_VALUE => row.tangible_book_value = money,
+        balance::INVESTED_CAPITAL => row.invested_capital = money,
+        _ => {
+            if let Some(part) = maturity_part(&balance::DEBT_MATURITIES, series) {
+                assign_maturity_part(&mut row.debt_maturities, part, money);
+            } else if let Some(part) = maturity_part(&balance::OPERATING_LEASE_MATURITIES, series) {
+                assign_maturity_part(&mut row.operating_lease_maturities, part, money);
+            }
+        }
     }
+}
+
+/// The position of `series` in a maturity schedule's data IDs, which follow the order of
+/// `MaturitySchedule`'s fields.
+fn maturity_part(schedule: &[TimeseriesType; 7], series: TimeseriesType) -> Option<usize> {
+    schedule.iter().position(|part| *part == series)
+}
+
+/// Sets one part of a maturity schedule. The schedule is created by its first part with a
+/// value, so it stays `None` when Yahoo sends no part for the period. Yahoo sends each part
+/// independently: some companies report only a few of the years.
+fn assign_maturity_part(
+    schedule: &mut Option<MaturitySchedule>,
+    part: usize,
+    money: Option<Money>,
+) {
+    let Some(money) = money else {
+        return;
+    };
+    let schedule = schedule.get_or_insert(MaturitySchedule {
+        year_1: None,
+        year_2: None,
+        year_3: None,
+        year_4: None,
+        year_5: None,
+        beyond: None,
+        total: None,
+    });
+    let field = match part {
+        0 => &mut schedule.year_1,
+        1 => &mut schedule.year_2,
+        2 => &mut schedule.year_3,
+        3 => &mut schedule.year_4,
+        4 => &mut schedule.year_5,
+        5 => &mut schedule.beyond,
+        _ => &mut schedule.total,
+    };
+    *field = Some(money);
 }
 
 fn assign_balance_sheet_shares(
@@ -992,13 +1071,15 @@ fn assign_balance_sheet_shares(
     series: TimeseriesType,
     shares: Option<u64>,
 ) {
-    if series == balance::COMMON_SHARES_OUTSTANDING {
-        row.shares_outstanding = shares;
+    match series {
+        balance::COMMON_SHARES_OUTSTANDING => row.shares_outstanding = shares,
+        balance::COMMON_SHARES_TREASURY => row.treasury_shares = shares,
+        _ => {}
     }
 }
 
 fn process_balance_sheet_item(item: TimeseriesItem<'_, BalanceSheetRow>) -> Result<(), YfError> {
-    if item.series == balance::COMMON_SHARES_OUTSTANDING {
+    if balance::SHARE_COUNTS.contains(&item.series) {
         process_statement_values::<RawNumU64, _>(
             item,
             empty_balance_sheet_row,
@@ -1018,7 +1099,15 @@ pub(super) async fn balance_sheet(
 ) -> Result<YfResponse<Vec<BalanceSheetRow>>, YfError> {
     let types = [
         &balance::MONETARY[..],
-        &[balance::COMMON_SHARES_OUTSTANDING],
+        &balance::DEBT_MATURITIES,
+        &balance::OPERATING_LEASE_MATURITIES,
+        &balance::SHARE_COUNTS,
+    ]
+    .concat();
+    let monetary_types = [
+        &balance::MONETARY[..],
+        &balance::DEBT_MATURITIES,
+        &balance::OPERATING_LEASE_MATURITIES,
     ]
     .concat();
 
@@ -1030,7 +1119,7 @@ pub(super) async fn balance_sheet(
             override_currency,
             options,
             types: &types,
-            monetary_types: &balance::MONETARY,
+            monetary_types: &monetary_types,
             endpoint_name: "balance_sheet",
         },
         process_balance_sheet_item,
@@ -1075,7 +1164,28 @@ fn assign_cashflow_money(row: &mut CashflowRow, series: TimeseriesType, money: O
         cashflow::STOCK_BASED_COMPENSATION => row.stock_based_compensation = money,
         cashflow::REPURCHASE_OF_CAPITAL_STOCK => row.repurchase_of_capital_stock = money,
         cashflow::CHANGE_IN_WORKING_CAPITAL => row.change_in_working_capital = money,
+        cashflow::INCOME_TAXES_PAID => row.income_taxes_paid = money,
+        cashflow::DILUTED_AFFO => row.diluted_adjusted_funds_from_operations = money,
         _ => {}
+    }
+}
+
+fn assign_cashflow_price(row: &mut CashflowRow, series: TimeseriesType, price: Option<Price>) {
+    if series == cashflow::DILUTED_AFFO_PER_SHARE {
+        row.diluted_adjusted_funds_from_operations_per_share = price;
+    }
+}
+
+fn process_cashflow_item(item: TimeseriesItem<'_, CashflowRow>) -> Result<(), YfError> {
+    if item.series == cashflow::DILUTED_AFFO_PER_SHARE {
+        process_statement_currency_values(
+            item,
+            empty_cashflow_row,
+            optional_price_decimal_with_currency_issue,
+            assign_cashflow_price,
+        )
+    } else {
+        process_statement_money_values(item, empty_cashflow_row, assign_cashflow_money)
     }
 }
 
@@ -1086,6 +1196,7 @@ pub(super) async fn cashflow(
     override_currency: Option<Currency>,
     options: &CallOptions,
 ) -> Result<YfResponse<Vec<CashflowRow>>, YfError> {
+    let types = [&cashflow::MONETARY[..], &[cashflow::DILUTED_AFFO_PER_SHARE]].concat();
     let mut result = fetch_timeseries_data(
         TimeseriesRequest {
             client,
@@ -1093,11 +1204,11 @@ pub(super) async fn cashflow(
             period,
             override_currency,
             options,
-            types: &cashflow::MONETARY,
-            monetary_types: &cashflow::MONETARY,
+            types: &types,
+            monetary_types: &types,
             endpoint_name: "cash_flow",
         },
-        |item| process_statement_money_values(item, empty_cashflow_row, assign_cashflow_money),
+        process_cashflow_item,
     )
     .await?;
 

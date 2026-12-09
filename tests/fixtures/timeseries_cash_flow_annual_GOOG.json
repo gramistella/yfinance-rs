@@ -235,6 +235,53 @@
         ]
       },
       {
+        "EQ2GM_12M": [
+          {
+            "asOfDate": "2021-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ2GM",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "-13.41B",
+              "raw": -13412000000.0
+            }
+          },
+          {
+            "asOfDate": "2022-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ2GM",
+            "periodType": "12M",
+            "reportedValue": {
+              "fmt": "-18.89B",
+              "raw": -18892000000.0
+            }
+          },
+          {
+            "asOfDate": "2023-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ2GM",
+            "periodType": "12M",
+            "reportedValue": {
+              "fmt": "-19.16B",
+              "raw": -19164000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "GOOG"
+          ],
+          "type": [
+            "EQ2GM_12M"
+          ]
+        },
+        "timestamp": [
+          1640908800,
+          1672444800,
+          1703980800
+        ]
+      },
+      {
         "EQQUA_12M": [
           {
             "asOfDate": "2022-12-31",
@@ -465,6 +512,26 @@
           1735603200,
           1767139200
         ]
+      },
+      {
+        "meta": {
+          "symbol": [
+            "GOOG"
+          ],
+          "type": [
+            "EQR84_12M"
+          ]
+        }
+      },
+      {
+        "meta": {
+          "symbol": [
+            "GOOG"
+          ],
+          "type": [
+            "EQX6C_12M"
+          ]
+        }
       }
     ]
   }

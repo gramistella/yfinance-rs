@@ -212,6 +212,36 @@
         "timestamp": [
           1790726400
         ]
+      },
+      {
+        "meta": {
+          "symbol": [
+            "NVO"
+          ],
+          "type": [
+            "EQX6C_TTM"
+          ]
+        }
+      },
+      {
+        "meta": {
+          "symbol": [
+            "NVO"
+          ],
+          "type": [
+            "EQ2GM_TTM"
+          ]
+        }
+      },
+      {
+        "meta": {
+          "symbol": [
+            "NVO"
+          ],
+          "type": [
+            "EQR84_TTM"
+          ]
+        }
       }
     ]
   }

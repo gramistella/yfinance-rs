@@ -58,11 +58,22 @@ pub(super) mod income {
         TimeseriesType("EQ2LG");
     /// `TaxRateCalculated`, a ratio.
     pub(in crate::fundamentals) const TAX_RATE: TimeseriesType = TimeseriesType("EQ4ZG");
+    /// `ResearchAndDevelopmentExpenses`, negative as Yahoo sends it.
+    pub(in crate::fundamentals) const RESEARCH_AND_DEVELOPMENT: TimeseriesType =
+        TimeseriesType("EQWH1");
+    /// `SellingGeneralAndAdministrativeExpenses`, negative as Yahoo sends it. For banks it is
+    /// a broader non-interest expense.
+    pub(in crate::fundamentals) const SELLING_GENERAL_AND_ADMINISTRATIVE: TimeseriesType =
+        TimeseriesType("EQYWG");
+    /// `InterestIncome`. Banks have no rows.
+    pub(in crate::fundamentals) const INTEREST_INCOME: TimeseriesType = TimeseriesType("EQTCY");
+    /// `NetInterestIncome`. Only banks have rows.
+    pub(in crate::fundamentals) const NET_INTEREST_INCOME: TimeseriesType = TimeseriesType("EQFK8");
     /// `DilutedWeightedAverageSharesOutstanding`, a share count.
     pub(in crate::fundamentals) const DILUTED_AVERAGE_SHARES: TimeseriesType =
         TimeseriesType("EQAFC");
 
-    pub(in crate::fundamentals) const MONETARY: [TimeseriesType; 14] = [
+    pub(in crate::fundamentals) const MONETARY: [TimeseriesType; 18] = [
         TOTAL_REVENUE,
         COST_OF_REVENUE,
         GROSS_PROFIT,
@@ -77,6 +88,10 @@ pub(super) mod income {
         TAX_PROVISION,
         DEPRECIATION_AND_AMORTIZATION,
         STOCK_BASED_COMPENSATION,
+        RESEARCH_AND_DEVELOPMENT,
+        SELLING_GENERAL_AND_ADMINISTRATIVE,
+        INTEREST_INCOME,
+        NET_INTEREST_INCOME,
     ];
 }
 
@@ -109,6 +124,9 @@ pub(super) mod balance {
     /// issued, not outstanding.
     pub(in crate::fundamentals) const COMMON_SHARES_OUTSTANDING: TimeseriesType =
         TimeseriesType("EQIZJ");
+    /// `CommonSharesTreasury`, a share count.
+    pub(in crate::fundamentals) const COMMON_SHARES_TREASURY: TimeseriesType =
+        TimeseriesType("EQYA3");
     /// `TotalCurrentAssets`.
     pub(in crate::fundamentals) const CURRENT_ASSETS: TimeseriesType = TimeseriesType("EQGNO");
     /// `TotalCurrentLiabilities`.
@@ -131,7 +149,14 @@ pub(super) mod balance {
     pub(in crate::fundamentals) const OTHER_INTANGIBLE_ASSETS: TimeseriesType =
         TimeseriesType("EQ01L");
 
-    pub(in crate::fundamentals) const MONETARY: [TimeseriesType; 18] = [
+    /// `WorkingCapital`.
+    pub(in crate::fundamentals) const WORKING_CAPITAL: TimeseriesType = TimeseriesType("EQZSD");
+    /// `TangibleBookValue`, which for banks includes preferred stock.
+    pub(in crate::fundamentals) const TANGIBLE_BOOK_VALUE: TimeseriesType = TimeseriesType("EQDS8");
+    /// `InvestedCapital`: total equity plus `TotalDebt`, so customer deposits for banks.
+    pub(in crate::fundamentals) const INVESTED_CAPITAL: TimeseriesType = TimeseriesType("EQ4YW");
+
+    pub(in crate::fundamentals) const MONETARY: [TimeseriesType; 21] = [
         TOTAL_ASSETS,
         TOTAL_LIABILITIES,
         STOCKHOLDERS_EQUITY,
@@ -150,6 +175,38 @@ pub(super) mod balance {
         NET_PPE,
         GOODWILL,
         OTHER_INTANGIBLE_ASSETS,
+        WORKING_CAPITAL,
+        TANGIBLE_BOOK_VALUE,
+        INVESTED_CAPITAL,
+    ];
+
+    /// The share counts, which aren't money.
+    pub(in crate::fundamentals) const SHARE_COUNTS: [TimeseriesType; 2] =
+        [COMMON_SHARES_OUTSTANDING, COMMON_SHARES_TREASURY];
+
+    /// `DebtDueInYear1` … `DebtDueInYear5`, `DebtDueBeyond` and `DebtMaturityScheduleTotal`,
+    /// in the order of `MaturitySchedule`'s fields.
+    pub(in crate::fundamentals) const DEBT_MATURITIES: [TimeseriesType; 7] = [
+        TimeseriesType("EQGV8"),
+        TimeseriesType("EQ5MV"),
+        TimeseriesType("EQOUC"),
+        TimeseriesType("EQDDR"),
+        TimeseriesType("EQHP2"),
+        TimeseriesType("EQH7L"),
+        TimeseriesType("EQMWL"),
+    ];
+
+    /// `OperatingLeaseDueInYear1` … `OperatingLeaseDueInYear5`, `OperatingLeaseDueBeyond` and
+    /// `OperatingLeaseObligationMaturityScheduleTotal`, in the order of `MaturitySchedule`'s
+    /// fields.
+    pub(in crate::fundamentals) const OPERATING_LEASE_MATURITIES: [TimeseriesType; 7] = [
+        TimeseriesType("EQ253"),
+        TimeseriesType("EQ7H7"),
+        TimeseriesType("EQA37"),
+        TimeseriesType("EQ15C"),
+        TimeseriesType("EQ07R"),
+        TimeseriesType("EQ5WT"),
+        TimeseriesType("EQH7Q"),
     ];
 }
 
@@ -181,7 +238,15 @@ pub(super) mod cashflow {
     pub(in crate::fundamentals) const CHANGE_IN_WORKING_CAPITAL: TimeseriesType =
         TimeseriesType("EQXNQ");
 
-    pub(in crate::fundamentals) const MONETARY: [TimeseriesType; 8] = [
+    /// `IncomeTaxPaidSupplemental`, negative for tax paid as Yahoo sends it.
+    pub(in crate::fundamentals) const INCOME_TAXES_PAID: TimeseriesType = TimeseriesType("EQ2GM");
+    /// `ReportedDilutedAdjustedFundsFromOperations`, a REIT's diluted AFFO, a total.
+    pub(in crate::fundamentals) const DILUTED_AFFO: TimeseriesType = TimeseriesType("EQX6C");
+    /// `ReportedDilutedAdjustedFundsFromOperationsPerShare`, a per-share amount.
+    pub(in crate::fundamentals) const DILUTED_AFFO_PER_SHARE: TimeseriesType =
+        TimeseriesType("EQR84");
+
+    pub(in crate::fundamentals) const MONETARY: [TimeseriesType; 10] = [
         OPERATING_CASH_FLOW,
         CAPITAL_EXPENDITURE_CALCULATED,
         NET_INCOME,
@@ -190,5 +255,7 @@ pub(super) mod cashflow {
         STOCK_BASED_COMPENSATION,
         REPURCHASE_OF_CAPITAL_STOCK,
         CHANGE_IN_WORKING_CAPITAL,
+        INCOME_TAXES_PAID,
+        DILUTED_AFFO,
     ];
 }

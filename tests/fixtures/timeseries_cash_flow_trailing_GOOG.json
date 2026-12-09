@@ -78,6 +78,42 @@
         ]
       },
       {
+        "EQ2GM_TTM": [
+          {
+            "asOfDate": "2022-09-30",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ2GM",
+            "periodType": "TTM",
+            "restatedValue": {
+              "fmt": "-13.41B",
+              "raw": -13412000000.0
+            }
+          },
+          {
+            "asOfDate": "2024-09-30",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ2GM",
+            "periodType": "TTM",
+            "reportedValue": {
+              "fmt": "-19.16B",
+              "raw": -19164000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "GOOG"
+          ],
+          "type": [
+            "EQ2GM_TTM"
+          ]
+        },
+        "timestamp": [
+          1664496000,
+          1727654400
+        ]
+      },
+      {
         "EQ9RO_TTM": [
           {
             "asOfDate": "2026-09-30",
@@ -201,6 +237,26 @@
         "timestamp": [
           1790726400
         ]
+      },
+      {
+        "meta": {
+          "symbol": [
+            "GOOG"
+          ],
+          "type": [
+            "EQX6C_TTM"
+          ]
+        }
+      },
+      {
+        "meta": {
+          "symbol": [
+            "GOOG"
+          ],
+          "type": [
+            "EQR84_TTM"
+          ]
+        }
       }
     ]
   }

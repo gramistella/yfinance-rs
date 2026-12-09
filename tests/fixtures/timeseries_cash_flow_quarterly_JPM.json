@@ -210,6 +210,75 @@
         ]
       },
       {
+        "EQ2GM_3M": [
+          {
+            "asOfDate": "2025-09-30",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ2GM",
+            "periodType": "3M",
+            "restatedValue": {
+              "fmt": "1.51B",
+              "raw": 1512000000.0
+            }
+          },
+          {
+            "asOfDate": "2025-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ2GM",
+            "periodType": "3M",
+            "restatedValue": {
+              "fmt": "-2.14B",
+              "raw": -2136000000.0
+            }
+          },
+          {
+            "asOfDate": "2026-03-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ2GM",
+            "periodType": "3M",
+            "restatedValue": {
+              "fmt": "-917.00M",
+              "raw": -917000000.0
+            }
+          },
+          {
+            "asOfDate": "2026-06-30",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ2GM",
+            "periodType": "3M",
+            "restatedValue": {
+              "fmt": "-5.12B",
+              "raw": -5119000000.0
+            }
+          },
+          {
+            "asOfDate": "2026-09-30",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ2GM",
+            "periodType": "3M",
+            "restatedValue": {
+              "fmt": "-3.84B",
+              "raw": -3836000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "JPM"
+          ],
+          "type": [
+            "EQ2GM_3M"
+          ]
+        },
+        "timestamp": [
+          1759190400,
+          1767139200,
+          1774915200,
+          1782777600,
+          1790726400
+        ]
+      },
+      {
         "EQQUA_3M": [
           {
             "asOfDate": "2025-09-30",
@@ -422,7 +491,27 @@
             "JPM"
           ],
           "type": [
+            "EQR84_3M"
+          ]
+        }
+      },
+      {
+        "meta": {
+          "symbol": [
+            "JPM"
+          ],
+          "type": [
             "EQ2LG_3M"
+          ]
+        }
+      },
+      {
+        "meta": {
+          "symbol": [
+            "JPM"
+          ],
+          "type": [
+            "EQX6C_3M"
           ]
         }
       },

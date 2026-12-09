@@ -7,7 +7,7 @@ mod wire;
 
 pub use model::{
     BalanceSheetRow, Calendar, CashflowRow, Earnings, EarningsQuarter, EarningsQuarterEps,
-    EarningsYear, IncomeStatementRow, ShareCount,
+    EarningsYear, IncomeStatementRow, MaturitySchedule, ShareCount,
 };
 
 use crate::core::{CallOptions, DataQuality, YfClient, YfError, YfResponse};

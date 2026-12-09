@@ -1,7 +1,9 @@
 use httpmock::Method::GET;
 use httpmock::MockServer;
-use paft::fundamentals::statements::{BalanceSheetRow, CashflowRow, IncomeStatementRow};
-use paft::money::{Currency, IsoCurrency, Money, QuantityAmount};
+use paft::fundamentals::statements::{
+    BalanceSheetRow, CashflowRow, IncomeStatementRow, MaturitySchedule,
+};
+use paft::money::{Currency, IsoCurrency, Money, Price, QuantityAmount};
 use serde_json::json;
 use url::Url;
 use yfinance_rs::{FundamentalsBuilder, ProjectionIssue, Ticker, YfClient, YfWarning};
@@ -183,17 +185,17 @@ async fn annual_statements_request_their_data_ids() {
     let income = mock_exact_types(
         &server,
         symbol,
-        "EQT07_12M,EQ8Y4_12M,EQ46Q_12M,EQIEA_12M,EQQWX_12M,EQ7WE_12M,EQVHZ_12M,EQHQA_12M,EQAKX_12M,EQNHK_12M,EQC28_12M,EQYDI_12M,EQ41Y_12M,EQ2LG_12M,EQAFC_12M,EQ4ZG_12M",
+        "EQT07_12M,EQ8Y4_12M,EQ46Q_12M,EQIEA_12M,EQQWX_12M,EQ7WE_12M,EQVHZ_12M,EQHQA_12M,EQAKX_12M,EQNHK_12M,EQC28_12M,EQYDI_12M,EQ41Y_12M,EQ2LG_12M,EQWH1_12M,EQYWG_12M,EQTCY_12M,EQFK8_12M,EQAFC_12M,EQ4ZG_12M",
     );
     let balance = mock_exact_types(
         &server,
         symbol,
-        "EQYZU_12M,EQRG7_12M,EQTCA_12M,EQWXW_12M,EQW4W_12M,EQJGY_12M,EQIPG_12M,EQRIO_12M,EQCAM_12M,EQGNO_12M,EQVQ9_12M,EQHUP_12M,EQ7Y2_12M,EQF4K_12M,EQNFD_12M,EQ4VM_12M,EQBSX_12M,EQ01L_12M,EQIZJ_12M",
+        "EQYZU_12M,EQRG7_12M,EQTCA_12M,EQWXW_12M,EQW4W_12M,EQJGY_12M,EQIPG_12M,EQRIO_12M,EQCAM_12M,EQGNO_12M,EQVQ9_12M,EQHUP_12M,EQ7Y2_12M,EQF4K_12M,EQNFD_12M,EQ4VM_12M,EQBSX_12M,EQ01L_12M,EQZSD_12M,EQDS8_12M,EQ4YW_12M,EQGV8_12M,EQ5MV_12M,EQOUC_12M,EQDDR_12M,EQHP2_12M,EQH7L_12M,EQMWL_12M,EQ253_12M,EQ7H7_12M,EQA37_12M,EQ15C_12M,EQ07R_12M,EQ5WT_12M,EQH7Q_12M,EQIZJ_12M,EQYA3_12M",
     );
     let cashflow = mock_exact_types(
         &server,
         symbol,
-        "EQ9RO_12M,EQUZ0_12M,EQ7WE_12M,EQ41Y_12M,EQQUA_12M,EQ2LG_12M,EQB2X_12M,EQXNQ_12M",
+        "EQ9RO_12M,EQUZ0_12M,EQ7WE_12M,EQ41Y_12M,EQQUA_12M,EQ2LG_12M,EQB2X_12M,EQXNQ_12M,EQ2GM_12M,EQX6C_12M,EQR84_12M",
     );
     let ticker = Ticker::new(&timeseries_client(&server), symbol);
 
@@ -451,8 +453,8 @@ async fn income_statement_processes_all_fields_in_grouped_timeseries_item() {
 async fn income_statement_maps_each_type_to_its_paft_field() {
     let server = MockServer::start();
     let date = "2024-09-30";
-    // Yahoo sends cost of revenue, interest expense and tax provision as negative expenses;
-    // the fork passes them through unchanged.
+    // Yahoo sends cost of revenue, interest expense, tax provision, R&D and SG&A as
+    // negative expenses; the fork passes them through unchanged.
     let body = timeseries_body(&[
         ("EQT07_12M", &[(date, 1)]),
         ("EQ8Y4_12M", &[(date, -2)]),
@@ -468,6 +470,10 @@ async fn income_statement_maps_each_type_to_its_paft_field() {
         ("EQAKX_12M", &[(date, 13)]),
         ("EQNHK_12M", &[(date, 14)]),
         ("EQ2LG_12M", &[(date, 15)]),
+        ("EQWH1_12M", &[(date, -16)]),
+        ("EQYWG_12M", &[(date, -17)]),
+        ("EQTCY_12M", &[(date, 18)]),
+        ("EQFK8_12M", &[(date, 19)]),
     ]);
 
     let rows = annual_income(&server, "INCOME", &body).await;
@@ -487,6 +493,10 @@ async fn income_statement_maps_each_type_to_its_paft_field() {
     assert_eq!(row.total_unusual_items, Some(usd(13)));
     assert_eq!(row.tax_effect_of_unusual_items, Some(usd(14)));
     assert_eq!(row.stock_based_compensation, Some(usd(15)));
+    assert_eq!(row.research_and_development, Some(usd(-16)));
+    assert_eq!(row.selling_general_and_administrative, Some(usd(-17)));
+    assert_eq!(row.interest_income, Some(usd(18)));
+    assert_eq!(row.net_interest_income, Some(usd(19)));
 }
 
 #[tokio::test]
@@ -609,6 +619,10 @@ async fn balance_sheet_maps_each_type_to_its_paft_field() {
         ("EQBSX_12M", &[(date, 15)]),
         ("EQ01L_12M", &[(date, 16)]),
         ("EQIZJ_12M", &[(date, 17)]),
+        ("EQZSD_12M", &[(date, -18)]),
+        ("EQDS8_12M", &[(date, -19)]),
+        ("EQ4YW_12M", &[(date, 20)]),
+        ("EQYA3_12M", &[(date, 21)]),
     ]);
 
     let rows = annual_balance_sheet(&server, "BALANCE", &body).await;
@@ -631,6 +645,89 @@ async fn balance_sheet_maps_each_type_to_its_paft_field() {
     assert_eq!(row.goodwill, Some(usd(15)));
     assert_eq!(row.intangible_assets, Some(usd(16)));
     assert_eq!(row.shares_outstanding, Some(17));
+    assert_eq!(row.working_capital, Some(usd(-18)));
+    assert_eq!(row.tangible_book_value, Some(usd(-19)));
+    assert_eq!(row.invested_capital, Some(usd(20)));
+    assert_eq!(row.treasury_shares, Some(21));
+}
+
+fn schedule(parts: [Option<i64>; 7]) -> MaturitySchedule {
+    let [year_1, year_2, year_3, year_4, year_5, beyond, total] = parts.map(|part| part.map(usd));
+    MaturitySchedule {
+        year_1,
+        year_2,
+        year_3,
+        year_4,
+        year_5,
+        beyond,
+        total,
+    }
+}
+
+#[tokio::test]
+async fn maturity_schedules_map_each_data_id_to_its_part() {
+    let server = MockServer::start();
+    let date = "2025-12-31";
+    // The total first, because the items of a response arrive in any order.
+    let body = timeseries_body(&[
+        ("EQMWL_12M", &[(date, 7)]),
+        ("EQGV8_12M", &[(date, 1)]),
+        ("EQ5MV_12M", &[(date, 2)]),
+        ("EQOUC_12M", &[(date, 3)]),
+        ("EQDDR_12M", &[(date, 4)]),
+        ("EQHP2_12M", &[(date, 5)]),
+        ("EQH7L_12M", &[(date, 6)]),
+        ("EQH7Q_12M", &[(date, 17)]),
+        ("EQ253_12M", &[(date, 11)]),
+        ("EQ7H7_12M", &[(date, 12)]),
+        ("EQA37_12M", &[(date, 13)]),
+        ("EQ15C_12M", &[(date, 14)]),
+        ("EQ07R_12M", &[(date, 15)]),
+        ("EQ5WT_12M", &[(date, 16)]),
+    ]);
+
+    let rows = annual_balance_sheet(&server, "MATURITIES", &body).await;
+
+    let row = &rows[0];
+    assert_eq!(
+        row.debt_maturities,
+        Some(schedule([1, 2, 3, 4, 5, 6, 7].map(Some)))
+    );
+    assert_eq!(
+        row.operating_lease_maturities,
+        Some(schedule([11, 12, 13, 14, 15, 16, 17].map(Some)))
+    );
+}
+
+#[tokio::test]
+async fn maturity_schedule_keeps_missing_parts_missing() {
+    let server = MockServer::start();
+    let body = timeseries_body(&[
+        ("EQH7L_12M", &[("2025-12-31", 6)]),
+        ("EQGV8_12M", &[("2025-12-31", 0)]),
+    ]);
+
+    let rows = annual_balance_sheet(&server, "SOMEPARTS", &body).await;
+
+    assert_eq!(
+        rows[0].debt_maturities,
+        Some(schedule([Some(0), None, None, None, None, Some(6), None]))
+    );
+}
+
+#[tokio::test]
+async fn maturity_schedules_are_missing_without_any_part() {
+    let server = MockServer::start();
+    let body = timeseries_body(&[
+        ("EQYZU_12M", &[("2025-12-31", 1)]),
+        ("EQGV8_12M", &[("2024-12-31", 2)]),
+    ]);
+
+    let rows = annual_balance_sheet(&server, "NOPARTS", &body).await;
+
+    let row = row_for(&rows, "2025-12-31", |row| row.period.to_string());
+    assert_eq!(row.debt_maturities, None);
+    assert_eq!(row.operating_lease_maturities, None);
 }
 
 #[tokio::test]
@@ -728,6 +825,8 @@ async fn cashflow_maps_each_type_to_its_paft_field() {
         ("EQ2LG_12M", &[(date, 6)]),
         ("EQB2X_12M", &[(date, -7)]),
         ("EQXNQ_12M", &[(date, -8)]),
+        ("EQ2GM_12M", &[(date, -9)]),
+        ("EQX6C_12M", &[(date, 10)]),
     ]);
 
     let rows = annual_cashflow(&server, "CASHFLOW", &body).await;
@@ -740,6 +839,39 @@ async fn cashflow_maps_each_type_to_its_paft_field() {
     assert_eq!(row.stock_based_compensation, Some(usd(6)));
     assert_eq!(row.repurchase_of_capital_stock, Some(usd(-7)));
     assert_eq!(row.change_in_working_capital, Some(usd(-8)));
+    assert_eq!(row.income_taxes_paid, Some(usd(-9)));
+    assert_eq!(row.diluted_adjusted_funds_from_operations, Some(usd(10)));
+}
+
+#[tokio::test]
+async fn diluted_affo_per_share_is_a_price_in_the_statement_currency() {
+    let server = MockServer::start();
+    let symbol = "AFFO";
+    let body = r#"{
+      "timeseries": {
+        "result": [{
+          "meta": {},
+          "EQR84_12M": [{"asOfDate": "2025-12-31", "currencyCode": "GBP", "restatedValue": {"raw": 4.28}}]
+        }],
+        "error": null
+      }
+    }"#;
+    let mock = mock_timeseries(&server, symbol, body);
+
+    let response = FundamentalsBuilder::new(&timeseries_client(&server), symbol)
+        .cashflow_with_diagnostics(false, None)
+        .await
+        .unwrap();
+
+    mock.assert();
+    assert!(response.diagnostics.is_empty());
+    assert_eq!(
+        response.data[0].diluted_adjusted_funds_from_operations_per_share,
+        Some(Price::new(
+            paft::Decimal::from_str_exact("4.28").unwrap(),
+            Currency::Iso(IsoCurrency::GBP)
+        ))
+    );
 }
 
 #[tokio::test]

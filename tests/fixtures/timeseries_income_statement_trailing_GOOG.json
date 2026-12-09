@@ -103,6 +103,31 @@
         ]
       },
       {
+        "EQTCY_TTM": [
+          {
+            "asOfDate": "2026-09-30",
+            "currencyCode": "USD",
+            "dataIdV2": "EQTCY",
+            "periodType": "TTM",
+            "restatedValue": {
+              "fmt": "5.79B",
+              "raw": 5788000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "GOOG"
+          ],
+          "type": [
+            "EQTCY_TTM"
+          ]
+        },
+        "timestamp": [
+          1790726400
+        ]
+      },
+      {
         "EQYDI_TTM": [
           {
             "asOfDate": "2026-09-30",
@@ -228,6 +253,31 @@
         ]
       },
       {
+        "EQWH1_TTM": [
+          {
+            "asOfDate": "2026-09-30",
+            "currencyCode": "USD",
+            "dataIdV2": "EQWH1",
+            "periodType": "TTM",
+            "restatedValue": {
+              "fmt": "-74.46B",
+              "raw": -74463000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "GOOG"
+          ],
+          "type": [
+            "EQWH1_TTM"
+          ]
+        },
+        "timestamp": [
+          1790726400
+        ]
+      },
+      {
         "EQ2LG_TTM": [
           {
             "asOfDate": "2026-09-30",
@@ -296,6 +346,31 @@
           ],
           "type": [
             "EQNHK_TTM"
+          ]
+        },
+        "timestamp": [
+          1790726400
+        ]
+      },
+      {
+        "EQYWG_TTM": [
+          {
+            "asOfDate": "2026-09-30",
+            "currencyCode": "USD",
+            "dataIdV2": "EQYWG",
+            "periodType": "TTM",
+            "restatedValue": {
+              "fmt": "-55.26B",
+              "raw": -55259000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "GOOG"
+          ],
+          "type": [
+            "EQYWG_TTM"
           ]
         },
         "timestamp": [
@@ -401,6 +476,16 @@
         "timestamp": [
           1790726400
         ]
+      },
+      {
+        "meta": {
+          "symbol": [
+            "GOOG"
+          ],
+          "type": [
+            "EQFK8_TTM"
+          ]
+        }
       }
     ]
   }

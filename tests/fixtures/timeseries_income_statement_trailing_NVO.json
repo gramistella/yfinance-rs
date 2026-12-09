@@ -28,6 +28,31 @@
         ]
       },
       {
+        "EQYWG_TTM": [
+          {
+            "asOfDate": "2026-09-30",
+            "currencyCode": "DKK",
+            "dataIdV2": "EQYWG",
+            "periodType": "TTM",
+            "restatedValue": {
+              "fmt": "-63.22B",
+              "raw": -63217000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "NVO"
+          ],
+          "type": [
+            "EQYWG_TTM"
+          ]
+        },
+        "timestamp": [
+          1790726400
+        ]
+      },
+      {
         "EQ7WE_TTM": [
           {
             "asOfDate": "2026-09-30",
@@ -178,6 +203,31 @@
         ]
       },
       {
+        "EQTCY_TTM": [
+          {
+            "asOfDate": "2026-09-30",
+            "currencyCode": "DKK",
+            "dataIdV2": "EQTCY",
+            "periodType": "TTM",
+            "restatedValue": {
+              "fmt": "9.37B",
+              "raw": 9373000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "NVO"
+          ],
+          "type": [
+            "EQTCY_TTM"
+          ]
+        },
+        "timestamp": [
+          1790726400
+        ]
+      },
+      {
         "EQC28_TTM": [
           {
             "asOfDate": "2025-12-31",
@@ -221,6 +271,31 @@
           ],
           "type": [
             "EQYDI_TTM"
+          ]
+        },
+        "timestamp": [
+          1790726400
+        ]
+      },
+      {
+        "EQWH1_TTM": [
+          {
+            "asOfDate": "2026-09-30",
+            "currencyCode": "DKK",
+            "dataIdV2": "EQWH1",
+            "periodType": "TTM",
+            "restatedValue": {
+              "fmt": "-62.62B",
+              "raw": -62622000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "NVO"
+          ],
+          "type": [
+            "EQWH1_TTM"
           ]
         },
         "timestamp": [
@@ -412,6 +487,16 @@
         "timestamp": [
           1790726400
         ]
+      },
+      {
+        "meta": {
+          "symbol": [
+            "NVO"
+          ],
+          "type": [
+            "EQFK8_TTM"
+          ]
+        }
       }
     ]
   }

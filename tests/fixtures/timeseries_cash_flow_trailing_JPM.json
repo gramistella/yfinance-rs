@@ -53,6 +53,31 @@
         ]
       },
       {
+        "EQ2GM_TTM": [
+          {
+            "asOfDate": "2026-09-30",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ2GM",
+            "periodType": "TTM",
+            "restatedValue": {
+              "fmt": "-12.01B",
+              "raw": -12008000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "JPM"
+          ],
+          "type": [
+            "EQ2GM_TTM"
+          ]
+        },
+        "timestamp": [
+          1790726400
+        ]
+      },
+      {
         "EQQUA_TTM": [
           {
             "asOfDate": "2026-09-30",
@@ -158,6 +183,16 @@
             "JPM"
           ],
           "type": [
+            "EQX6C_TTM"
+          ]
+        }
+      },
+      {
+        "meta": {
+          "symbol": [
+            "JPM"
+          ],
+          "type": [
             "EQ2LG_TTM"
           ]
         }
@@ -169,6 +204,16 @@
           ],
           "type": [
             "EQUZ0_TTM"
+          ]
+        }
+      },
+      {
+        "meta": {
+          "symbol": [
+            "JPM"
+          ],
+          "type": [
+            "EQR84_TTM"
           ]
         }
       }

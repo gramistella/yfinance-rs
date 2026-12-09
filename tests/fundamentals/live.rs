@@ -86,8 +86,9 @@ async fn live_cached_rows_statements_for_record() {
 
     let client = yfinance_rs::YfClient::builder().build().unwrap();
 
-    // GOOG, JPM and PGR use Yahoo's N, B and I statement templates; NVO reports in DKK.
-    for symbol in ["GOOG", "JPM", "PGR", "NVO"] {
+    // GOOG, JPM and PGR use Yahoo's N, B and I statement templates; NVO reports in DKK; O is a
+    // REIT with AFFO.
+    for symbol in ["GOOG", "JPM", "PGR", "NVO", "O"] {
         let t = yfinance_rs::Ticker::new(&client, symbol);
         t.income_stmt(None).await.unwrap();
         t.quarterly_income_stmt(None).await.unwrap();

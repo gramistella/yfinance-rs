@@ -1,7 +1,9 @@
 //! Checks the rows the fork builds from recorded fixtures against the rows Tenable cached
 //! before the fork moved to Yahoo's Morningstar data IDs. Each case lists every way its
 //! rows differ from the cache, and why. Record the fixtures with
-//! `live_cached_rows_statements_for_record`.
+//! `live_cached_rows_statements_for_record`. The fields for the planned analysis sections,
+//! which the cache doesn't have, are checked against the fixtures' raw values in
+//! `planned_fields.rs` instead.
 
 use std::collections::BTreeMap;
 
@@ -18,6 +20,8 @@ mod jpm;
 mod nvo;
 #[path = "cached_rows/pgr.rs"]
 mod pgr;
+#[path = "cached_rows/planned_fields.rs"]
+mod planned_fields;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Statement {
@@ -26,7 +30,7 @@ enum Statement {
     CashFlow,
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 enum Period {
     Annual,
     Quarterly,
@@ -55,6 +59,23 @@ struct Case {
     /// Cached periods the fork builds no row for.
     dropped_periods: &'static [&'static str],
 }
+
+/// The fields for the planned analysis sections, left out of the comparison with the cache.
+const PLANNED_SECTION_FIELDS: [&str; 13] = [
+    "research_and_development",
+    "selling_general_and_administrative",
+    "interest_income",
+    "net_interest_income",
+    "working_capital",
+    "tangible_book_value",
+    "invested_capital",
+    "treasury_shares",
+    "debt_maturities",
+    "operating_lease_maturities",
+    "income_taxes_paid",
+    "diluted_adjusted_funds_from_operations",
+    "diluted_adjusted_funds_from_operations_per_share",
+];
 
 /// Income statement expenses that the fork now reads from data IDs. Yahoo sends them
 /// negative and the fork passes them through, while the cache has Yahoo's old positive
@@ -155,14 +176,18 @@ fn expected_rows(case: &Case) -> Vec<(String, Values)> {
     rows
 }
 
-/// The rows the fork builds from the case's fixture, in the order it returns them.
+/// The rows the fork builds from the case's fixture, in the order it returns them, without the
+/// planned-section fields. Rows that hold only those fields are left out.
 async fn actual_rows(case: &Case) -> Vec<(String, Values)> {
-    let rows = fork_rows(case).await;
+    let rows = fork_rows(case.symbol, case.statement, case.period).await;
     rows.iter()
         .map(|row| {
             let mut values = Values::new();
             let mut period = None;
             for (field, value) in row.as_object().expect("a row serializes to an object") {
+                if PLANNED_SECTION_FIELDS.contains(&field.as_str()) {
+                    continue;
+                }
                 match value {
                     serde_json::Value::Null => {}
                     serde_json::Value::String(text) if field == "period" => {
@@ -183,21 +208,22 @@ async fn actual_rows(case: &Case) -> Vec<(String, Values)> {
             }
             (period.expect("row period"), values)
         })
+        .filter(|(_, values)| !values.is_empty())
         .collect()
 }
 
-async fn fork_rows(case: &Case) -> Vec<serde_json::Value> {
-    let endpoint = match case.statement {
+/// The rows the fork builds from the fixture for `symbol`, statement and period, serialized.
+async fn fork_rows(symbol: &str, statement: Statement, period: Period) -> Vec<serde_json::Value> {
+    let endpoint = match statement {
         Statement::Income => "income_statement",
         Statement::Balance => "balance_sheet",
         Statement::CashFlow => "cash_flow",
     };
-    let prefix = match case.period {
+    let prefix = match period {
         Period::Annual => "annual",
         Period::Quarterly => "quarterly",
         Period::Trailing => "trailing",
     };
-    let symbol = case.symbol;
     let body = crate::common::fixture(&format!("timeseries_{endpoint}_{prefix}"), symbol, "json");
     let server = MockServer::start();
     let mock = server.mock(|when, then| {
@@ -223,7 +249,7 @@ async fn fork_rows(case: &Case) -> Vec<serde_json::Value> {
         .unwrap();
     let ticker = Ticker::new(&client, symbol);
 
-    let rows = match (case.statement, case.period) {
+    let rows = match (statement, period) {
         (Statement::Income, Period::Annual) => serialized(ticker.income_stmt(None).await),
         (Statement::Income, Period::Quarterly) => {
             serialized(ticker.quarterly_income_stmt(None).await)

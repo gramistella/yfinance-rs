@@ -29,6 +29,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   trailing-twelve-month row (the `trailing` timeseries prefix) for the latest
   trailing period, or `None` when Yahoo has no trailing data.
 - The other statement fields added in the `paft` fork stay `None`.
+- Statements now fill the fields for Tenable's planned analysis sections from
+  Morningstar data IDs, keeping Yahoo's signs: `research_and_development`,
+  `selling_general_and_administrative` (both negative), `interest_income` and
+  `net_interest_income` on the income statement; `working_capital`,
+  `tangible_book_value`, `invested_capital`, `treasury_shares`,
+  `debt_maturities` and `operating_lease_maturities` on the balance sheet; and
+  `income_taxes_paid` (negative for tax paid),
+  `diluted_adjusted_funds_from_operations` and
+  `diluted_adjusted_funds_from_operations_per_share` (a `Price`) on the cash
+  flow statement. A maturity schedule is `None` when Yahoo sends none of its
+  parts. `MaturitySchedule` is re-exported.
 
 ### Changed
 

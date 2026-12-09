@@ -905,6 +905,16 @@
             "PGR"
           ],
           "type": [
+            "EQYWG_3M"
+          ]
+        }
+      },
+      {
+        "meta": {
+          "symbol": [
+            "PGR"
+          ],
+          "type": [
             "EQ46Q_3M"
           ]
         }
@@ -926,6 +936,36 @@
           ],
           "type": [
             "EQ8Y4_3M"
+          ]
+        }
+      },
+      {
+        "meta": {
+          "symbol": [
+            "PGR"
+          ],
+          "type": [
+            "EQFK8_3M"
+          ]
+        }
+      },
+      {
+        "meta": {
+          "symbol": [
+            "PGR"
+          ],
+          "type": [
+            "EQTCY_3M"
+          ]
+        }
+      },
+      {
+        "meta": {
+          "symbol": [
+            "PGR"
+          ],
+          "type": [
+            "EQWH1_3M"
           ]
         }
       }

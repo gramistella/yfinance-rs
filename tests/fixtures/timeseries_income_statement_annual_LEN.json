@@ -3,6 +3,64 @@
     "error": null,
     "result": [
       {
+        "EQYWG_12M": [
+          {
+            "asOfDate": "2022-11-30",
+            "currencyCode": "USD",
+            "dataIdV2": "EQYWG",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "-414.50M",
+              "raw": -414498000.0
+            }
+          },
+          {
+            "asOfDate": "2023-11-30",
+            "currencyCode": "USD",
+            "dataIdV2": "EQYWG",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "-501.34M",
+              "raw": -501338000.0
+            }
+          },
+          {
+            "asOfDate": "2024-11-30",
+            "currencyCode": "USD",
+            "dataIdV2": "EQYWG",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "-648.99M",
+              "raw": -648986000.0
+            }
+          },
+          {
+            "asOfDate": "2025-11-30",
+            "currencyCode": "USD",
+            "dataIdV2": "EQYWG",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "-636.72M",
+              "raw": -636718000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "LEN"
+          ],
+          "type": [
+            "EQYWG_12M"
+          ]
+        },
+        "timestamp": [
+          1669766400,
+          1701302400,
+          1732924800,
+          1764460800
+        ]
+      },
+      {
         "EQNHK_12M": [
           {
             "asOfDate": "2022-11-30",
@@ -879,6 +937,36 @@
           ],
           "type": [
             "EQC28_12M"
+          ]
+        }
+      },
+      {
+        "meta": {
+          "symbol": [
+            "LEN"
+          ],
+          "type": [
+            "EQWH1_12M"
+          ]
+        }
+      },
+      {
+        "meta": {
+          "symbol": [
+            "LEN"
+          ],
+          "type": [
+            "EQFK8_12M"
+          ]
+        }
+      },
+      {
+        "meta": {
+          "symbol": [
+            "LEN"
+          ],
+          "type": [
+            "EQTCY_12M"
           ]
         }
       }

@@ -153,6 +153,31 @@
         ]
       },
       {
+        "EQFK8_TTM": [
+          {
+            "asOfDate": "2026-09-30",
+            "currencyCode": "USD",
+            "dataIdV2": "EQFK8",
+            "periodType": "TTM",
+            "restatedValue": {
+              "fmt": "102.91B",
+              "raw": 102908000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "JPM"
+          ],
+          "type": [
+            "EQFK8_TTM"
+          ]
+        },
+        "timestamp": [
+          1790726400
+        ]
+      },
+      {
         "EQNHK_TTM": [
           {
             "asOfDate": "2026-09-30",
@@ -171,6 +196,31 @@
           ],
           "type": [
             "EQNHK_TTM"
+          ]
+        },
+        "timestamp": [
+          1790726400
+        ]
+      },
+      {
+        "EQYWG_TTM": [
+          {
+            "asOfDate": "2026-09-30",
+            "currencyCode": "USD",
+            "dataIdV2": "EQYWG",
+            "periodType": "TTM",
+            "restatedValue": {
+              "fmt": "-97.92B",
+              "raw": -97920000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "JPM"
+          ],
+          "type": [
+            "EQYWG_TTM"
           ]
         },
         "timestamp": [
@@ -278,7 +328,27 @@
             "JPM"
           ],
           "type": [
+            "EQTCY_TTM"
+          ]
+        }
+      },
+      {
+        "meta": {
+          "symbol": [
+            "JPM"
+          ],
+          "type": [
             "EQQWX_TTM"
+          ]
+        }
+      },
+      {
+        "meta": {
+          "symbol": [
+            "JPM"
+          ],
+          "type": [
+            "EQWH1_TTM"
           ]
         }
       },

@@ -128,6 +128,29 @@ pub fn optional_price_f64_with_currency_issue(
     )
 }
 
+pub fn optional_price_decimal_with_currency_issue(
+    ctx: &mut ProjectionContext,
+    path: &'static str,
+    key: Option<&str>,
+    unit: Option<&ResolvedCurrencyUnit>,
+    currency_issue: Option<&ProjectionIssue>,
+    value: Option<Decimal>,
+    target: &'static str,
+) -> Result<Option<paft::money::Price>, YfError> {
+    optional_with_unit_with_currency_issue(
+        ctx,
+        path,
+        key,
+        CurrencyUnitContext {
+            unit,
+            issue: currency_issue,
+        },
+        value,
+        target,
+        ResolvedCurrencyUnit::price_from_decimal,
+    )
+}
+
 fn optional_with_unit_with_currency_issue<T, U>(
     ctx: &mut ProjectionContext,
     path: &'static str,
