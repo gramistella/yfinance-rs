@@ -1,5 +1,7 @@
 mod common;
 
+#[path = "fundamentals/cached_rows.rs"]
+mod fundamentals_cached_rows;
 #[path = "fundamentals/caching_synthetic.rs"]
 mod fundamentals_caching_synth;
 #[path = "fundamentals/live.rs"]

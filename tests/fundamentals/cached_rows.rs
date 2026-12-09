@@ -1,0 +1,295 @@
+//! Checks the rows the fork builds from recorded fixtures against the rows Tenable cached
+//! before the fork moved to Yahoo's Morningstar data IDs. Each case lists every way its
+//! rows differ from the cache, and why. Record the fixtures with
+//! `live_cached_rows_statements_for_record`.
+
+use std::collections::BTreeMap;
+
+use httpmock::Method::GET;
+use httpmock::MockServer;
+use url::Url;
+use yfinance_rs::{Ticker, YfClient};
+
+#[path = "cached_rows/goog.rs"]
+mod goog;
+#[path = "cached_rows/jpm.rs"]
+mod jpm;
+#[path = "cached_rows/nvo.rs"]
+mod nvo;
+#[path = "cached_rows/pgr.rs"]
+mod pgr;
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Statement {
+    Income,
+    Balance,
+    CashFlow,
+}
+
+#[derive(Clone, Copy)]
+enum Period {
+    Annual,
+    Quarterly,
+    Trailing,
+}
+
+/// A statement row: its period and every field that has a value.
+struct Row {
+    period: &'static str,
+    values: &'static [(&'static str, &'static str)],
+}
+
+struct Case {
+    symbol: &'static str,
+    statement: Statement,
+    period: Period,
+    /// The currency of every money value.
+    currency: &'static str,
+    /// The cached rows, with the signs they were cached with.
+    cached: &'static [Row],
+    /// `(period, field, value)` the fork now builds in place of the cached value, where
+    /// `None` means the field is now missing.
+    changes: &'static [(&'static str, &'static str, Option<&'static str>)],
+    /// Rows for periods the cache doesn't have.
+    added_rows: &'static [Row],
+    /// Cached periods the fork builds no row for.
+    dropped_periods: &'static [&'static str],
+}
+
+/// Income statement expenses that the fork now reads from data IDs. Yahoo sends them
+/// negative and the fork passes them through, while the cache has Yahoo's old positive
+/// values.
+const NEGATIVE_EXPENSES: [&str; 3] = ["cost_of_revenue", "income_tax_expense", "interest_expense"];
+
+type Values = BTreeMap<String, String>;
+
+fn values(row: &Row) -> Values {
+    row.values
+        .iter()
+        .map(|&(field, value)| (field.to_owned(), value.to_owned()))
+        .collect()
+}
+
+fn negated(value: &str) -> String {
+    value
+        .strip_prefix('-')
+        .map_or_else(|| format!("-{value}"), str::to_owned)
+}
+
+/// The rows the fork should build, newest first.
+fn expected_rows(case: &Case) -> Vec<(String, Values)> {
+    let mut rows: Vec<(String, Values)> = case
+        .cached
+        .iter()
+        .filter(|row| !case.dropped_periods.contains(&row.period))
+        .map(|row| {
+            let mut values = values(row);
+            if case.statement == Statement::Income {
+                for field in NEGATIVE_EXPENSES {
+                    if let Some(value) = values.get_mut(field) {
+                        *value = negated(value);
+                    }
+                }
+            }
+            (row.period.to_owned(), values)
+        })
+        .collect();
+
+    for &(period, field, value) in case.changes {
+        let (_, values) = rows
+            .iter_mut()
+            .find(|(row_period, _)| row_period == period)
+            .unwrap_or_else(|| panic!("change for {period}, which has no cached row"));
+        match value {
+            Some(value) => values.insert(field.to_owned(), value.to_owned()),
+            None => values.remove(field),
+        };
+    }
+
+    rows.extend(
+        case.added_rows
+            .iter()
+            .map(|row| (row.period.to_owned(), values(row))),
+    );
+    rows.sort_by(|(a, _), (b, _)| b.cmp(a));
+    rows
+}
+
+/// The rows the fork builds from the case's fixture, in the order it returns them.
+async fn actual_rows(case: &Case) -> Vec<(String, Values)> {
+    let rows = fork_rows(case).await;
+    rows.iter()
+        .map(|row| {
+            let mut values = Values::new();
+            let mut period = None;
+            for (field, value) in row.as_object().expect("a row serializes to an object") {
+                match value {
+                    serde_json::Value::Null => {}
+                    serde_json::Value::String(text) if field == "period" => {
+                        period = Some(text.clone());
+                    }
+                    serde_json::Value::Object(money) => {
+                        assert_eq!(money["currency"], case.currency, "{field}");
+                        let amount = money["amount"].as_str().expect("money amount");
+                        values.insert(field.clone(), amount.to_owned());
+                    }
+                    serde_json::Value::String(text) => {
+                        values.insert(field.clone(), text.clone());
+                    }
+                    other => {
+                        values.insert(field.clone(), other.to_string());
+                    }
+                }
+            }
+            (period.expect("row period"), values)
+        })
+        .collect()
+}
+
+async fn fork_rows(case: &Case) -> Vec<serde_json::Value> {
+    let endpoint = match case.statement {
+        Statement::Income => "income_statement",
+        Statement::Balance => "balance_sheet",
+        Statement::CashFlow => "cash_flow",
+    };
+    let prefix = match case.period {
+        Period::Annual => "annual",
+        Period::Quarterly => "quarterly",
+        Period::Trailing => "trailing",
+    };
+    let symbol = case.symbol;
+    let body = crate::common::fixture(&format!("timeseries_{endpoint}_{prefix}"), symbol, "json");
+    let server = MockServer::start();
+    let mock = server.mock(|when, then| {
+        when.method(GET)
+            .path(format!(
+                "/ws/fundamentals-timeseries/v1/finance/timeseries/{symbol}"
+            ))
+            .query_param("crumb", "crumb");
+        then.status(200)
+            .header("content-type", "application/json")
+            .body(&body);
+    });
+    let client = YfClient::builder()
+        .base_timeseries(
+            Url::parse(&format!(
+                "{}/ws/fundamentals-timeseries/v1/finance/timeseries/",
+                server.base_url()
+            ))
+            .unwrap(),
+        )
+        ._preauth("cookie", "crumb")
+        .build()
+        .unwrap();
+    let ticker = Ticker::new(&client, symbol);
+
+    let rows = match (case.statement, case.period) {
+        (Statement::Income, Period::Annual) => serialized(ticker.income_stmt(None).await),
+        (Statement::Income, Period::Quarterly) => {
+            serialized(ticker.quarterly_income_stmt(None).await)
+        }
+        (Statement::Income, Period::Trailing) => {
+            serialized(ticker.ttm_income_stmt().await.map(Vec::from_iter))
+        }
+        (Statement::Balance, Period::Annual) => serialized(ticker.balance_sheet(None).await),
+        (Statement::Balance, Period::Quarterly) => {
+            serialized(ticker.quarterly_balance_sheet(None).await)
+        }
+        (Statement::Balance, Period::Trailing) => unreachable!("no trailing balance sheet"),
+        (Statement::CashFlow, Period::Annual) => serialized(ticker.cashflow(None).await),
+        (Statement::CashFlow, Period::Quarterly) => {
+            serialized(ticker.quarterly_cashflow(None).await)
+        }
+        (Statement::CashFlow, Period::Trailing) => {
+            serialized(ticker.ttm_cashflow().await.map(Vec::from_iter))
+        }
+    };
+    mock.assert();
+    rows
+}
+
+fn serialized<T: serde::Serialize>(
+    rows: Result<Vec<T>, yfinance_rs::core::YfError>,
+) -> Vec<serde_json::Value> {
+    rows.unwrap()
+        .iter()
+        .map(|row| serde_json::to_value(row).unwrap())
+        .collect()
+}
+
+async fn assert_matches_cache(case: &Case) {
+    assert_eq!(actual_rows(case).await, expected_rows(case));
+}
+
+macro_rules! cached_row_tests {
+    ($($name:ident => $case:path),* $(,)?) => {
+        $(
+            #[tokio::test]
+            async fn $name() {
+                assert_matches_cache(&$case).await;
+            }
+        )*
+    };
+}
+
+// Tenable cached no quarterly income statement or cash flow for JPM.
+cached_row_tests! {
+    goog_income_annual => goog::INCOME_ANNUAL,
+    goog_income_quarterly => goog::INCOME_QUARTERLY,
+    goog_income_trailing => goog::INCOME_TRAILING,
+    goog_balance_annual => goog::BALANCE_ANNUAL,
+    goog_balance_quarterly => goog::BALANCE_QUARTERLY,
+    goog_cash_flow_annual => goog::CASH_FLOW_ANNUAL,
+    goog_cash_flow_quarterly => goog::CASH_FLOW_QUARTERLY,
+    goog_cash_flow_trailing => goog::CASH_FLOW_TRAILING,
+    jpm_income_annual => jpm::INCOME_ANNUAL,
+    jpm_income_trailing => jpm::INCOME_TRAILING,
+    jpm_balance_annual => jpm::BALANCE_ANNUAL,
+    jpm_balance_quarterly => jpm::BALANCE_QUARTERLY,
+    jpm_cash_flow_annual => jpm::CASH_FLOW_ANNUAL,
+    jpm_cash_flow_trailing => jpm::CASH_FLOW_TRAILING,
+    pgr_income_annual => pgr::INCOME_ANNUAL,
+    pgr_income_quarterly => pgr::INCOME_QUARTERLY,
+    pgr_income_trailing => pgr::INCOME_TRAILING,
+    pgr_balance_annual => pgr::BALANCE_ANNUAL,
+    pgr_balance_quarterly => pgr::BALANCE_QUARTERLY,
+    pgr_cash_flow_annual => pgr::CASH_FLOW_ANNUAL,
+    pgr_cash_flow_quarterly => pgr::CASH_FLOW_QUARTERLY,
+    pgr_cash_flow_trailing => pgr::CASH_FLOW_TRAILING,
+    nvo_income_annual => nvo::INCOME_ANNUAL,
+    nvo_income_quarterly => nvo::INCOME_QUARTERLY,
+    nvo_income_trailing => nvo::INCOME_TRAILING,
+    nvo_balance_annual => nvo::BALANCE_ANNUAL,
+    nvo_balance_quarterly => nvo::BALANCE_QUARTERLY,
+    nvo_cash_flow_annual => nvo::CASH_FLOW_ANNUAL,
+    nvo_cash_flow_quarterly => nvo::CASH_FLOW_QUARTERLY,
+    nvo_cash_flow_trailing => nvo::CASH_FLOW_TRAILING,
+}
+
+/// Tenable cached LEN after Yahoo stopped sending the old revenue and diluted share types,
+/// so its cache has neither. LEN's fiscal year ends in November.
+#[tokio::test]
+async fn len_has_revenue_and_diluted_shares_for_four_fiscal_years() {
+    let case = Case {
+        symbol: "LEN",
+        statement: Statement::Income,
+        period: Period::Annual,
+        currency: "USD",
+        cached: &[],
+        changes: &[],
+        added_rows: &[],
+        dropped_periods: &[],
+    };
+
+    let rows = actual_rows(&case).await;
+
+    let periods: Vec<&str> = rows.iter().map(|(period, _)| period.as_str()).collect();
+    assert_eq!(
+        periods,
+        ["2025-11-30", "2024-11-30", "2023-11-30", "2022-11-30"]
+    );
+    for (period, values) in &rows {
+        assert!(values.contains_key("total_revenue"), "{period}");
+        assert!(values.contains_key("diluted_average_shares"), "{period}");
+    }
+}

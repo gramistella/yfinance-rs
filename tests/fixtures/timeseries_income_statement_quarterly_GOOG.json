@@ -3,66 +3,204 @@
     "error": null,
     "result": [
       {
-        "meta": {
-          "symbol": [
-            "GOOG"
-          ],
-          "type": [
-            "quarterlyTaxProvision"
-          ]
-        },
-        "quarterlyTaxProvision": [
+        "EQ7WE_3M": [
           {
             "asOfDate": "2025-09-30",
             "currencyCode": "USD",
-            "dataId": 20145,
+            "dataIdV2": "EQ7WE",
             "periodType": "3M",
-            "reportedValue": {
-              "fmt": "9.01B",
-              "raw": 9008000000.0
+            "restatedValue": {
+              "fmt": "34.98B",
+              "raw": 34979000000.0
             }
           },
           {
             "asOfDate": "2025-12-31",
             "currencyCode": "USD",
-            "dataId": 20145,
+            "dataIdV2": "EQ7WE",
             "periodType": "3M",
-            "reportedValue": {
-              "fmt": "4.66B",
-              "raw": 4662000000.0
+            "restatedValue": {
+              "fmt": "34.45B",
+              "raw": 34455000000.0
             }
           },
           {
             "asOfDate": "2026-03-31",
             "currencyCode": "USD",
-            "dataId": 20145,
+            "dataIdV2": "EQ7WE",
             "periodType": "3M",
-            "reportedValue": {
-              "fmt": "14.83B",
-              "raw": 14834000000.0
+            "restatedValue": {
+              "fmt": "62.58B",
+              "raw": 62578000000.0
             }
           },
           {
             "asOfDate": "2026-06-30",
             "currencyCode": "USD",
-            "dataId": 20145,
+            "dataIdV2": "EQ7WE",
             "periodType": "3M",
-            "reportedValue": {
-              "fmt": "26.56B",
-              "raw": 26560000000.0
+            "restatedValue": {
+              "fmt": "112.19B",
+              "raw": 112193000000.0
             }
           },
           {
             "asOfDate": "2026-09-30",
             "currencyCode": "USD",
-            "dataId": 20145,
+            "dataIdV2": "EQ7WE",
             "periodType": "3M",
-            "reportedValue": {
-              "fmt": "5.89B",
-              "raw": 5887000000.0
+            "restatedValue": {
+              "fmt": "26.47B",
+              "raw": 26468000000.0
             }
           }
         ],
+        "meta": {
+          "symbol": [
+            "GOOG"
+          ],
+          "type": [
+            "EQ7WE_3M"
+          ]
+        },
+        "timestamp": [
+          1759190400,
+          1767139200,
+          1774915200,
+          1782777600,
+          1790726400
+        ]
+      },
+      {
+        "EQAFC_3M": [
+          {
+            "asOfDate": "2025-09-30",
+            "currencyCode": "USD",
+            "dataIdV2": "EQAFC",
+            "periodType": "3M",
+            "restatedValue": {
+              "fmt": "12.20B",
+              "raw": 12203000000.0
+            }
+          },
+          {
+            "asOfDate": "2025-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQAFC",
+            "periodType": "3M",
+            "restatedValue": {
+              "fmt": "12.23B",
+              "raw": 12230000000.0
+            }
+          },
+          {
+            "asOfDate": "2026-03-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQAFC",
+            "periodType": "3M",
+            "restatedValue": {
+              "fmt": "12.24B",
+              "raw": 12238000000.0
+            }
+          },
+          {
+            "asOfDate": "2026-06-30",
+            "currencyCode": "USD",
+            "dataIdV2": "EQAFC",
+            "periodType": "3M",
+            "restatedValue": {
+              "fmt": "12.31B",
+              "raw": 12309000000.0
+            }
+          },
+          {
+            "asOfDate": "2026-09-30",
+            "currencyCode": "USD",
+            "dataIdV2": "EQAFC",
+            "periodType": "3M",
+            "restatedValue": {
+              "fmt": "12.37B",
+              "raw": 12368000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "GOOG"
+          ],
+          "type": [
+            "EQAFC_3M"
+          ]
+        },
+        "timestamp": [
+          1759190400,
+          1767139200,
+          1774915200,
+          1782777600,
+          1790726400
+        ]
+      },
+      {
+        "EQIEA_3M": [
+          {
+            "asOfDate": "2025-09-30",
+            "currencyCode": "USD",
+            "dataIdV2": "EQIEA",
+            "periodType": "3M",
+            "restatedValue": {
+              "fmt": "31.23B",
+              "raw": 31228000000.0
+            }
+          },
+          {
+            "asOfDate": "2025-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQIEA",
+            "periodType": "3M",
+            "restatedValue": {
+              "fmt": "35.93B",
+              "raw": 35934000000.0
+            }
+          },
+          {
+            "asOfDate": "2026-03-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQIEA",
+            "periodType": "3M",
+            "restatedValue": {
+              "fmt": "39.70B",
+              "raw": 39696000000.0
+            }
+          },
+          {
+            "asOfDate": "2026-06-30",
+            "currencyCode": "USD",
+            "dataIdV2": "EQIEA",
+            "periodType": "3M",
+            "restatedValue": {
+              "fmt": "40.77B",
+              "raw": 40770000000.0
+            }
+          },
+          {
+            "asOfDate": "2026-09-30",
+            "currencyCode": "USD",
+            "dataIdV2": "EQIEA",
+            "periodType": "3M",
+            "restatedValue": {
+              "fmt": "40.58B",
+              "raw": 40576000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "GOOG"
+          ],
+          "type": [
+            "EQIEA_3M"
+          ]
+        },
         "timestamp": [
           1759190400,
           1767139200,
@@ -141,21 +279,13 @@
         ]
       },
       {
-        "meta": {
-          "symbol": [
-            "GOOG"
-          ],
-          "type": [
-            "quarterlyGrossProfit"
-          ]
-        },
-        "quarterlyGrossProfit": [
+        "EQ46Q_3M": [
           {
             "asOfDate": "2025-09-30",
             "currencyCode": "USD",
-            "dataId": 20046,
+            "dataIdV2": "EQ46Q",
             "periodType": "3M",
-            "reportedValue": {
+            "restatedValue": {
               "fmt": "60.98B",
               "raw": 60977000000.0
             }
@@ -163,9 +293,9 @@
           {
             "asOfDate": "2025-12-31",
             "currencyCode": "USD",
-            "dataId": 20046,
+            "dataIdV2": "EQ46Q",
             "periodType": "3M",
-            "reportedValue": {
+            "restatedValue": {
               "fmt": "68.06B",
               "raw": 68062000000.0
             }
@@ -173,9 +303,9 @@
           {
             "asOfDate": "2026-03-31",
             "currencyCode": "USD",
-            "dataId": 20046,
+            "dataIdV2": "EQ46Q",
             "periodType": "3M",
-            "reportedValue": {
+            "restatedValue": {
               "fmt": "68.62B",
               "raw": 68625000000.0
             }
@@ -183,9 +313,9 @@
           {
             "asOfDate": "2026-06-30",
             "currencyCode": "USD",
-            "dataId": 20046,
+            "dataIdV2": "EQ46Q",
             "periodType": "3M",
-            "reportedValue": {
+            "restatedValue": {
               "fmt": "73.85B",
               "raw": 73853000000.0
             }
@@ -193,83 +323,22 @@
           {
             "asOfDate": "2026-09-30",
             "currencyCode": "USD",
-            "dataId": 20046,
+            "dataIdV2": "EQ46Q",
             "periodType": "3M",
-            "reportedValue": {
+            "restatedValue": {
               "fmt": "76.16B",
               "raw": 76158000000.0
             }
           }
         ],
-        "timestamp": [
-          1759190400,
-          1767139200,
-          1774915200,
-          1782777600,
-          1790726400
-        ]
-      },
-      {
         "meta": {
           "symbol": [
             "GOOG"
           ],
           "type": [
-            "quarterlyNetIncome"
+            "EQ46Q_3M"
           ]
         },
-        "quarterlyNetIncome": [
-          {
-            "asOfDate": "2025-09-30",
-            "currencyCode": "USD",
-            "dataId": 20091,
-            "periodType": "3M",
-            "reportedValue": {
-              "fmt": "34.98B",
-              "raw": 34979000000.0
-            }
-          },
-          {
-            "asOfDate": "2025-12-31",
-            "currencyCode": "USD",
-            "dataId": 20091,
-            "periodType": "3M",
-            "reportedValue": {
-              "fmt": "34.45B",
-              "raw": 34455000000.0
-            }
-          },
-          {
-            "asOfDate": "2026-03-31",
-            "currencyCode": "USD",
-            "dataId": 20091,
-            "periodType": "3M",
-            "reportedValue": {
-              "fmt": "62.58B",
-              "raw": 62578000000.0
-            }
-          },
-          {
-            "asOfDate": "2026-06-30",
-            "currencyCode": "USD",
-            "dataId": 20091,
-            "periodType": "3M",
-            "reportedValue": {
-              "fmt": "112.19B",
-              "raw": 112193000000.0
-            }
-          },
-          {
-            "asOfDate": "2026-09-30",
-            "currencyCode": "USD",
-            "dataId": 20091,
-            "periodType": "3M",
-            "reportedValue": {
-              "fmt": "26.47B",
-              "raw": 26468000000.0
-            }
-          }
-        ],
         "timestamp": [
           1759190400,
           1767139200,
@@ -348,66 +417,66 @@
         ]
       },
       {
-        "meta": {
-          "symbol": [
-            "GOOG"
-          ],
-          "type": [
-            "quarterlyCostOfRevenue"
-          ]
-        },
-        "quarterlyCostOfRevenue": [
+        "EQC28_3M": [
           {
             "asOfDate": "2025-09-30",
             "currencyCode": "USD",
-            "dataId": 20013,
+            "dataIdV2": "EQC28",
             "periodType": "3M",
-            "reportedValue": {
-              "fmt": "41.37B",
-              "raw": 41369000000.0
+            "restatedValue": {
+              "fmt": "-143.00M",
+              "raw": -143000000.0
             }
           },
           {
             "asOfDate": "2025-12-31",
             "currencyCode": "USD",
-            "dataId": 20013,
+            "dataIdV2": "EQC28",
             "periodType": "3M",
-            "reportedValue": {
-              "fmt": "45.77B",
-              "raw": 45767000000.0
+            "restatedValue": {
+              "fmt": "-298.00M",
+              "raw": -298000000.0
             }
           },
           {
             "asOfDate": "2026-03-31",
             "currencyCode": "USD",
-            "dataId": 20013,
+            "dataIdV2": "EQC28",
             "periodType": "3M",
-            "reportedValue": {
-              "fmt": "41.27B",
-              "raw": 41271000000.0
+            "restatedValue": {
+              "fmt": "-533.00M",
+              "raw": -533000000.0
             }
           },
           {
             "asOfDate": "2026-06-30",
             "currencyCode": "USD",
-            "dataId": 20013,
+            "dataIdV2": "EQC28",
             "periodType": "3M",
-            "reportedValue": {
-              "fmt": "45.94B",
-              "raw": 45943000000.0
+            "restatedValue": {
+              "fmt": "-1.28B",
+              "raw": -1278000000.0
             }
           },
           {
             "asOfDate": "2026-09-30",
             "currencyCode": "USD",
-            "dataId": 20013,
+            "dataIdV2": "EQC28",
             "periodType": "3M",
-            "reportedValue": {
-              "fmt": "51.42B",
-              "raw": 51419000000.0
+            "restatedValue": {
+              "fmt": "-967.00M",
+              "raw": -967000000.0
             }
           }
         ],
+        "meta": {
+          "symbol": [
+            "GOOG"
+          ],
+          "type": [
+            "EQC28_3M"
+          ]
+        },
         "timestamp": [
           1759190400,
           1767139200,
@@ -417,66 +486,66 @@
         ]
       },
       {
-        "meta": {
-          "symbol": [
-            "GOOG"
-          ],
-          "type": [
-            "quarterlyInterestExpense"
-          ]
-        },
-        "quarterlyInterestExpense": [
+        "EQYDI_3M": [
           {
             "asOfDate": "2025-09-30",
             "currencyCode": "USD",
-            "dataId": 20057,
+            "dataIdV2": "EQYDI",
             "periodType": "3M",
-            "reportedValue": {
-              "fmt": "143.00M",
-              "raw": 143000000.0
+            "restatedValue": {
+              "fmt": "-9.01B",
+              "raw": -9008000000.0
             }
           },
           {
             "asOfDate": "2025-12-31",
             "currencyCode": "USD",
-            "dataId": 20057,
+            "dataIdV2": "EQYDI",
             "periodType": "3M",
-            "reportedValue": {
-              "fmt": "298.00M",
-              "raw": 298000000.0
+            "restatedValue": {
+              "fmt": "-4.66B",
+              "raw": -4662000000.0
             }
           },
           {
             "asOfDate": "2026-03-31",
             "currencyCode": "USD",
-            "dataId": 20057,
+            "dataIdV2": "EQYDI",
             "periodType": "3M",
-            "reportedValue": {
-              "fmt": "533.00M",
-              "raw": 533000000.0
+            "restatedValue": {
+              "fmt": "-14.83B",
+              "raw": -14834000000.0
             }
           },
           {
             "asOfDate": "2026-06-30",
             "currencyCode": "USD",
-            "dataId": 20057,
+            "dataIdV2": "EQYDI",
             "periodType": "3M",
-            "reportedValue": {
-              "fmt": "1.28B",
-              "raw": 1278000000.0
+            "restatedValue": {
+              "fmt": "-26.56B",
+              "raw": -26560000000.0
             }
           },
           {
             "asOfDate": "2026-09-30",
             "currencyCode": "USD",
-            "dataId": 20057,
+            "dataIdV2": "EQYDI",
             "periodType": "3M",
-            "reportedValue": {
-              "fmt": "967.00M",
-              "raw": 967000000.0
+            "restatedValue": {
+              "fmt": "-5.89B",
+              "raw": -5887000000.0
             }
           }
         ],
+        "meta": {
+          "symbol": [
+            "GOOG"
+          ],
+          "type": [
+            "EQYDI_3M"
+          ]
+        },
         "timestamp": [
           1759190400,
           1767139200,
@@ -486,66 +555,66 @@
         ]
       },
       {
-        "meta": {
-          "symbol": [
-            "GOOG"
-          ],
-          "type": [
-            "quarterlyDilutedAverageShares"
-          ]
-        },
-        "quarterlyDilutedAverageShares": [
+        "EQHQA_3M": [
           {
             "asOfDate": "2025-09-30",
             "currencyCode": "USD",
-            "dataId": 29011,
+            "dataIdV2": "EQHQA",
             "periodType": "3M",
-            "reportedValue": {
-              "fmt": "12.20B",
-              "raw": 12203000000.0
+            "restatedValue": {
+              "fmt": "22.92B",
+              "raw": 22918055000.0
             }
           },
           {
             "asOfDate": "2025-12-31",
             "currencyCode": "USD",
-            "dataId": 29011,
+            "dataIdV2": "EQHQA",
             "periodType": "3M",
-            "reportedValue": {
-              "fmt": "12.23B",
-              "raw": 12228000000.0
+            "restatedValue": {
+              "fmt": "19.95B",
+              "raw": 19952315165.0
             }
           },
           {
             "asOfDate": "2026-03-31",
             "currencyCode": "USD",
-            "dataId": 29011,
+            "dataIdV2": "EQHQA",
             "periodType": "3M",
-            "reportedValue": {
-              "fmt": "12.24B",
-              "raw": 12238000000.0
+            "restatedValue": {
+              "fmt": "8.84B",
+              "raw": 8843630528.0
             }
           },
           {
             "asOfDate": "2026-06-30",
             "currencyCode": "USD",
-            "dataId": 29011,
+            "dataIdV2": "EQHQA",
             "periodType": "3M",
-            "reportedValue": {
-              "fmt": "12.31B",
-              "raw": 12309000000.0
+            "restatedValue": {
+              "fmt": "-41.35B",
+              "raw": -41351155000.0
             }
           },
           {
             "asOfDate": "2026-09-30",
             "currencyCode": "USD",
-            "dataId": 29011,
+            "dataIdV2": "EQHQA",
             "periodType": "3M",
-            "reportedValue": {
-              "fmt": "12.37B",
-              "raw": 12368000000.0
+            "restatedValue": {
+              "fmt": "48.63B",
+              "raw": 48625166000.0
             }
           }
         ],
+        "meta": {
+          "symbol": [
+            "GOOG"
+          ],
+          "type": [
+            "EQHQA_3M"
+          ]
+        },
         "timestamp": [
           1759190400,
           1767139200,
@@ -555,142 +624,13 @@
         ]
       },
       {
-        "meta": {
-          "symbol": [
-            "GOOG"
-          ],
-          "type": [
-            "quarterlyOperatingIncome"
-          ]
-        },
-        "quarterlyOperatingIncome": [
-          {
-            "asOfDate": "2025-09-30",
-            "businessSegmentData": [
-              {
-                "dataValue": -4467000000.0,
-                "isPrimarySegment": 0,
-                "segmentName": "Alphabet-level activities",
-                "segmentType": "Business"
-              },
-              {
-                "dataValue": 3594000000.0,
-                "isPrimarySegment": 0,
-                "segmentName": "Google Cloud",
-                "segmentType": "Business"
-              },
-              {
-                "dataValue": 33527000000.0,
-                "isPrimarySegment": 1,
-                "segmentName": "Google Services",
-                "segmentType": "Business"
-              },
-              {
-                "dataValue": -1426000000.0,
-                "isPrimarySegment": 0,
-                "segmentName": "Other Bets",
-                "segmentType": "Business"
-              }
-            ],
-            "currencyCode": "USD",
-            "dataId": 20109,
-            "periodType": "3M",
-            "reportedValue": {
-              "fmt": "31.23B",
-              "raw": 31228000000.0
-            }
-          },
-          {
-            "asOfDate": "2025-12-31",
-            "currencyCode": "USD",
-            "dataId": 20109,
-            "periodType": "3M",
-            "reportedValue": {
-              "fmt": "35.93B",
-              "raw": 35934000000.0
-            }
-          },
-          {
-            "asOfDate": "2026-03-31",
-            "currencyCode": "USD",
-            "dataId": 20109,
-            "periodType": "3M",
-            "reportedValue": {
-              "fmt": "39.70B",
-              "raw": 39696000000.0
-            }
-          },
-          {
-            "asOfDate": "2026-06-30",
-            "currencyCode": "USD",
-            "dataId": 20109,
-            "periodType": "3M",
-            "reportedValue": {
-              "fmt": "40.77B",
-              "raw": 40770000000.0
-            }
-          },
-          {
-            "asOfDate": "2026-09-30",
-            "businessSegmentData": [
-              {
-                "dataValue": -7655000000.0,
-                "isPrimarySegment": 0,
-                "segmentName": "Alphabet-level activities",
-                "segmentType": "Business"
-              },
-              {
-                "dataValue": 11121000000.0,
-                "isPrimarySegment": 0,
-                "segmentName": "Google Cloud",
-                "segmentType": "Business"
-              },
-              {
-                "dataValue": 39157000000.0,
-                "isPrimarySegment": 1,
-                "segmentName": "Google Services",
-                "segmentType": "Business"
-              },
-              {
-                "dataValue": -2047000000.0,
-                "isPrimarySegment": 0,
-                "segmentName": "Other Bets",
-                "segmentType": "Business"
-              }
-            ],
-            "currencyCode": "USD",
-            "dataId": 20109,
-            "periodType": "3M",
-            "reportedValue": {
-              "fmt": "40.58B",
-              "raw": 40576000000.0
-            }
-          }
-        ],
-        "timestamp": [
-          1759190400,
-          1767139200,
-          1774915200,
-          1782777600,
-          1790726400
-        ]
-      },
-      {
-        "meta": {
-          "symbol": [
-            "GOOG"
-          ],
-          "type": [
-            "quarterlyTotalRevenue"
-          ]
-        },
-        "quarterlyTotalRevenue": [
+        "EQT07_3M": [
           {
             "asOfDate": "2025-09-30",
             "currencyCode": "USD",
-            "dataId": 20100,
+            "dataIdV2": "EQT07",
             "periodType": "3M",
-            "reportedValue": {
+            "restatedValue": {
               "fmt": "102.35B",
               "raw": 102346000000.0
             }
@@ -698,9 +638,9 @@
           {
             "asOfDate": "2025-12-31",
             "currencyCode": "USD",
-            "dataId": 20100,
+            "dataIdV2": "EQT07",
             "periodType": "3M",
-            "reportedValue": {
+            "restatedValue": {
               "fmt": "113.83B",
               "raw": 113829000000.0
             }
@@ -708,9 +648,9 @@
           {
             "asOfDate": "2026-03-31",
             "currencyCode": "USD",
-            "dataId": 20100,
+            "dataIdV2": "EQT07",
             "periodType": "3M",
-            "reportedValue": {
+            "restatedValue": {
               "fmt": "109.90B",
               "raw": 109896000000.0
             }
@@ -718,9 +658,9 @@
           {
             "asOfDate": "2026-06-30",
             "currencyCode": "USD",
-            "dataId": 20100,
+            "dataIdV2": "EQT07",
             "periodType": "3M",
-            "reportedValue": {
+            "restatedValue": {
               "fmt": "119.80B",
               "raw": 119796000000.0
             }
@@ -728,14 +668,91 @@
           {
             "asOfDate": "2026-09-30",
             "currencyCode": "USD",
-            "dataId": 20100,
+            "dataIdV2": "EQT07",
             "periodType": "3M",
-            "reportedValue": {
+            "restatedValue": {
               "fmt": "127.58B",
               "raw": 127577000000.0
             }
           }
         ],
+        "meta": {
+          "symbol": [
+            "GOOG"
+          ],
+          "type": [
+            "EQT07_3M"
+          ]
+        },
+        "timestamp": [
+          1759190400,
+          1767139200,
+          1774915200,
+          1782777600,
+          1790726400
+        ]
+      },
+      {
+        "EQ8Y4_3M": [
+          {
+            "asOfDate": "2025-09-30",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ8Y4",
+            "periodType": "3M",
+            "restatedValue": {
+              "fmt": "-41.37B",
+              "raw": -41369000000.0
+            }
+          },
+          {
+            "asOfDate": "2025-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ8Y4",
+            "periodType": "3M",
+            "restatedValue": {
+              "fmt": "-45.77B",
+              "raw": -45767000000.0
+            }
+          },
+          {
+            "asOfDate": "2026-03-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ8Y4",
+            "periodType": "3M",
+            "restatedValue": {
+              "fmt": "-41.27B",
+              "raw": -41271000000.0
+            }
+          },
+          {
+            "asOfDate": "2026-06-30",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ8Y4",
+            "periodType": "3M",
+            "restatedValue": {
+              "fmt": "-45.94B",
+              "raw": -45943000000.0
+            }
+          },
+          {
+            "asOfDate": "2026-09-30",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ8Y4",
+            "periodType": "3M",
+            "restatedValue": {
+              "fmt": "-51.42B",
+              "raw": -51419000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "GOOG"
+          ],
+          "type": [
+            "EQ8Y4_3M"
+          ]
+        },
         "timestamp": [
           1759190400,
           1767139200,
@@ -802,75 +819,6 @@
             "reportedValue": {
               "fmt": "26.47B",
               "raw": 26468000000.0
-            }
-          }
-        ],
-        "timestamp": [
-          1759190400,
-          1767139200,
-          1774915200,
-          1782777600,
-          1790726400
-        ]
-      },
-      {
-        "meta": {
-          "symbol": [
-            "GOOG"
-          ],
-          "type": [
-            "quarterlyNormalizedIncome"
-          ]
-        },
-        "quarterlyNormalizedIncome": [
-          {
-            "asOfDate": "2025-09-30",
-            "currencyCode": "USD",
-            "dataId": 20316,
-            "periodType": "3M",
-            "reportedValue": {
-              "fmt": "26.46B",
-              "raw": 26459891467.93371
-            }
-          },
-          {
-            "asOfDate": "2025-12-31",
-            "currencyCode": "USD",
-            "dataId": 20316,
-            "periodType": "3M",
-            "reportedValue": {
-              "fmt": "32.44B",
-              "raw": 32438805123.092262
-            }
-          },
-          {
-            "asOfDate": "2026-03-31",
-            "currencyCode": "USD",
-            "dataId": 20316,
-            "periodType": "3M",
-            "reportedValue": {
-              "fmt": "32.71B",
-              "raw": 32708508189.94471
-            }
-          },
-          {
-            "asOfDate": "2026-06-30",
-            "currencyCode": "USD",
-            "dataId": 20316,
-            "periodType": "3M",
-            "reportedValue": {
-              "fmt": "32.23B",
-              "raw": 32232249000.0
-            }
-          },
-          {
-            "asOfDate": "2026-09-30",
-            "currencyCode": "USD",
-            "dataId": 20316,
-            "periodType": "3M",
-            "reportedValue": {
-              "fmt": "33.85B",
-              "raw": 33850450000.0
             }
           }
         ],

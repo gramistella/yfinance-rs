@@ -57,6 +57,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   diagnostic is gone.
 - Diagnostics about a statement value's currency or conversion now use the
   path `timeseries.value`, and statement value keys are `<type>@<asOfDate>`.
+- A field whose data ID has no row for a period is `None`, with no fallback to
+  the old type. JPM, a bank, has no long-term debt, payables or capex rows, and
+  PGR, an insurer, has no long-term debt or cash-and-short-term-investments
+  rows.
+- New statement fixtures for GOOG, JPM, PGR, NVO and LEN, recorded by
+  `live_cached_rows_statements_for_record`. `tests/fundamentals/cached_rows.rs`
+  checks the rows built from them against rows cached before the move, with
+  every difference listed. The old-type fixture tests they replace, and the
+  AAPL income statement and MSFT quarterly balance sheet fixtures, are removed.
 
 ## [0.9.1] - 2026-07-11
 

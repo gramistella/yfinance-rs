@@ -62,17 +62,8 @@ async fn live_fundamentals_for_record() {
 
     let client = yfinance_rs::YfClient::builder().build().unwrap();
 
-    let t1 = yfinance_rs::Ticker::new(&client, "AAPL");
-    let _ = t1.income_stmt(None).await;
-    let _ = t1.quarterly_income_stmt(None).await;
-
     let t2 = yfinance_rs::Ticker::new(&client, "MSFT");
     let _ = t2.balance_sheet(None).await;
-    let _ = t2.quarterly_balance_sheet(None).await;
-
-    let t3 = yfinance_rs::Ticker::new(&client, "GOOGL");
-    let _ = t3.cashflow(None).await;
-    let _ = t3.quarterly_cashflow(None).await;
 
     let t4 = yfinance_rs::Ticker::new(&client, "AMZN");
     let _ = t4.earnings(None).await;
@@ -83,16 +74,34 @@ async fn live_fundamentals_for_record() {
     // Also record annual income statement for TSCO.L used by currency inference offline test
     let t6 = yfinance_rs::Ticker::new(&client, "TSCO.L");
     let _ = t6.income_stmt(None).await;
+}
 
-    // GOOG's normalized income differs from its net income (investment gains), so its
-    // income statements show `NormalizedIncome` is mapped on its own.
-    let t7 = yfinance_rs::Ticker::new(&client, "GOOG");
-    let _ = t7.income_stmt(None).await;
-    let _ = t7.quarterly_income_stmt(None).await;
-    // GOOG's cash and short-term investments are several times its cash, so its balance
-    // sheets show `CashCashEquivalentsAndShortTermInvestments` is mapped on its own.
-    let _ = t7.balance_sheet(None).await;
-    let _ = t7.quarterly_balance_sheet(None).await;
+/// Records every statement that `cached_rows.rs` compares with Tenable's cache.
+#[tokio::test]
+#[ignore = "exercise live Yahoo Finance API"]
+async fn live_cached_rows_statements_for_record() {
+    if !crate::common::is_recording() {
+        return;
+    }
+
+    let client = yfinance_rs::YfClient::builder().build().unwrap();
+
+    // GOOG, JPM and PGR use Yahoo's N, B and I statement templates; NVO reports in DKK.
+    for symbol in ["GOOG", "JPM", "PGR", "NVO"] {
+        let t = yfinance_rs::Ticker::new(&client, symbol);
+        t.income_stmt(None).await.unwrap();
+        t.quarterly_income_stmt(None).await.unwrap();
+        t.ttm_income_stmt().await.unwrap();
+        t.balance_sheet(None).await.unwrap();
+        t.quarterly_balance_sheet(None).await.unwrap();
+        t.cashflow(None).await.unwrap();
+        t.quarterly_cashflow(None).await.unwrap();
+        t.ttm_cashflow().await.unwrap();
+    }
+
+    // LEN's fiscal year ends in November.
+    let len = yfinance_rs::Ticker::new(&client, "LEN");
+    len.income_stmt(None).await.unwrap();
 }
 
 #[tokio::test]
@@ -103,10 +112,6 @@ async fn live_ttm_statements_for_record() {
     }
 
     let client = yfinance_rs::YfClient::builder().build().unwrap();
-
-    let goog = yfinance_rs::Ticker::new(&client, "GOOG");
-    let _ = goog.ttm_income_stmt().await;
-    let _ = goog.ttm_cashflow().await;
 
     // AMZN's quarterly series lack a quarter that its trailing series cover.
     let amzn = yfinance_rs::Ticker::new(&client, "AMZN");
