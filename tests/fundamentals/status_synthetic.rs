@@ -222,7 +222,7 @@ async fn fundamentals_timeseries_http_error_maps_status_and_is_not_cached() {
                 "/ws/fundamentals-timeseries/v1/finance/timeseries/{sym}"
             ))
             .query_param("symbol", sym)
-            .query_param("type", "annualOrdinarySharesNumber")
+            .query_param("type", "EQIZJ_12M")
             .query_param("crumb", "crumb")
             .query_param_exists("period1")
             .query_param_exists("period2");
@@ -265,7 +265,7 @@ async fn fundamentals_timeseries_http_error_maps_status_and_is_not_cached() {
                 "/ws/fundamentals-timeseries/v1/finance/timeseries/{sym}"
             ))
             .query_param("symbol", sym)
-            .query_param("type", "annualOrdinarySharesNumber")
+            .query_param("type", "EQIZJ_12M")
             .query_param("crumb", "crumb")
             .query_param_exists("period1")
             .query_param_exists("period2");
@@ -291,7 +291,7 @@ async fn fundamentals_timeseries_api_error_is_not_cached() {
                 "/ws/fundamentals-timeseries/v1/finance/timeseries/{sym}"
             ))
             .query_param("symbol", sym)
-            .query_param("type", "annualOrdinarySharesNumber")
+            .query_param("type", "EQIZJ_12M")
             .query_param("crumb", "crumb")
             .query_param_exists("period1")
             .query_param_exists("period2");
@@ -340,7 +340,7 @@ async fn fundamentals_timeseries_api_error_is_not_cached() {
                 "/ws/fundamentals-timeseries/v1/finance/timeseries/{sym}"
             ))
             .query_param("symbol", sym)
-            .query_param("type", "annualOrdinarySharesNumber")
+            .query_param("type", "EQIZJ_12M")
             .query_param("crumb", "crumb")
             .query_param_exists("period1")
             .query_param_exists("period2");
@@ -423,7 +423,7 @@ async fn fundamentals_timeseries_finance_error_returns_api_error() {
                 "/ws/fundamentals-timeseries/v1/finance/timeseries/{sym}"
             ))
             .query_param("symbol", sym)
-            .query_param("type", "annualOrdinarySharesNumber")
+            .query_param("type", "EQIZJ_12M")
             .query_param("crumb", "crumb")
             .query_param_exists("period1")
             .query_param_exists("period2");
@@ -478,7 +478,7 @@ async fn fundamentals_timeseries_missing_result_is_missing_data() {
                 "/ws/fundamentals-timeseries/v1/finance/timeseries/{sym}"
             ))
             .query_param("symbol", sym)
-            .query_param("type", "annualOrdinarySharesNumber")
+            .query_param("type", "EQIZJ_12M")
             .query_param("crumb", "crumb")
             .query_param_exists("period1")
             .query_param_exists("period2");
@@ -794,7 +794,7 @@ async fn strict_calendar_errors_on_malformed_date() {
 }
 
 #[tokio::test]
-async fn malformed_share_timestamps_are_reported_as_projection_loss() {
+async fn malformed_share_dates_are_reported_as_projection_loss() {
     let server = MockServer::start();
     let sym = "BADSHARES";
 
@@ -804,7 +804,7 @@ async fn malformed_share_timestamps_are_reported_as_projection_loss() {
                 "/ws/fundamentals-timeseries/v1/finance/timeseries/{sym}"
             ))
             .query_param("symbol", sym)
-            .query_param("type", "annualOrdinarySharesNumber")
+            .query_param("type", "EQIZJ_12M")
             .query_param("crumb", "crumb")
             .query_param_exists("period1")
             .query_param_exists("period2");
@@ -815,9 +815,9 @@ async fn malformed_share_timestamps_are_reported_as_projection_loss() {
                   "timeseries": {
                     "result": [{
                       "meta": {},
-                      "timestamp": [9223372036854775807],
-                      "annualOrdinarySharesNumber": [{
-                        "reportedValue": { "raw": 100 }
+                      "EQIZJ_12M": [{
+                        "asOfDate": "not-a-date",
+                        "restatedValue": { "raw": 100 }
                       }]
                     }]
                   }
@@ -846,9 +846,9 @@ async fn malformed_share_timestamps_are_reported_as_projection_loss() {
     assert!(response.diagnostics.warnings.iter().any(|warning| matches!(
         warning,
         YfWarning::DroppedItem {
-            item: "share_count",
+            item: "timeseries_value",
             reason: ProjectionIssue::InvalidField {
-                field: "timestamp",
+                field: "asOfDate",
                 ..
             },
             ..
@@ -876,7 +876,7 @@ async fn malformed_share_values_do_not_drop_valid_siblings() {
                 "/ws/fundamentals-timeseries/v1/finance/timeseries/{sym}"
             ))
             .query_param("symbol", sym)
-            .query_param("type", "annualOrdinarySharesNumber")
+            .query_param("type", "EQIZJ_12M")
             .query_param("crumb", "crumb")
             .query_param_exists("period1")
             .query_param_exists("period2");
@@ -887,10 +887,9 @@ async fn malformed_share_values_do_not_drop_valid_siblings() {
                   "timeseries": {
                     "result": [{
                       "meta": {},
-                      "timestamp": [1704067200, 1735689600],
-                      "annualOrdinarySharesNumber": [
-                        { "reportedValue": { "raw": "not-a-number" } },
-                        { "reportedValue": { "raw": 100 } }
+                      "EQIZJ_12M": [
+                        { "asOfDate": "2024-12-31", "restatedValue": { "raw": "not-a-number" } },
+                        { "asOfDate": "2025-12-31", "restatedValue": { "raw": 100 } }
                       ]
                     }]
                   }
@@ -921,13 +920,13 @@ async fn malformed_share_values_do_not_drop_valid_siblings() {
         warning,
         YfWarning::OmittedPresentField {
             endpoint: "shares",
-            path: "timeseries.reportedValue",
+            path: "timeseries.restatedValue",
             key: Some(key),
             reason: ProjectionIssue::InvalidField {
-                field: "reportedValue",
+                field: "restatedValue",
                 ..
             },
-        } if key == "annualOrdinarySharesNumber@1704067200"
+        } if key == "EQIZJ_12M@2024-12-31"
     )));
 
     let err = FundamentalsBuilder::new(&client, sym)

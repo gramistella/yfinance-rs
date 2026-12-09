@@ -202,6 +202,16 @@ pub(super) const BALANCE_ANNUAL: Case = Case {
         ("2024-12-31", "long_term_debt", None),
         ("2023-12-31", "long_term_debt", None),
         ("2022-12-31", "long_term_debt", None),
+        // CurrentDebt (EQJGY) has no rows for this period.
+        ("2025-12-31", "current_debt", None),
+        ("2024-12-31", "current_debt", None),
+        ("2023-12-31", "current_debt", None),
+        ("2022-12-31", "current_debt", None),
+        // OtherIntangibleAssets (EQ01L) is a different figure, accepted as Morningstar's.
+        ("2025-12-31", "intangible_assets", Some("2560000000")),
+        ("2024-12-31", "intangible_assets", Some("2874000000")),
+        ("2023-12-31", "intangible_assets", Some("3225000000")),
+        ("2022-12-31", "intangible_assets", Some("1224000000")),
     ],
     added_rows: &[],
     dropped_periods: &[],
@@ -309,6 +319,18 @@ pub(super) const BALANCE_QUARTERLY: Case = Case {
         ("2025-09-30", "long_term_debt", None),
         // TradeAccountsPayableCurrent (EQNFD) has no rows for this period.
         ("2025-12-31", "accounts_payable", None),
+        // CurrentDebt (EQJGY) has no rows for this period.
+        ("2026-09-30", "current_debt", None),
+        ("2026-06-30", "current_debt", None),
+        ("2026-03-31", "current_debt", None),
+        ("2025-12-31", "current_debt", None),
+        ("2025-09-30", "current_debt", None),
+        // OtherIntangibleAssets (EQ01L) is a different figure, accepted as Morningstar's.
+        ("2026-09-30", "intangible_assets", Some("2378000000")),
+        ("2026-06-30", "intangible_assets", Some("2437000000")),
+        ("2026-03-31", "intangible_assets", Some("2490000000")),
+        ("2025-12-31", "intangible_assets", Some("2560000000")),
+        ("2025-09-30", "intangible_assets", Some("2615000000")),
     ],
     added_rows: &[],
     dropped_periods: &[],

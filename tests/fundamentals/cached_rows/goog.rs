@@ -338,12 +338,15 @@ pub(super) const BALANCE_ANNUAL: Case = Case {
             Some("113762000000"),
         ),
         ("2022-12-31", "total_liabilities", Some("109120000000")),
-        // Not in the cache, which predates the fork mapping this field. It still reads Yahoo's old
-        // type.
+        // Not in the cache, which predates the fork mapping this field. Morningstar's TotalDebt
+        // (EQRIO) equals the old TotalDebt the fork read on 2026-12-09.
         ("2025-12-31", "total_debt", Some("59291000000")),
         ("2024-12-31", "total_debt", Some("22574000000")),
         ("2023-12-31", "total_debt", Some("27121000000")),
         ("2022-12-31", "total_debt", Some("29679000000")),
+        // OtherIntangibleAssets (EQ01L) is a different figure, accepted as Morningstar's.
+        ("2022-12-31", "intangible_assets", Some("240000000")),
+        ("2021-12-31", "intangible_assets", Some("138000000")),
     ],
     added_rows: &[],
     dropped_periods: &[],
@@ -477,13 +480,22 @@ pub(super) const BALANCE_QUARTERLY: Case = Case {
             "cash_and_short_term_investments",
             Some("98496000000"),
         ),
-        // Not in the cache, which predates the fork mapping this field. It still reads Yahoo's old
-        // type.
+        // Not in the cache, which predates the fork mapping this field. Morningstar's TotalDebt
+        // (EQRIO) equals the old TotalDebt the fork read on 2026-12-09 for the two quarters the
+        // old type covered, and also covers the three before them.
         ("2026-09-30", "total_debt", Some("141917000000")),
         ("2026-06-30", "total_debt", Some("112756000000")),
+        ("2026-03-31", "total_debt", Some("90484000000")),
+        ("2025-12-31", "total_debt", Some("59291000000")),
+        ("2025-09-30", "total_debt", Some("33713000000")),
+        // OtherIntangibleAssets (EQ01L) is a different figure, accepted as Morningstar's.
+        ("2026-09-30", "intangible_assets", Some("267000000")),
+        ("2026-06-30", "intangible_assets", Some("211000000")),
+        ("2026-03-31", "intangible_assets", Some("195000000")),
     ],
     added_rows: &[],
-    dropped_periods: &[],
+    // The cached row had only the old CurrentDebt, and GOOG has no CurrentDebt (EQJGY) rows.
+    dropped_periods: &["2025-03-31"],
 };
 
 pub(super) const CASH_FLOW_ANNUAL: Case = Case {

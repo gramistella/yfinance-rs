@@ -1,0 +1,76 @@
+{
+  "timeseries": {
+    "error": null,
+    "result": [
+      {
+        "EQIZJ_3M": [
+          {
+            "asOfDate": "2025-09-30",
+            "currencyCode": "USD",
+            "dataIdV2": "EQIZJ",
+            "periodType": "3M",
+            "restatedValue": {
+              "fmt": "7.43B",
+              "raw": 7433087554.0
+            }
+          },
+          {
+            "asOfDate": "2025-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQIZJ",
+            "periodType": "3M",
+            "restatedValue": {
+              "fmt": "7.43B",
+              "raw": 7428838066.0
+            }
+          },
+          {
+            "asOfDate": "2026-03-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQIZJ",
+            "periodType": "3M",
+            "restatedValue": {
+              "fmt": "7.43B",
+              "raw": 7429000000.0
+            }
+          },
+          {
+            "asOfDate": "2026-06-30",
+            "currencyCode": "USD",
+            "dataIdV2": "EQIZJ",
+            "periodType": "3M",
+            "restatedValue": {
+              "fmt": "7.43B",
+              "raw": 7427000000.0
+            }
+          },
+          {
+            "asOfDate": "2026-09-30",
+            "currencyCode": "USD",
+            "dataIdV2": "EQIZJ",
+            "periodType": "3M",
+            "restatedValue": {
+              "fmt": "7.43B",
+              "raw": 7427000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "MSFT"
+          ],
+          "type": [
+            "EQIZJ_3M"
+          ]
+        },
+        "timestamp": [
+          1759190400,
+          1767139200,
+          1774915200,
+          1782777600,
+          1790726400
+        ]
+      }
+    ]
+  }
+}

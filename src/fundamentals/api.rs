@@ -554,27 +554,6 @@ where
     Ok(Some(parsed))
 }
 
-fn parsed_timeseries_value<T>(values: &[Option<T>], idx: usize) -> Option<&T> {
-    values.get(idx).and_then(Option::as_ref)
-}
-
-fn reported_share_count_at(
-    ctx: &mut ProjectionContext,
-    values: &[Option<super::wire::TimeseriesValue>],
-    idx: usize,
-    key: &str,
-) -> Result<Option<u64>, YfError> {
-    let Some(value) = parsed_timeseries_value(values, idx) else {
-        return Ok(None);
-    };
-    value.reported_value.optional_raw_field(
-        ctx,
-        "timeseries.reportedValue",
-        Some(key),
-        "reportedValue",
-    )
-}
-
 fn timeseries_value_currency_issue(
     currency_code: Option<&str>,
     expected_code: Option<&str>,
@@ -803,6 +782,10 @@ const fn empty_income_statement_row(period: ReportingPeriod) -> IncomeStatementR
         net_income: None,
         net_income_common_stockholders: None,
         normalized_net_income: None,
+        total_unusual_items: None,
+        tax_effect_of_unusual_items: None,
+        stock_based_compensation: None,
+        tax_rate: None,
         basic_eps: None,
         diluted_eps: None,
         basic_average_shares: None,
@@ -929,7 +912,19 @@ fn assign_balance_sheet_money(
         balance::CASH => row.cash = money,
         balance::LONG_TERM_DEBT => row.long_term_debt = money,
         balance::CURRENT_DEBT => row.current_debt = money,
-        balance::TOTAL_DEBT => row.total_debt = money,
+        // Total debt is `DebtAndCapitalLeaseObligations` when Yahoo sends it, otherwise
+        // `TotalDebt`, because a bank's `TotalDebt` includes customer deposits. The items
+        // arrive in any order.
+        balance::DEBT_AND_CAPITAL_LEASE_OBLIGATIONS => {
+            if money.is_some() {
+                row.total_debt = money;
+            }
+        }
+        balance::TOTAL_DEBT => {
+            if row.total_debt.is_none() {
+                row.total_debt = money;
+            }
+        }
         balance::CASH_AND_SHORT_TERM_INVESTMENTS => row.cash_and_short_term_investments = money,
         balance::CURRENT_ASSETS => row.current_assets = money,
         balance::CURRENT_LIABILITIES => row.current_liabilities = money,
@@ -959,13 +954,13 @@ fn assign_balance_sheet_shares(
     series: TimeseriesType,
     shares: Option<u64>,
 ) {
-    if series == balance::ORDINARY_SHARES_NUMBER {
+    if series == balance::COMMON_SHARES_OUTSTANDING {
         row.shares_outstanding = shares;
     }
 }
 
 fn process_balance_sheet_item(item: TimeseriesItem<'_, BalanceSheetRow>) -> Result<(), YfError> {
-    if item.series == balance::ORDINARY_SHARES_NUMBER {
+    if item.series == balance::COMMON_SHARES_OUTSTANDING {
         process_statement_u64_values(item, empty_balance_sheet_row, assign_balance_sheet_shares)
     } else {
         process_statement_money_values(item, empty_balance_sheet_row, assign_balance_sheet_money)
@@ -979,7 +974,11 @@ pub(super) async fn balance_sheet(
     override_currency: Option<Currency>,
     options: &CallOptions,
 ) -> Result<YfResponse<Vec<BalanceSheetRow>>, YfError> {
-    let types = [&balance::MONETARY[..], &[balance::ORDINARY_SHARES_NUMBER]].concat();
+    let types = [
+        &balance::MONETARY[..],
+        &[balance::COMMON_SHARES_OUTSTANDING],
+    ]
+    .concat();
 
     fetch_timeseries_data(
         TimeseriesRequest {
@@ -1501,89 +1500,49 @@ pub(super) async fn shares(
     let symbol = normalize_symbol(symbol)?;
     let mut ctx = ProjectionContext::new("shares", options.data_quality());
     let (start_ts, end_ts) = shares_window(start, end)?;
-
-    let type_key = if quarterly {
-        "quarterlyOrdinarySharesNumber"
-    } else {
-        "annualOrdinarySharesNumber"
-    };
+    let period = StatementPeriod::from_quarterly(quarterly);
+    let type_key = balance::COMMON_SHARES_OUTSTANDING.name(period);
 
     let mut url = client.symbol_url(SymbolEndpoint::Timeseries, &symbol)?;
     url.query_pairs_mut()
         .append_pair("symbol", &symbol)
-        .append_pair("type", type_key)
+        .append_pair("type", &type_key)
         .append_pair("period1", &start_ts.to_string())
         .append_pair("period2", &end_ts.to_string());
 
-    let endpoint = format!("timeseries_{type_key}");
-    let (body, _) = crate::core::net::fetch_text_with_auth_retry(
-        client,
-        url,
-        crate::core::net::AuthFetchConfig {
-            auth_mode: crate::core::net::AuthMode::RequiredCrumb,
-            cache_endpoint: CacheEndpoint::Fundamentals,
-            options,
-            cache_body: None,
-            endpoint: &endpoint,
-            fixture_key: &symbol,
-            ext: "json",
-            retry_on_invalid_crumb_body: true,
-            cache_validator: Some(validate_timeseries_body),
-        },
-        |url| client.http().get(url),
-    )
-    .await?;
+    let body =
+        fetch_timeseries_body(client, &symbol, "shares", period.prefix(), url, options).await?;
 
     let envelope: TimeseriesEnvelope<'_> = serde_json::from_str(&body).map_err(YfError::json)?;
     let result_vec = timeseries_results(envelope)?;
 
-    let result_data: Option<TimeseriesData<'_>> = result_vec
-        .into_iter()
-        .find(|data| data.values.contains_key(type_key));
-
-    let Some(TimeseriesData {
-        timestamp: Some(timestamps),
-        values: mut values_map,
-        ..
-    }) = result_data
-    else {
-        return Ok(ctx.finish(vec![]));
-    };
-
-    let Some(values_json) = values_map.remove(type_key) else {
-        return Ok(ctx.finish(vec![]));
-    };
-
-    let Some(values) =
-        parse_timeseries_values::<super::wire::TimeseriesValue>(&mut ctx, type_key, values_json)?
-    else {
-        return Ok(ctx.finish(Vec::new()));
-    };
-
-    let mut counts = Vec::new();
-    for (idx, ts) in timestamps.into_iter().enumerate() {
-        let row_key = format!("{type_key}@{ts}");
-        let Some(shares) = reported_share_count_at(&mut ctx, &values, idx, &row_key)? else {
+    let mut counts_by_date = BTreeMap::<NaiveDate, Option<u64>>::new();
+    for item in result_vec {
+        let Some(values_json) = item.values.get(type_key.as_str()) else {
             continue;
         };
-        let date = match i64_to_date(ts) {
-            Ok(date) => date,
-            Err(err) => {
-                let key = format!("{type_key}@{ts}");
-                ctx.dropped_item(
-                    "share_count",
-                    Some(&key),
-                    ProjectionIssue::InvalidField {
-                        field: "timestamp",
-                        details: err.to_string(),
-                    },
-                )?;
-                continue;
-            }
-        };
-        counts.push(ShareCount { date, shares });
+        for_each_observation_value::<RawNumU64, _>(
+            &mut ctx,
+            &type_key,
+            values_json,
+            &mut counts_by_date,
+            |_| None,
+            |_, count, _, shares, _| {
+                *count = Some(shares);
+                Ok(())
+            },
+        )?;
     }
 
+    let counts = counts_by_date
+        .into_iter()
+        .filter_map(|(date, shares)| {
+            Some(ShareCount {
+                date,
+                shares: shares?,
+            })
+        })
+        .collect();
     Ok(ctx.finish(counts))
 }
 

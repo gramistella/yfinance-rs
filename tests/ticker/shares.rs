@@ -7,24 +7,19 @@ fn fixture(endpoint: &str, symbol: &str) -> String {
     crate::common::fixture(endpoint, symbol, "json")
 }
 
-fn date_from_ts(timestamp: i64) -> chrono::NaiveDate {
-    chrono::DateTime::from_timestamp(timestamp, 0)
-        .unwrap()
-        .date_naive()
-}
-
 #[tokio::test]
-async fn offline_shares_accepts_timeseries_items_without_meta() {
+async fn offline_shares_read_restated_values_by_as_of_date() {
     let sym = "NOMETA";
     let server = MockServer::start();
 
+    // No meta, values newest first, and a restated value next to the reported one.
     let mock_annual = server.mock(|when, then| {
         when.method(GET)
             .path(format!(
                 "/ws/fundamentals-timeseries/v1/finance/timeseries/{sym}"
             ))
             .query_param("symbol", sym)
-            .query_param("type", "annualOrdinarySharesNumber")
+            .query_param("type", "EQIZJ_12M")
             .query_param_exists("period1")
             .query_param_exists("period2");
         then.status(200)
@@ -33,10 +28,15 @@ async fn offline_shares_accepts_timeseries_items_without_meta() {
                 r#"{
                   "timeseries": {
                     "result": [{
-                      "timestamp": [1704067200],
-                      "annualOrdinarySharesNumber": [{
-                        "reportedValue": { "raw": 100 }
-                      }]
+                      "timestamp": [1704067200, 1735689600],
+                      "EQIZJ_12M": [
+                        { "asOfDate": "2024-12-31", "reportedValue": { "raw": 200 } },
+                        {
+                          "asOfDate": "2023-12-31",
+                          "reportedValue": { "raw": 90 },
+                          "restatedValue": { "raw": 100 }
+                        }
+                      ]
                     }],
                     "error": null
                   }
@@ -59,9 +59,17 @@ async fn offline_shares_accepts_timeseries_items_without_meta() {
     let annual = t.shares().await.unwrap();
 
     mock_annual.assert();
-    assert_eq!(annual.len(), 1);
-    assert_eq!(annual[0].date, date_from_ts(1_704_067_200));
-    assert_eq!(annual[0].shares, 100);
+    let counts: Vec<_> = annual
+        .iter()
+        .map(|count| (count.date.to_string(), count.shares))
+        .collect();
+    assert_eq!(
+        counts,
+        [
+            ("2023-12-31".to_owned(), 100),
+            ("2024-12-31".to_owned(), 200)
+        ]
+    );
 }
 
 #[tokio::test]
@@ -75,12 +83,12 @@ async fn offline_shares_uses_recorded_fixture() {
                 "/ws/fundamentals-timeseries/v1/finance/timeseries/{sym}"
             ))
             .query_param("symbol", sym)
-            .query_param("type", "annualOrdinarySharesNumber")
+            .query_param("type", "EQIZJ_12M")
             .query_param_exists("period1")
             .query_param_exists("period2");
         then.status(200)
             .header("content-type", "application/json")
-            .body(fixture("timeseries_annualOrdinarySharesNumber", sym));
+            .body(fixture("timeseries_shares_annual", sym));
     });
 
     let mock_quarterly = server.mock(|when, then| {
@@ -89,12 +97,12 @@ async fn offline_shares_uses_recorded_fixture() {
                 "/ws/fundamentals-timeseries/v1/finance/timeseries/{sym}"
             ))
             .query_param("symbol", sym)
-            .query_param("type", "quarterlyOrdinarySharesNumber")
+            .query_param("type", "EQIZJ_3M")
             .query_param_exists("period1")
             .query_param_exists("period2");
         then.status(200)
             .header("content-type", "application/json")
-            .body(fixture("timeseries_quarterlyOrdinarySharesNumber", sym));
+            .body(fixture("timeseries_shares_quarterly", sym));
     });
 
     let client = YfClient::builder()
@@ -139,12 +147,12 @@ async fn offline_shares_between_uses_explicit_window() {
                 "/ws/fundamentals-timeseries/v1/finance/timeseries/{sym}"
             ))
             .query_param("symbol", sym)
-            .query_param("type", "annualOrdinarySharesNumber")
+            .query_param("type", "EQIZJ_12M")
             .query_param("period1", start_ts.as_str())
             .query_param("period2", end_ts.as_str());
         then.status(200)
             .header("content-type", "application/json")
-            .body(fixture("timeseries_annualOrdinarySharesNumber", sym));
+            .body(fixture("timeseries_shares_annual", sym));
     });
 
     let client = YfClient::builder()

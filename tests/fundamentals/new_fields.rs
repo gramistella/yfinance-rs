@@ -188,7 +188,7 @@ async fn annual_statements_request_data_ids_and_old_types_together() {
     let balance = mock_exact_types(
         &server,
         symbol,
-        "EQYZU_12M,EQRG7_12M,EQTCA_12M,annualCashAndCashEquivalents,EQW4W_12M,annualCurrentDebt,annualTotalDebt,EQCAM_12M,EQGNO_12M,EQVQ9_12M,EQHUP_12M,EQ7Y2_12M,EQF4K_12M,EQNFD_12M,EQ4VM_12M,annualGoodwill,annualOtherIntangibleAssets,annualOrdinarySharesNumber",
+        "EQYZU_12M,EQRG7_12M,EQTCA_12M,EQWXW_12M,EQW4W_12M,EQJGY_12M,EQIPG_12M,EQRIO_12M,EQCAM_12M,EQGNO_12M,EQVQ9_12M,EQHUP_12M,EQ7Y2_12M,EQF4K_12M,EQNFD_12M,EQ4VM_12M,EQBSX_12M,EQ01L_12M,EQIZJ_12M",
     );
     let cashflow = mock_exact_types(
         &server,
@@ -560,10 +560,10 @@ async fn balance_sheet_maps_each_type_to_its_paft_field() {
         ("EQYZU_12M", &[(date, 1)]),
         ("EQRG7_12M", &[(date, 2)]),
         ("EQTCA_12M", &[(date, 3)]),
-        ("annualCashAndCashEquivalents", &[(date, 4)]),
+        ("EQWXW_12M", &[(date, 4)]),
         ("EQW4W_12M", &[(date, 5)]),
-        ("annualCurrentDebt", &[(date, 6)]),
-        ("annualTotalDebt", &[(date, 7)]),
+        ("EQJGY_12M", &[(date, 6)]),
+        ("EQRIO_12M", &[(date, 7)]),
         ("EQCAM_12M", &[(date, 8)]),
         ("EQGNO_12M", &[(date, 9)]),
         ("EQVQ9_12M", &[(date, 10)]),
@@ -571,9 +571,9 @@ async fn balance_sheet_maps_each_type_to_its_paft_field() {
         ("EQF4K_12M", &[(date, 12)]),
         ("EQNFD_12M", &[(date, 13)]),
         ("EQ4VM_12M", &[(date, 14)]),
-        ("annualGoodwill", &[(date, 15)]),
-        ("annualOtherIntangibleAssets", &[(date, 16)]),
-        ("annualOrdinarySharesNumber", &[(date, 17)]),
+        ("EQBSX_12M", &[(date, 15)]),
+        ("EQ01L_12M", &[(date, 16)]),
+        ("EQIZJ_12M", &[(date, 17)]),
     ]);
 
     let rows = annual_balance_sheet(&server, "BALANCE", &body).await;
@@ -636,6 +636,46 @@ async fn all_trade_receivables_fill_periods_without_current_trade_receivables() 
     };
     assert_eq!(receivables("2024-12-31"), Some(usd(100)));
     assert_eq!(receivables("2025-12-31"), Some(usd(90)));
+}
+
+#[tokio::test]
+async fn debt_and_capital_lease_obligations_win_over_total_debt() {
+    let server = MockServer::start();
+    // Both orders, because the items of a response arrive in any order.
+    let body = timeseries_body(&[
+        ("EQRIO_12M", &[("2024-12-31", 3500)]),
+        ("EQIPG_12M", &[("2024-12-31", 500), ("2025-12-31", 520)]),
+        ("EQRIO_12M", &[("2025-12-31", 3600)]),
+    ]);
+
+    let rows = annual_balance_sheet(&server, "BANKDEBT", &body).await;
+
+    let total_debt = |period| {
+        row_for(&rows, period, |row| row.period.to_string())
+            .total_debt
+            .clone()
+    };
+    assert_eq!(total_debt("2024-12-31"), Some(usd(500)));
+    assert_eq!(total_debt("2025-12-31"), Some(usd(520)));
+}
+
+#[tokio::test]
+async fn total_debt_fills_periods_without_debt_and_capital_lease_obligations() {
+    let server = MockServer::start();
+    let body = timeseries_body(&[
+        ("EQIPG_12M", &[("2025-12-31", 520)]),
+        ("EQRIO_12M", &[("2024-12-31", 3500), ("2025-12-31", 3600)]),
+    ]);
+
+    let rows = annual_balance_sheet(&server, "DEBT", &body).await;
+
+    let total_debt = |period| {
+        row_for(&rows, period, |row| row.period.to_string())
+            .total_debt
+            .clone()
+    };
+    assert_eq!(total_debt("2024-12-31"), Some(usd(3500)));
+    assert_eq!(total_debt("2025-12-31"), Some(usd(520)));
 }
 
 /* ---------------- cash flow ---------------- */

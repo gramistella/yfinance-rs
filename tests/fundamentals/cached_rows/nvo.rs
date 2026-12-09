@@ -353,12 +353,21 @@ pub(super) const BALANCE_ANNUAL: Case = Case {
             "cash_and_short_term_investments",
             Some("23574000000"),
         ),
-        // Not in the cache, which predates the fork mapping this field. It still reads Yahoo's old
-        // type.
+        // Not in the cache, which predates the fork mapping this field. Morningstar's TotalDebt
+        // (EQRIO) equals the old TotalDebt the fork read on 2026-12-09.
         ("2025-12-31", "total_debt", Some("130958000000")),
         ("2024-12-31", "total_debt", Some("102787000000")),
         ("2023-12-31", "total_debt", Some("27006000000")),
         ("2022-12-31", "total_debt", Some("25784000000")),
+        // CurrentDebt (EQJGY) is a different figure, accepted as Morningstar's.
+        ("2025-12-31", "current_debt", Some("928000000")),
+        ("2024-12-31", "current_debt", Some("5792000000")),
+        ("2023-12-31", "current_debt", Some("456000000")),
+        // OtherIntangibleAssets (EQ01L) has no rows for NVO.
+        ("2025-12-31", "intangible_assets", None),
+        ("2024-12-31", "intangible_assets", None),
+        ("2023-12-31", "intangible_assets", None),
+        ("2022-12-31", "intangible_assets", None),
     ],
     added_rows: &[],
     dropped_periods: &[],
@@ -502,13 +511,26 @@ pub(super) const BALANCE_QUARTERLY: Case = Case {
         ("2026-06-30", "long_term_debt", None),
         ("2026-03-31", "long_term_debt", None),
         ("2025-09-30", "long_term_debt", None),
-        // Not in the cache, which predates the fork mapping this field. It still reads Yahoo's old
-        // type.
+        // Not in the cache, which predates the fork mapping this field. Morningstar's TotalDebt
+        // (EQRIO) equals the old TotalDebt the fork read on 2026-12-09.
         ("2026-09-30", "total_debt", Some("134480000000")),
         ("2026-06-30", "total_debt", Some("140127000000")),
         ("2026-03-31", "total_debt", Some("146382000000")),
         ("2025-12-31", "total_debt", Some("130958000000")),
         ("2025-09-30", "total_debt", Some("101214000000")),
+        // CurrentDebt (EQJGY) is a different figure, accepted as Morningstar's, and has a row
+        // only for the year-end quarter.
+        ("2026-09-30", "current_debt", None),
+        ("2026-06-30", "current_debt", None),
+        ("2026-03-31", "current_debt", None),
+        ("2025-12-31", "current_debt", Some("928000000")),
+        ("2025-09-30", "current_debt", None),
+        // OtherIntangibleAssets (EQ01L) has no rows for NVO.
+        ("2026-09-30", "intangible_assets", None),
+        ("2026-06-30", "intangible_assets", None),
+        ("2026-03-31", "intangible_assets", None),
+        ("2025-12-31", "intangible_assets", None),
+        ("2025-09-30", "intangible_assets", None),
     ],
     added_rows: &[],
     dropped_periods: &[],

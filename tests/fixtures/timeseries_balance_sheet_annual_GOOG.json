@@ -3,6 +3,64 @@
     "error": null,
     "result": [
       {
+        "EQIZJ_12M": [
+          {
+            "asOfDate": "2022-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQIZJ",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "12.85B",
+              "raw": 12849000000.0
+            }
+          },
+          {
+            "asOfDate": "2023-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQIZJ",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "12.46B",
+              "raw": 12460000000.0
+            }
+          },
+          {
+            "asOfDate": "2024-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQIZJ",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "12.21B",
+              "raw": 12211000000.0
+            }
+          },
+          {
+            "asOfDate": "2025-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQIZJ",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "12.09B",
+              "raw": 12088000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "GOOG"
+          ],
+          "type": [
+            "EQIZJ_12M"
+          ]
+        },
+        "timestamp": [
+          1672444800,
+          1703980800,
+          1735603200,
+          1767139200
+        ]
+      },
+      {
         "EQHUP_12M": [
           {
             "asOfDate": "2022-12-31",
@@ -235,45 +293,25 @@
         ]
       },
       {
-        "annualTotalDebt": [
+        "EQ01L_12M": [
+          {
+            "asOfDate": "2021-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ01L",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "138.00M",
+              "raw": 138000000.0
+            }
+          },
           {
             "asOfDate": "2022-12-31",
             "currencyCode": "USD",
-            "dataId": 23386,
+            "dataIdV2": "EQ01L",
             "periodType": "12M",
             "reportedValue": {
-              "fmt": "29.68B",
-              "raw": 29679000000.0
-            }
-          },
-          {
-            "asOfDate": "2023-12-31",
-            "currencyCode": "USD",
-            "dataId": 23386,
-            "periodType": "12M",
-            "reportedValue": {
-              "fmt": "27.12B",
-              "raw": 27121000000.0
-            }
-          },
-          {
-            "asOfDate": "2024-12-31",
-            "currencyCode": "USD",
-            "dataId": 23386,
-            "periodType": "12M",
-            "reportedValue": {
-              "fmt": "22.57B",
-              "raw": 22574000000.0
-            }
-          },
-          {
-            "asOfDate": "2025-12-31",
-            "currencyCode": "USD",
-            "dataId": 23386,
-            "periodType": "12M",
-            "reportedValue": {
-              "fmt": "59.29B",
-              "raw": 59291000000.0
+              "fmt": "240.00M",
+              "raw": 240000000.0
             }
           }
         ],
@@ -282,14 +320,12 @@
             "GOOG"
           ],
           "type": [
-            "annualTotalDebt"
+            "EQ01L_12M"
           ]
         },
         "timestamp": [
-          1672444800,
-          1703980800,
-          1735603200,
-          1767139200
+          1640908800,
+          1672444800
         ]
       },
       {
@@ -525,45 +561,45 @@
         ]
       },
       {
-        "annualOrdinarySharesNumber": [
+        "EQWXW_12M": [
           {
             "asOfDate": "2022-12-31",
             "currencyCode": "USD",
-            "dataId": 23393,
+            "dataIdV2": "EQWXW",
             "periodType": "12M",
-            "reportedValue": {
-              "fmt": "12.85B",
-              "raw": 12849000000.0
+            "restatedValue": {
+              "fmt": "21.88B",
+              "raw": 21879000000.0
             }
           },
           {
             "asOfDate": "2023-12-31",
             "currencyCode": "USD",
-            "dataId": 23393,
+            "dataIdV2": "EQWXW",
             "periodType": "12M",
-            "reportedValue": {
-              "fmt": "12.46B",
-              "raw": 12460000000.0
+            "restatedValue": {
+              "fmt": "24.05B",
+              "raw": 24048000000.0
             }
           },
           {
             "asOfDate": "2024-12-31",
             "currencyCode": "USD",
-            "dataId": 23393,
+            "dataIdV2": "EQWXW",
             "periodType": "12M",
-            "reportedValue": {
-              "fmt": "12.21B",
-              "raw": 12211000000.0
+            "restatedValue": {
+              "fmt": "23.47B",
+              "raw": 23466000000.0
             }
           },
           {
             "asOfDate": "2025-12-31",
             "currencyCode": "USD",
-            "dataId": 23393,
+            "dataIdV2": "EQWXW",
             "periodType": "12M",
-            "reportedValue": {
-              "fmt": "12.09B",
-              "raw": 12088000000.0
+            "restatedValue": {
+              "fmt": "30.71B",
+              "raw": 30708000000.0
             }
           }
         ],
@@ -572,7 +608,7 @@
             "GOOG"
           ],
           "type": [
-            "annualOrdinarySharesNumber"
+            "EQWXW_12M"
           ]
         },
         "timestamp": [
@@ -641,64 +677,6 @@
         ]
       },
       {
-        "annualGoodwill": [
-          {
-            "asOfDate": "2022-12-31",
-            "currencyCode": "USD",
-            "dataId": 23097,
-            "periodType": "12M",
-            "reportedValue": {
-              "fmt": "28.96B",
-              "raw": 28960000000.0
-            }
-          },
-          {
-            "asOfDate": "2023-12-31",
-            "currencyCode": "USD",
-            "dataId": 23097,
-            "periodType": "12M",
-            "reportedValue": {
-              "fmt": "29.20B",
-              "raw": 29198000000.0
-            }
-          },
-          {
-            "asOfDate": "2024-12-31",
-            "currencyCode": "USD",
-            "dataId": 23097,
-            "periodType": "12M",
-            "reportedValue": {
-              "fmt": "31.89B",
-              "raw": 31885000000.0
-            }
-          },
-          {
-            "asOfDate": "2025-12-31",
-            "currencyCode": "USD",
-            "dataId": 23097,
-            "periodType": "12M",
-            "reportedValue": {
-              "fmt": "33.38B",
-              "raw": 33380000000.0
-            }
-          }
-        ],
-        "meta": {
-          "symbol": [
-            "GOOG"
-          ],
-          "type": [
-            "annualGoodwill"
-          ]
-        },
-        "timestamp": [
-          1672444800,
-          1703980800,
-          1735603200,
-          1767139200
-        ]
-      },
-      {
         "EQVQ9_12M": [
           {
             "asOfDate": "2022-12-31",
@@ -757,45 +735,45 @@
         ]
       },
       {
-        "annualCashAndCashEquivalents": [
+        "EQBSX_12M": [
           {
             "asOfDate": "2022-12-31",
             "currencyCode": "USD",
-            "dataId": 23030,
+            "dataIdV2": "EQBSX",
             "periodType": "12M",
-            "reportedValue": {
-              "fmt": "21.88B",
-              "raw": 21879000000.0
+            "restatedValue": {
+              "fmt": "28.96B",
+              "raw": 28960000000.0
             }
           },
           {
             "asOfDate": "2023-12-31",
             "currencyCode": "USD",
-            "dataId": 23030,
+            "dataIdV2": "EQBSX",
             "periodType": "12M",
-            "reportedValue": {
-              "fmt": "24.05B",
-              "raw": 24048000000.0
+            "restatedValue": {
+              "fmt": "29.20B",
+              "raw": 29198000000.0
             }
           },
           {
             "asOfDate": "2024-12-31",
             "currencyCode": "USD",
-            "dataId": 23030,
+            "dataIdV2": "EQBSX",
             "periodType": "12M",
-            "reportedValue": {
-              "fmt": "23.47B",
-              "raw": 23466000000.0
+            "restatedValue": {
+              "fmt": "31.89B",
+              "raw": 31885000000.0
             }
           },
           {
             "asOfDate": "2025-12-31",
             "currencyCode": "USD",
-            "dataId": 23030,
+            "dataIdV2": "EQBSX",
             "periodType": "12M",
-            "reportedValue": {
-              "fmt": "30.71B",
-              "raw": 30708000000.0
+            "restatedValue": {
+              "fmt": "33.38B",
+              "raw": 33380000000.0
             }
           }
         ],
@@ -804,7 +782,7 @@
             "GOOG"
           ],
           "type": [
-            "annualCashAndCashEquivalents"
+            "EQBSX_12M"
           ]
         },
         "timestamp": [
@@ -815,25 +793,45 @@
         ]
       },
       {
-        "annualOtherIntangibleAssets": [
-          {
-            "asOfDate": "2021-12-31",
-            "currencyCode": "USD",
-            "dataId": 23155,
-            "periodType": "12M",
-            "reportedValue": {
-              "fmt": "1.42B",
-              "raw": 1417000000.0
-            }
-          },
+        "EQRIO_12M": [
           {
             "asOfDate": "2022-12-31",
             "currencyCode": "USD",
-            "dataId": 23155,
+            "dataIdV2": "EQRIO",
             "periodType": "12M",
-            "reportedValue": {
-              "fmt": "2.08B",
-              "raw": 2084000000.0
+            "restatedValue": {
+              "fmt": "29.68B",
+              "raw": 29679000000.0
+            }
+          },
+          {
+            "asOfDate": "2023-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQRIO",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "27.12B",
+              "raw": 27121000000.0
+            }
+          },
+          {
+            "asOfDate": "2024-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQRIO",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "22.57B",
+              "raw": 22574000000.0
+            }
+          },
+          {
+            "asOfDate": "2025-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQRIO",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "59.29B",
+              "raw": 59291000000.0
             }
           }
         ],
@@ -842,12 +840,14 @@
             "GOOG"
           ],
           "type": [
-            "annualOtherIntangibleAssets"
+            "EQRIO_12M"
           ]
         },
         "timestamp": [
-          1640908800,
-          1672444800
+          1672444800,
+          1703980800,
+          1735603200,
+          1767139200
         ]
       },
       {
@@ -892,7 +892,17 @@
             "GOOG"
           ],
           "type": [
-            "annualCurrentDebt"
+            "EQJGY_12M"
+          ]
+        }
+      },
+      {
+        "meta": {
+          "symbol": [
+            "GOOG"
+          ],
+          "type": [
+            "EQIPG_12M"
           ]
         }
       },

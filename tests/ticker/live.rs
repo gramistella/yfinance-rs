@@ -235,12 +235,12 @@ async fn live_ticker_shares_for_record() {
     assert!(!annual.is_empty());
     assert!(!quarterly.is_empty());
     assert!(crate::common::fixture_exists(
-        "timeseries_annualOrdinarySharesNumber",
+        "timeseries_shares_annual",
         "MSFT",
         "json"
     ));
     assert!(crate::common::fixture_exists(
-        "timeseries_quarterlyOrdinarySharesNumber",
+        "timeseries_shares_quarterly",
         "MSFT",
         "json"
     ));

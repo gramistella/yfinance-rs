@@ -102,6 +102,7 @@ async fn live_cached_rows_statements_for_record() {
     // LEN's fiscal year ends in November.
     let len = yfinance_rs::Ticker::new(&client, "LEN");
     len.income_stmt(None).await.unwrap();
+    len.balance_sheet(None).await.unwrap();
 }
 
 #[tokio::test]

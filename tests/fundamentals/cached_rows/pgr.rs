@@ -283,8 +283,9 @@ pub(super) const BALANCE_ANNUAL: Case = Case {
         ("2024-12-31", "long_term_debt", None),
         ("2023-12-31", "long_term_debt", None),
         ("2022-12-31", "long_term_debt", None),
-        // Not in the cache, which predates the fork mapping this field. It still reads Yahoo's old
-        // type.
+        // Not in the cache, which predates the fork mapping this field.
+        // DebtAndCapitalLeaseObligations (EQIPG) equals the old TotalDebt the fork read on
+        // 2026-12-09.
         ("2025-12-31", "total_debt", Some("6897000000")),
         ("2024-12-31", "total_debt", Some("6893000000")),
         ("2023-12-31", "total_debt", Some("6889000000")),
@@ -292,6 +293,9 @@ pub(super) const BALANCE_ANNUAL: Case = Case {
         // TradeAccountsPayableCurrent (EQNFD) has no rows for this period.
         ("2022-12-31", "accounts_payable", None),
         ("2021-12-31", "accounts_payable", None),
+        // OtherIntangibleAssets (EQ01L) is a different figure, accepted as Morningstar's.
+        ("2022-12-31", "intangible_assets", Some("159200000")),
+        ("2021-12-31", "intangible_assets", Some("415400000")),
     ],
     added_rows: &[],
     dropped_periods: &[],
@@ -378,13 +382,17 @@ pub(super) const BALANCE_QUARTERLY: Case = Case {
         ("2026-03-31", "long_term_debt", None),
         ("2025-12-31", "long_term_debt", None),
         ("2025-09-30", "long_term_debt", None),
-        // Not in the cache, which predates the fork mapping this field. It still reads Yahoo's old
-        // type.
+        // Not in the cache, which predates the fork mapping this field.
+        // DebtAndCapitalLeaseObligations (EQIPG) equals the old TotalDebt the fork read on
+        // 2026-12-09.
         ("2026-09-30", "total_debt", Some("8389000000")),
         ("2026-06-30", "total_debt", Some("8387000000")),
         ("2026-03-31", "total_debt", Some("8386000000")),
         ("2025-12-31", "total_debt", Some("6897000000")),
         ("2025-09-30", "total_debt", Some("6896000000")),
+        // CurrentDebt (EQJGY) has no rows for this period.
+        ("2026-09-30", "current_debt", None),
+        ("2026-06-30", "current_debt", None),
     ],
     added_rows: &[],
     dropped_periods: &[],

@@ -74,7 +74,7 @@ pub(super) mod income {
 /// Balance sheet types. Data IDs are named after their Morningstar key.
 pub(super) mod balance {
     use super::TimeseriesType;
-    use super::TimeseriesType::{DataId, Legacy};
+    use super::TimeseriesType::DataId;
 
     /// `TotalAssets`.
     pub(in crate::fundamentals) const TOTAL_ASSETS: TimeseriesType = DataId("EQYZU");
@@ -82,17 +82,24 @@ pub(super) mod balance {
     pub(in crate::fundamentals) const TOTAL_LIABILITIES: TimeseriesType = DataId("EQRG7");
     /// `EquityAttributableToParentStockholders`.
     pub(in crate::fundamentals) const STOCKHOLDERS_EQUITY: TimeseriesType = DataId("EQTCA");
-    pub(in crate::fundamentals) const CASH: TimeseriesType = Legacy("CashAndCashEquivalents");
+    /// `CashAndCashEquivalents`, which includes restricted cash.
+    pub(in crate::fundamentals) const CASH: TimeseriesType = DataId("EQWXW");
     /// `LongTermDebt`.
     pub(in crate::fundamentals) const LONG_TERM_DEBT: TimeseriesType = DataId("EQW4W");
-    pub(in crate::fundamentals) const CURRENT_DEBT: TimeseriesType = Legacy("CurrentDebt");
-    pub(in crate::fundamentals) const TOTAL_DEBT: TimeseriesType = Legacy("TotalDebt");
+    /// `CurrentDebt`.
+    pub(in crate::fundamentals) const CURRENT_DEBT: TimeseriesType = DataId("EQJGY");
+    /// `DebtAndCapitalLeaseObligations`, the total debt of banks without their customer
+    /// deposits.
+    pub(in crate::fundamentals) const DEBT_AND_CAPITAL_LEASE_OBLIGATIONS: TimeseriesType =
+        DataId("EQIPG");
+    /// `TotalDebt`, which for banks includes customer deposits.
+    pub(in crate::fundamentals) const TOTAL_DEBT: TimeseriesType = DataId("EQRIO");
     /// `CashCashEquivalentsAndShortTermInvestments`.
     pub(in crate::fundamentals) const CASH_AND_SHORT_TERM_INVESTMENTS: TimeseriesType =
         DataId("EQCAM");
-    /// A share count.
-    pub(in crate::fundamentals) const ORDINARY_SHARES_NUMBER: TimeseriesType =
-        Legacy("OrdinarySharesNumber");
+    /// `CommonSharesOutstanding`, a share count. Morningstar's `OrdinarySharesNumber` is shares
+    /// issued, not outstanding.
+    pub(in crate::fundamentals) const COMMON_SHARES_OUTSTANDING: TimeseriesType = DataId("EQIZJ");
     /// `TotalCurrentAssets`.
     pub(in crate::fundamentals) const CURRENT_ASSETS: TimeseriesType = DataId("EQGNO");
     /// `TotalCurrentLiabilities`.
@@ -108,17 +115,19 @@ pub(super) mod balance {
     pub(in crate::fundamentals) const ACCOUNTS_PAYABLE: TimeseriesType = DataId("EQNFD");
     /// `NetPropertyPlantAndEquipment`.
     pub(in crate::fundamentals) const NET_PPE: TimeseriesType = DataId("EQ4VM");
-    pub(in crate::fundamentals) const GOODWILL: TimeseriesType = Legacy("Goodwill");
-    pub(in crate::fundamentals) const OTHER_INTANGIBLE_ASSETS: TimeseriesType =
-        Legacy("OtherIntangibleAssets");
+    /// `Goodwill`.
+    pub(in crate::fundamentals) const GOODWILL: TimeseriesType = DataId("EQBSX");
+    /// `OtherIntangibleAssets`.
+    pub(in crate::fundamentals) const OTHER_INTANGIBLE_ASSETS: TimeseriesType = DataId("EQ01L");
 
-    pub(in crate::fundamentals) const MONETARY: [TimeseriesType; 17] = [
+    pub(in crate::fundamentals) const MONETARY: [TimeseriesType; 18] = [
         TOTAL_ASSETS,
         TOTAL_LIABILITIES,
         STOCKHOLDERS_EQUITY,
         CASH,
         LONG_TERM_DEBT,
         CURRENT_DEBT,
+        DEBT_AND_CAPITAL_LEASE_OBLIGATIONS,
         TOTAL_DEBT,
         CASH_AND_SHORT_TERM_INVESTMENTS,
         CURRENT_ASSETS,

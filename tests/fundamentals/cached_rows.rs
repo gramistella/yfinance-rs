@@ -266,13 +266,11 @@ cached_row_tests! {
     nvo_cash_flow_trailing => nvo::CASH_FLOW_TRAILING,
 }
 
-/// Tenable cached LEN after Yahoo stopped sending the old revenue and diluted share types,
-/// so its cache has neither. LEN's fiscal year ends in November.
-#[tokio::test]
-async fn len_has_revenue_and_diluted_shares_for_four_fiscal_years() {
+/// LEN's fiscal year ends in November.
+async fn len_annual_rows(statement: Statement) -> Vec<(String, Values)> {
     let case = Case {
         symbol: "LEN",
-        statement: Statement::Income,
+        statement,
         period: Period::Annual,
         currency: "USD",
         cached: &[],
@@ -280,16 +278,39 @@ async fn len_has_revenue_and_diluted_shares_for_four_fiscal_years() {
         added_rows: &[],
         dropped_periods: &[],
     };
+    actual_rows(&case).await
+}
 
-    let rows = actual_rows(&case).await;
-
+fn assert_four_fiscal_years_with(rows: &[(String, Values)], fields: &[&str]) {
     let periods: Vec<&str> = rows.iter().map(|(period, _)| period.as_str()).collect();
     assert_eq!(
         periods,
         ["2025-11-30", "2024-11-30", "2023-11-30", "2022-11-30"]
     );
-    for (period, values) in &rows {
-        assert!(values.contains_key("total_revenue"), "{period}");
-        assert!(values.contains_key("diluted_average_shares"), "{period}");
+    for (period, values) in rows {
+        for field in fields {
+            assert!(values.contains_key(*field), "{field} for {period}");
+        }
     }
+}
+
+/// Tenable cached LEN after Yahoo stopped sending the old revenue and diluted share types,
+/// so its cache has neither.
+#[tokio::test]
+async fn len_has_revenue_and_diluted_shares_for_four_fiscal_years() {
+    let rows = len_annual_rows(Statement::Income).await;
+
+    assert_four_fiscal_years_with(&rows, &["total_revenue", "diluted_average_shares"]);
+}
+
+/// LEN has no CurrentDebt (EQJGY) or OtherIntangibleAssets (EQ01L) rows, so those two stay
+/// missing.
+#[tokio::test]
+async fn len_has_the_balance_sheet_data_id_fields_for_four_fiscal_years() {
+    let rows = len_annual_rows(Statement::Balance).await;
+
+    assert_four_fiscal_years_with(
+        &rows,
+        &["shares_outstanding", "total_debt", "cash", "goodwill"],
+    );
 }
