@@ -1,0 +1,889 @@
+{
+  "timeseries": {
+    "error": null,
+    "result": [
+      {
+        "EQFK8_12M": [
+          {
+            "asOfDate": "2022-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQFK8",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "30.38B",
+              "raw": 30377000000.0
+            }
+          },
+          {
+            "asOfDate": "2023-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQFK8",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "35.80B",
+              "raw": 35796000000.0
+            }
+          },
+          {
+            "asOfDate": "2024-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQFK8",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "32.73B",
+              "raw": 32733000000.0
+            }
+          },
+          {
+            "asOfDate": "2025-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQFK8",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "34.79B",
+              "raw": 34794000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "HSBC"
+          ],
+          "type": [
+            "EQFK8_12M"
+          ]
+        },
+        "timestamp": [
+          1672444800,
+          1703980800,
+          1735603200,
+          1767139200
+        ]
+      },
+      {
+        "EQYWG_12M": [
+          {
+            "asOfDate": "2022-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQYWG",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "-28.85B",
+              "raw": -28851000000.0
+            }
+          },
+          {
+            "asOfDate": "2023-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQYWG",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "-28.60B",
+              "raw": -28603000000.0
+            }
+          },
+          {
+            "asOfDate": "2024-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQYWG",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "-28.96B",
+              "raw": -28963000000.0
+            }
+          },
+          {
+            "asOfDate": "2025-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQYWG",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "-31.51B",
+              "raw": -31512000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "HSBC"
+          ],
+          "type": [
+            "EQYWG_12M"
+          ]
+        },
+        "timestamp": [
+          1672444800,
+          1703980800,
+          1735603200,
+          1767139200
+        ]
+      },
+      {
+        "EQ7WE_12M": [
+          {
+            "asOfDate": "2022-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ7WE",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "15.56B",
+              "raw": 15559000000.0
+            }
+          },
+          {
+            "asOfDate": "2023-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ7WE",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "23.53B",
+              "raw": 23533000000.0
+            }
+          },
+          {
+            "asOfDate": "2024-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ7WE",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "23.98B",
+              "raw": 23979000000.0
+            }
+          },
+          {
+            "asOfDate": "2025-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ7WE",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "22.29B",
+              "raw": 22285000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "HSBC"
+          ],
+          "type": [
+            "EQ7WE_12M"
+          ]
+        },
+        "timestamp": [
+          1672444800,
+          1703980800,
+          1735603200,
+          1767139200
+        ]
+      },
+      {
+        "EQNHK_12M": [
+          {
+            "asOfDate": "2022-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQNHK",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "306.44M",
+              "raw": 306440000.0
+            }
+          },
+          {
+            "asOfDate": "2023-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQNHK",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "-573.00k",
+              "raw": -573000.0
+            }
+          },
+          {
+            "asOfDate": "2024-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQNHK",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "511.89M",
+              "raw": 511890000.0
+            }
+          },
+          {
+            "asOfDate": "2025-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQNHK",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "1.67B",
+              "raw": 1672082000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "HSBC"
+          ],
+          "type": [
+            "EQNHK_12M"
+          ]
+        },
+        "timestamp": [
+          1672444800,
+          1703980800,
+          1735603200,
+          1767139200
+        ]
+      },
+      {
+        "EQDM0_12M": [
+          {
+            "asOfDate": "2022-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQDM0",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "-22.45B",
+              "raw": -22449000000.0
+            }
+          },
+          {
+            "asOfDate": "2023-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQDM0",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "-65.07B",
+              "raw": -65072000000.0
+            }
+          },
+          {
+            "asOfDate": "2024-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQDM0",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "-75.90B",
+              "raw": -75898000000.0
+            }
+          },
+          {
+            "asOfDate": "2025-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQDM0",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "-63.08B",
+              "raw": -63078000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "HSBC"
+          ],
+          "type": [
+            "EQDM0_12M"
+          ]
+        },
+        "timestamp": [
+          1672444800,
+          1703980800,
+          1735603200,
+          1767139200
+        ]
+      },
+      {
+        "EQT07_12M": [
+          {
+            "asOfDate": "2022-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQT07",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "53.72B",
+              "raw": 53719000000.0
+            }
+          },
+          {
+            "asOfDate": "2023-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQT07",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "64.53B",
+              "raw": 64528000000.0
+            }
+          },
+          {
+            "asOfDate": "2024-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQT07",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "67.40B",
+              "raw": 67396000000.0
+            }
+          },
+          {
+            "asOfDate": "2025-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQT07",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "71.02B",
+              "raw": 71020000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "HSBC"
+          ],
+          "type": [
+            "EQT07_12M"
+          ]
+        },
+        "timestamp": [
+          1672444800,
+          1703980800,
+          1735603200,
+          1767139200
+        ]
+      },
+      {
+        "EQVHZ_12M": [
+          {
+            "asOfDate": "2022-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQVHZ",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "16.25B",
+              "raw": 16249000000.0
+            }
+          },
+          {
+            "asOfDate": "2023-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQVHZ",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "24.56B",
+              "raw": 24559000000.0
+            }
+          },
+          {
+            "asOfDate": "2024-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQVHZ",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "25.00B",
+              "raw": 24999000000.0
+            }
+          },
+          {
+            "asOfDate": "2025-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQVHZ",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "23.13B",
+              "raw": 23131000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "HSBC"
+          ],
+          "type": [
+            "EQVHZ_12M"
+          ]
+        },
+        "timestamp": [
+          1672444800,
+          1703980800,
+          1735603200,
+          1767139200
+        ]
+      },
+      {
+        "EQAFC_12M": [
+          {
+            "asOfDate": "2022-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQAFC",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "4.00B",
+              "raw": 3997200000.0
+            }
+          },
+          {
+            "asOfDate": "2023-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQAFC",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "3.92B",
+              "raw": 3920000000.0
+            }
+          },
+          {
+            "asOfDate": "2024-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQAFC",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "3.70B",
+              "raw": 3697000000.0
+            }
+          },
+          {
+            "asOfDate": "2025-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQAFC",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "3.51B",
+              "raw": 3509400000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "HSBC"
+          ],
+          "type": [
+            "EQAFC_12M"
+          ]
+        },
+        "timestamp": [
+          1672444800,
+          1703980800,
+          1735603200,
+          1767139200
+        ]
+      },
+      {
+        "EQAKX_12M": [
+          {
+            "asOfDate": "2022-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQAKX",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "6.67B",
+              "raw": 6667000000.0
+            }
+          },
+          {
+            "asOfDate": "2023-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQAKX",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "-288.00M",
+              "raw": -288000000.0
+            }
+          },
+          {
+            "asOfDate": "2024-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQAKX",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "2.34B",
+              "raw": 2342000000.0
+            }
+          },
+          {
+            "asOfDate": "2025-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQAKX",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "7.77B",
+              "raw": 7771000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "HSBC"
+          ],
+          "type": [
+            "EQAKX_12M"
+          ]
+        },
+        "timestamp": [
+          1672444800,
+          1703980800,
+          1735603200,
+          1767139200
+        ]
+      },
+      {
+        "EQ2LG_12M": [
+          {
+            "asOfDate": "2022-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ2LG",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "400.00M",
+              "raw": 400000000.0
+            }
+          },
+          {
+            "asOfDate": "2023-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ2LG",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "482.00M",
+              "raw": 482000000.0
+            }
+          },
+          {
+            "asOfDate": "2024-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ2LG",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "529.00M",
+              "raw": 529000000.0
+            }
+          },
+          {
+            "asOfDate": "2025-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ2LG",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "621.00M",
+              "raw": 621000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "HSBC"
+          ],
+          "type": [
+            "EQ2LG_12M"
+          ]
+        },
+        "timestamp": [
+          1672444800,
+          1703980800,
+          1735603200,
+          1767139200
+        ]
+      },
+      {
+        "EQ41Y_12M": [
+          {
+            "asOfDate": "2022-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ41Y",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "3.85B",
+              "raw": 3850000000.0
+            }
+          },
+          {
+            "asOfDate": "2023-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ41Y",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "3.47B",
+              "raw": 3466000000.0
+            }
+          },
+          {
+            "asOfDate": "2024-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ41Y",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "4.08B",
+              "raw": 4080000000.0
+            }
+          },
+          {
+            "asOfDate": "2025-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ41Y",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "4.92B",
+              "raw": 4916000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "HSBC"
+          ],
+          "type": [
+            "EQ41Y_12M"
+          ]
+        },
+        "timestamp": [
+          1672444800,
+          1703980800,
+          1735603200,
+          1767139200
+        ]
+      },
+      {
+        "EQYDI_12M": [
+          {
+            "asOfDate": "2022-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQYDI",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "-809.00M",
+              "raw": -809000000.0
+            }
+          },
+          {
+            "asOfDate": "2023-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQYDI",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "-5.79B",
+              "raw": -5789000000.0
+            }
+          },
+          {
+            "asOfDate": "2024-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQYDI",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "-7.31B",
+              "raw": -7310000000.0
+            }
+          },
+          {
+            "asOfDate": "2025-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQYDI",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "-6.78B",
+              "raw": -6776000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "HSBC"
+          ],
+          "type": [
+            "EQYDI_12M"
+          ]
+        },
+        "timestamp": [
+          1672444800,
+          1703980800,
+          1735603200,
+          1767139200
+        ]
+      },
+      {
+        "EQ4ZG_12M": [
+          {
+            "asOfDate": "2022-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ4ZG",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "0.05",
+              "raw": 0.047
+            }
+          },
+          {
+            "asOfDate": "2023-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ4ZG",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "0.19",
+              "raw": 0.191
+            }
+          },
+          {
+            "asOfDate": "2024-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ4ZG",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "0.23",
+              "raw": 0.226
+            }
+          },
+          {
+            "asOfDate": "2025-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ4ZG",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "0.23",
+              "raw": 0.227
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "HSBC"
+          ],
+          "type": [
+            "EQ4ZG_12M"
+          ]
+        },
+        "timestamp": [
+          1672444800,
+          1703980800,
+          1735603200,
+          1767139200
+        ]
+      },
+      {
+        "EQHQA_12M": [
+          {
+            "asOfDate": "2022-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQHQA",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "16.77B",
+              "raw": 16767000000.0
+            }
+          },
+          {
+            "asOfDate": "2023-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQHQA",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "23.75B",
+              "raw": 23750000000.0
+            }
+          },
+          {
+            "asOfDate": "2024-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQHQA",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "24.05B",
+              "raw": 24054000000.0
+            }
+          },
+          {
+            "asOfDate": "2025-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQHQA",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "26.25B",
+              "raw": 26245000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "HSBC"
+          ],
+          "type": [
+            "EQHQA_12M"
+          ]
+        },
+        "timestamp": [
+          1672444800,
+          1703980800,
+          1735603200,
+          1767139200
+        ]
+      },
+      {
+        "meta": {
+          "symbol": [
+            "HSBC"
+          ],
+          "type": [
+            "EQQWX_12M"
+          ]
+        }
+      },
+      {
+        "meta": {
+          "symbol": [
+            "HSBC"
+          ],
+          "type": [
+            "EQC28_12M"
+          ]
+        }
+      },
+      {
+        "meta": {
+          "symbol": [
+            "HSBC"
+          ],
+          "type": [
+            "EQWH1_12M"
+          ]
+        }
+      },
+      {
+        "meta": {
+          "symbol": [
+            "HSBC"
+          ],
+          "type": [
+            "EQIEA_12M"
+          ]
+        }
+      },
+      {
+        "meta": {
+          "symbol": [
+            "HSBC"
+          ],
+          "type": [
+            "EQ46Q_12M"
+          ]
+        }
+      },
+      {
+        "meta": {
+          "symbol": [
+            "HSBC"
+          ],
+          "type": [
+            "EQ8Y4_12M"
+          ]
+        }
+      },
+      {
+        "meta": {
+          "symbol": [
+            "HSBC"
+          ],
+          "type": [
+            "EQTCY_12M"
+          ]
+        }
+      }
+    ]
+  }
+}

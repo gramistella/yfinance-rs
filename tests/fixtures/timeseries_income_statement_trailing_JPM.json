@@ -53,6 +53,31 @@
         ]
       },
       {
+        "EQDM0_TTM": [
+          {
+            "asOfDate": "2026-09-30",
+            "currencyCode": "USD",
+            "dataIdV2": "EQDM0",
+            "periodType": "TTM",
+            "restatedValue": {
+              "fmt": "-98.77B",
+              "raw": -98771000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "JPM"
+          ],
+          "type": [
+            "EQDM0_TTM"
+          ]
+        },
+        "timestamp": [
+          1790726400
+        ]
+      },
+      {
         "EQT07_TTM": [
           {
             "asOfDate": "2026-09-30",

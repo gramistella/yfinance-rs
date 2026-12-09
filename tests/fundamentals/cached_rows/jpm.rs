@@ -67,12 +67,6 @@ pub(super) const INCOME_ANNUAL: Case = Case {
         ("2023-12-31", "total_revenue", Some("154952000000")),
         ("2022-12-31", "diluted_average_shares", Some("2970000000")),
         ("2022-12-31", "total_revenue", Some("127727000000")),
-        // Banks have no InterestExpenseNetOfCapitalizedInterest (EQC28) rows. The old
-        // InterestExpense isn't a fallback: its sign is the opposite.
-        ("2025-12-31", "interest_expense", None),
-        ("2024-12-31", "interest_expense", None),
-        ("2023-12-31", "interest_expense", None),
-        ("2022-12-31", "interest_expense", None),
         // Morningstar's normalized income (EQHQA) replaces Yahoo's old definition.
         ("2025-12-31", "normalized_net_income", Some("56238420000")),
         ("2024-12-31", "normalized_net_income", Some("53913071000")),
@@ -132,9 +126,6 @@ pub(super) const INCOME_TRAILING: Case = Case {
         // DilutedAverageShares.
         ("2026-09-30", "diluted_average_shares", Some("2709425000")),
         ("2026-09-30", "total_revenue", Some("198653000000")),
-        // Banks have no InterestExpenseNetOfCapitalizedInterest (EQC28) rows. The old
-        // InterestExpense isn't a fallback: its sign is the opposite.
-        ("2026-09-30", "interest_expense", None),
         // Morningstar's normalized income (EQHQA) replaces Yahoo's old definition.
         ("2026-09-30", "normalized_net_income", Some("62258017670")),
         // Not in the cache, which predates these fields. JPM has no stock-based compensation

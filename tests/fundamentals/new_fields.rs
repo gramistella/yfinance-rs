@@ -185,7 +185,7 @@ async fn annual_statements_request_their_data_ids() {
     let income = mock_exact_types(
         &server,
         symbol,
-        "EQT07_12M,EQ8Y4_12M,EQ46Q_12M,EQIEA_12M,EQQWX_12M,EQ7WE_12M,EQVHZ_12M,EQHQA_12M,EQAKX_12M,EQNHK_12M,EQC28_12M,EQYDI_12M,EQ41Y_12M,EQ2LG_12M,EQWH1_12M,EQYWG_12M,EQTCY_12M,EQFK8_12M,EQAFC_12M,EQ4ZG_12M",
+        "EQT07_12M,EQ8Y4_12M,EQ46Q_12M,EQIEA_12M,EQQWX_12M,EQ7WE_12M,EQVHZ_12M,EQHQA_12M,EQAKX_12M,EQNHK_12M,EQC28_12M,EQDM0_12M,EQYDI_12M,EQ41Y_12M,EQ2LG_12M,EQWH1_12M,EQYWG_12M,EQTCY_12M,EQFK8_12M,EQAFC_12M,EQ4ZG_12M",
     );
     let balance = mock_exact_types(
         &server,
@@ -593,6 +593,47 @@ async fn income_statement_omits_negative_diluted_average_shares_with_diagnostic(
     };
     assert_eq!(shares_in("2023-09-30"), None);
     assert_eq!(shares_in("2024-09-30"), Some(shares(2000)));
+}
+
+#[tokio::test]
+async fn interest_expense_net_of_capitalized_interest_wins_over_interest_expense_cost_of_revenue() {
+    let server = MockServer::start();
+    // Both orders, because the items of a response arrive in any order.
+    let body = timeseries_body(&[
+        ("EQDM0_12M", &[("2024-12-31", -300)]),
+        ("EQC28_12M", &[("2024-12-31", -30), ("2025-12-31", -40)]),
+        ("EQDM0_12M", &[("2025-12-31", -400)]),
+    ]);
+
+    let rows = annual_income(&server, "INTEREST", &body).await;
+
+    let interest_expense = |period| {
+        row_for(&rows, period, |row| row.period.to_string())
+            .interest_expense
+            .clone()
+    };
+    assert_eq!(interest_expense("2024-12-31"), Some(usd(-30)));
+    assert_eq!(interest_expense("2025-12-31"), Some(usd(-40)));
+}
+
+#[tokio::test]
+async fn interest_expense_cost_of_revenue_fills_periods_without_interest_expense_net_of_capitalized_interest()
+ {
+    let server = MockServer::start();
+    let body = timeseries_body(&[
+        ("EQC28_12M", &[("2025-12-31", -40)]),
+        ("EQDM0_12M", &[("2024-12-31", -300), ("2025-12-31", -400)]),
+    ]);
+
+    let rows = annual_income(&server, "BANKINTEREST", &body).await;
+
+    let interest_expense = |period| {
+        row_for(&rows, period, |row| row.period.to_string())
+            .interest_expense
+            .clone()
+    };
+    assert_eq!(interest_expense("2024-12-31"), Some(usd(-300)));
+    assert_eq!(interest_expense("2025-12-31"), Some(usd(-40)));
 }
 
 /* ---------------- balance sheet ---------------- */

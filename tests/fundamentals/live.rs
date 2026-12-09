@@ -107,6 +107,25 @@ async fn live_cached_rows_statements_for_record() {
     len.cashflow(None).await.unwrap();
 }
 
+/// Records the bank income statements that `bank_interest_expense.rs` checks, without
+/// re-recording the other statements of `live_cached_rows_statements_for_record`.
+#[tokio::test]
+#[ignore = "exercise live Yahoo Finance API"]
+async fn live_bank_income_statements_for_record() {
+    if !crate::common::is_recording() {
+        return;
+    }
+
+    let client = yfinance_rs::YfClient::builder().build().unwrap();
+
+    for symbol in ["JPM", "HSBC"] {
+        let t = yfinance_rs::Ticker::new(&client, symbol);
+        t.income_stmt(None).await.unwrap();
+        t.quarterly_income_stmt(None).await.unwrap();
+        t.ttm_income_stmt().await.unwrap();
+    }
+}
+
 #[tokio::test]
 #[ignore = "exercise live Yahoo Finance API"]
 async fn live_ttm_statements_for_record() {

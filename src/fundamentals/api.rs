@@ -843,7 +843,19 @@ fn assign_income_statement_money(
         income::NORMALIZED_INCOME => row.normalized_net_income = money,
         income::TOTAL_UNUSUAL_ITEMS => row.total_unusual_items = money,
         income::TAX_EFFECT_OF_UNUSUAL_ITEMS => row.tax_effect_of_unusual_items = money,
-        income::INTEREST_EXPENSE => row.interest_expense = money,
+        // Interest expense is `InterestExpenseNetOfCapitalizedInterest` when Yahoo sends it,
+        // otherwise `InterestExpenseCostOfRevenue`, which banks report instead. The items arrive
+        // in any order.
+        income::INTEREST_EXPENSE => {
+            if money.is_some() {
+                row.interest_expense = money;
+            }
+        }
+        income::INTEREST_EXPENSE_COST_OF_REVENUE => {
+            if row.interest_expense.is_none() {
+                row.interest_expense = money;
+            }
+        }
         income::TAX_PROVISION => row.income_tax_expense = money,
         // The data ID is the cash flow statement's add-back, which is positive. paft's income
         // rows carry expenses as negative amounts, so the amount is negated.

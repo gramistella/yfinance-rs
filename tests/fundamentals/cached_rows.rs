@@ -3,7 +3,8 @@
 //! rows differ from the cache, and why. Record the fixtures with
 //! `live_cached_rows_statements_for_record`. The fields for the planned analysis sections,
 //! which the cache doesn't have, are checked against the fixtures' raw values in
-//! `planned_fields.rs` instead.
+//! `planned_fields.rs` instead, and so is the interest expense of banks without cached rows,
+//! in `bank_interest_expense.rs`.
 
 use std::collections::BTreeMap;
 
@@ -12,6 +13,8 @@ use httpmock::MockServer;
 use url::Url;
 use yfinance_rs::{Ticker, YfClient};
 
+#[path = "cached_rows/bank_interest_expense.rs"]
+mod bank_interest_expense;
 #[path = "cached_rows/goog.rs"]
 mod goog;
 #[path = "cached_rows/jpm.rs"]

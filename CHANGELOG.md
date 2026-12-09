@@ -54,8 +54,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - `cost_of_revenue`, `interest_expense` and `income_tax_expense` now come from
   `CostOfRevenue`, `InterestExpenseNetOfCapitalizedInterest` and
   `ProvisionForIncomeTax`, and keep Yahoo's sign: expenses are negative. Banks
-  have no `InterestExpenseNetOfCapitalizedInterest` rows, so their
-  `interest_expense` is `None`.
+  have no `InterestExpenseNetOfCapitalizedInterest` rows, so for periods
+  without it `interest_expense` comes from `InterestExpenseCostOfRevenue`.
 - Each observation is matched to its period by its `asOfDate`, not by its
   position in the series, and an observation without `asOfDate` is dropped
   with a diagnostic. Its value is `restatedValue`, falling back to
@@ -77,6 +77,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   checks the rows built from them against rows cached before the move, with
   every difference listed. The old-type fixture tests they replace, and the
   AAPL income statement and MSFT quarterly balance sheet fixtures, are removed.
+- HSBC income statement fixtures, recorded with JPM's by
+  `live_bank_income_statements_for_record`. `bank_interest_expense.rs` checks
+  that a bank's `interest_expense` is the recorded `InterestExpenseCostOfRevenue`.
 
 ## [0.9.1] - 2026-07-11
 

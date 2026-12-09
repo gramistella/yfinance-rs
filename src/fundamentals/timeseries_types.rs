@@ -47,6 +47,10 @@ pub(super) mod income {
     /// `InterestExpenseNetOfCapitalizedInterest`, negative as Yahoo sends it. Banks have no
     /// rows.
     pub(in crate::fundamentals) const INTEREST_EXPENSE: TimeseriesType = TimeseriesType("EQC28");
+    /// `InterestExpenseCostOfRevenue`, the interest expense of banks, negative as Yahoo sends
+    /// it.
+    pub(in crate::fundamentals) const INTEREST_EXPENSE_COST_OF_REVENUE: TimeseriesType =
+        TimeseriesType("EQDM0");
     /// `ProvisionForIncomeTax`, negative for a tax expense as Yahoo sends it.
     pub(in crate::fundamentals) const TAX_PROVISION: TimeseriesType = TimeseriesType("EQYDI");
     /// `DepreciationAndAmortizationNonCashAdjustment`, the cash flow statement's add-back, so
@@ -73,7 +77,7 @@ pub(super) mod income {
     pub(in crate::fundamentals) const DILUTED_AVERAGE_SHARES: TimeseriesType =
         TimeseriesType("EQAFC");
 
-    pub(in crate::fundamentals) const MONETARY: [TimeseriesType; 18] = [
+    pub(in crate::fundamentals) const MONETARY: [TimeseriesType; 19] = [
         TOTAL_REVENUE,
         COST_OF_REVENUE,
         GROSS_PROFIT,
@@ -85,6 +89,7 @@ pub(super) mod income {
         TOTAL_UNUSUAL_ITEMS,
         TAX_EFFECT_OF_UNUSUAL_ITEMS,
         INTEREST_EXPENSE,
+        INTEREST_EXPENSE_COST_OF_REVENUE,
         TAX_PROVISION,
         DEPRECIATION_AND_AMORTIZATION,
         STOCK_BASED_COMPENSATION,

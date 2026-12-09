@@ -155,31 +155,41 @@ fn without_share_count_currency(mut values: Values) -> Values {
     values
 }
 
+/// The fields' values in the rows the fork builds from the fixture for `symbol`, statement and
+/// period, and the values recorded in that fixture: `(built, recorded)`.
+pub(super) async fn built_and_recorded_values(
+    symbol: &str,
+    statement: Statement,
+    period: Period,
+    fields: &[(&str, &str)],
+) -> (Values, Values) {
+    let body = crate::common::fixture(&fixture_name(statement, period), symbol, "json");
+    let mut recorded =
+        without_share_count_currency(recorded_values(&body, period_names(period).1, fields));
+    let rows = fork_rows(symbol, statement, period).await;
+    // The trailing statements return only the newest row.
+    if period == Period::Trailing {
+        let periods: BTreeSet<&str> = rows
+            .iter()
+            .map(|row| row["period"].as_str().unwrap())
+            .collect();
+        recorded.retain(|(date, _), _| periods.contains(date.as_str()));
+    }
+    (built_values(&rows, fields), recorded)
+}
+
 #[tokio::test]
 async fn planned_section_fields_are_the_recorded_values() {
     let mut checked_fields = BTreeSet::new();
     for symbol in SYMBOLS {
         for (statement, periods, fields) in STATEMENTS {
             for &period in periods {
-                let name = fixture_name(statement, period);
-                let body = crate::common::fixture(&name, symbol, "json");
-                let mut expected = without_share_count_currency(recorded_values(
-                    &body,
-                    period_names(period).1,
-                    fields,
-                ));
-                let rows = fork_rows(symbol, statement, period).await;
-                // The trailing statements return only the newest row.
-                if period == Period::Trailing {
-                    let periods: BTreeSet<&str> = rows
-                        .iter()
-                        .map(|row| row["period"].as_str().unwrap())
-                        .collect();
-                    expected.retain(|(date, _), _| periods.contains(date.as_str()));
-                }
+                let (built, recorded) =
+                    built_and_recorded_values(symbol, statement, period, fields).await;
 
-                assert_eq!(built_values(&rows, fields), expected, "{name}_{symbol}");
-                checked_fields.extend(expected.into_keys().map(|(_, field)| field));
+                let name = fixture_name(statement, period);
+                assert_eq!(built, recorded, "{name}_{symbol}");
+                checked_fields.extend(recorded.into_keys().map(|(_, field)| field));
             }
         }
     }
