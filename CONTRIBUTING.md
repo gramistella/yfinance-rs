@@ -36,6 +36,32 @@ just test
 just test-offline
 ```
 
+### Routine run and doctests
+
+For routine changes, run the library and integration tests without doctests:
+
+```bash
+cargo test --features test-mode,dataframe,stream --lib --tests
+```
+
+Doctests compile each example as its own crate, which takes about 3 s on a warm
+build, so run them only when a change touches doc comments or examples:
+
+```bash
+cargo test --features test-mode,dataframe,stream --doc
+```
+
+The default run is offline: live tests are `#[ignore]`d and also return early
+unless `YF_LIVE=1` or `YF_RECORD=1` is set, and every other test talks only to
+a local mock server. To check that a change keeps it offline, run the suite
+with networking disabled (Linux; build first, outside the namespace, and bring
+up loopback so the mock server can listen):
+
+```bash
+cargo test --features test-mode,dataframe,stream --lib --tests --no-run
+unshare -rn sh -c 'ip link set lo up && cargo test --offline --features test-mode,dataframe,stream --lib --tests'
+```
+
 ### One suite
 
 All integration tests build into one binary, `tests/all/main.rs`, with one

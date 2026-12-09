@@ -146,6 +146,17 @@ fn websocket_url_for_mock_server(server: &httpmock::MockServer, path: &str) -> U
     Url::parse(&format!("{base_url}{path}")).unwrap()
 }
 
+/// A websocket URL on a local port with nothing listening, so connecting
+/// fails at once without a DNS lookup or a request leaving the machine.
+fn unreachable_websocket_url() -> Url {
+    let port = TcpListener::bind("127.0.0.1:0")
+        .unwrap()
+        .local_addr()
+        .unwrap()
+        .port();
+    Url::parse(&format!("ws://127.0.0.1:{port}/")).unwrap()
+}
+
 #[tokio::test]
 async fn stream_websocket_maps_numeric_quote_type_without_cached_instrument() {
     let (stream_url, websocket_thread) = spawn_websocket_server(|websocket| {
@@ -197,7 +208,7 @@ async fn stream_websocket_maps_numeric_quote_type_without_cached_instrument() {
 #[tokio::test]
 async fn stream_websocket_reports_initial_connection_failure() {
     let client = yfinance_rs::YfClient::builder()
-        .base_stream(Url::parse("wss://invalid-url-for-testing.invalid/").unwrap())
+        .base_stream(unreachable_websocket_url())
         .build()
         .unwrap();
 
@@ -425,7 +436,7 @@ async fn stream_websocket_fallback_to_polling_offline() {
 
     let client = yfinance_rs::YfClient::builder()
         .base_quote_v7(Url::parse(&format!("{}/v7/finance/quote", server.base_url())).unwrap())
-        .base_stream(Url::parse("wss://invalid-url-for-testing.invalid/").unwrap())
+        .base_stream(unreachable_websocket_url())
         .build()
         .unwrap();
 

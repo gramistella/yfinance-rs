@@ -12,7 +12,7 @@ fn minimal_ok_body() -> String {
     r#"{
       "chart": {
         "result": [{
-          "meta": {"timezone":"America/New_York","gmtoffset":-14400},
+          "meta": {"currency":"USD","timezone":"America/New_York","gmtoffset":-14400},
           "timestamp": [1000],
           "indicators": {
             "quote":[{ "open":[100.0], "high":[101.0], "low":[99.0], "close":[100.5], "volume":[1000] }],

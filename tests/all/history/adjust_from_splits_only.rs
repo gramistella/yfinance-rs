@@ -14,6 +14,7 @@ async fn history_auto_adjust_uses_splits_when_adjclose_missing() {
       "chart":{
         "result":[
           {
+            "meta":{"currency":"USD"},
             "timestamp":[1000,2000],
             "indicators":{
               "quote":[{

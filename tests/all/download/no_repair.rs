@@ -9,7 +9,7 @@ async fn download_preserves_suspicious_price_outliers() {
     let body = r#"{
       "chart": {
         "result": [{
-          "meta": { "symbol": "FIX", "instrumentType": "EQUITY" },
+          "meta": { "currency": "USD", "symbol": "FIX", "instrumentType": "EQUITY" },
           "timestamp": [1, 2, 3],
           "indicators": {
             "quote": [{

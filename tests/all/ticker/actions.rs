@@ -16,38 +16,6 @@ fn body_with_actions() -> String {
       "chart":{
         "result":[
           {
-            "timestamp":[1000,2000,3000],
-            "indicators":{
-              "quote":[{
-                "open":[100.0,100.0,100.0],
-                "high":[101.0,101.0,101.0],
-                "low":[99.0,99.0,99.0],
-                "close":[100.0,100.0,100.0],
-                "volume":[10,10,10]
-              }],
-              "adjclose":[{"adjclose":[50.0,100.0,99.0]}]
-            },
-            "events":{
-              "splits":{
-                "2000":{"date":2000,"numerator":2,"denominator":1}
-              },
-              "dividends":{
-                "3000":{"date":3000,"amount":1.0}
-              }
-            }
-          }
-        ],
-        "error":null
-      }
-    }"#
-    .to_string()
-}
-
-fn body_with_actions_and_currency() -> String {
-    r#"{
-      "chart":{
-        "result":[
-          {
             "meta":{"currency":"USD","instrumentType":"EQUITY"},
             "timestamp":[1000,2000,3000],
             "indicators":{
@@ -133,7 +101,7 @@ async fn ticker_actions_respect_ticker_cache_bypass() {
             .is_true(crate::common::is_daily_max_period_query);
         then.status(200)
             .header("content-type", "application/json")
-            .body(body_with_actions_and_currency());
+            .body(body_with_actions());
     });
 
     let client = YfClient::builder()
@@ -158,6 +126,7 @@ async fn ticker_actions_skip_invalid_amounts_and_keep_valid_siblings() {
       "chart":{
         "result":[
           {
+            "meta":{"currency":"USD"},
             "timestamp":[1000],
             "indicators":{
               "quote":[{

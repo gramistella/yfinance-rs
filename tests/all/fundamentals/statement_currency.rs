@@ -406,6 +406,11 @@ async fn statements_omit_values_when_enriched_currency_is_invalid() {
             .unwrap(),
         )
         .base_quote_v7(Url::parse(&format!("{}/v7/finance/quote", server.base_url())).unwrap())
+        // After the bad quote currency the resolver tries quoteSummary and
+        // profile. They get a 404 from the mock server instead of reaching Yahoo.
+        .base_quote_api(
+            Url::parse(&format!("{}/v10/finance/quoteSummary/", server.base_url())).unwrap(),
+        )
         ._preauth("cookie", "crumb")
         .build()
         .unwrap();

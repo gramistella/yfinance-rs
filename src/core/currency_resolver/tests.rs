@@ -44,6 +44,19 @@ fn zero_backoff_retry_config() -> RetryConfig {
     }
 }
 
+/// A client builder whose quote, quoteSummary and profile requests go to
+/// `server`, with credentials set so it never fetches Yahoo's cookie and crumb.
+/// Paths without a mock get a 404, which ends that enrichment step at once.
+#[allow(clippy::used_underscore_items)]
+fn mock_server_client_builder(server: &MockServer) -> crate::core::YfClientBuilder {
+    YfClient::builder()
+        .base_quote_v7(Url::parse(&format!("{}/v7/finance/quote", server.base_url())).unwrap())
+        .base_quote_api(
+            Url::parse(&format!("{}/v10/finance/quoteSummary/", server.base_url())).unwrap(),
+        )
+        ._preauth("cookie", "crumb")
+}
+
 fn assert_inferred_currency_projection(
     symbol: &str,
     purpose: CurrencyPurpose,
@@ -205,7 +218,9 @@ async fn currency_side_caches_bound_entry_count() {
 
 #[tokio::test]
 async fn override_resolution_does_not_poison_inferred_cache() {
-    let client = YfClient::default();
+    // The cached heuristic isn't final, so the second call tries enrichment.
+    let server = MockServer::start();
+    let client = mock_server_client_builder(&server).build().unwrap();
     client.store_resolved_currency(
         "TEST",
         CurrencyCacheKind::Reporting,
@@ -434,10 +449,7 @@ async fn invalid_enriched_currency_is_invalid_data() {
                 r#"{"quoteResponse":{"result":[{"symbol":"BAD","quoteType":"EQUITY","currency":"!!!"}],"error":null}}"#,
             );
     });
-    let client = YfClient::builder()
-        .base_quote_v7(Url::parse(&format!("{}/v7/finance/quote", server.base_url())).unwrap())
-        .build()
-        .unwrap();
+    let client = mock_server_client_builder(&server).build().unwrap();
 
     let err = client
         .resolve_trading_currency_unit("BAD", None, TradingCurrencyEvidence::None, &test_options())
@@ -455,7 +467,6 @@ async fn invalid_enriched_currency_is_invalid_data() {
 }
 
 #[tokio::test]
-#[allow(clippy::used_underscore_items)]
 async fn invalid_reporting_quote_hint_falls_back_to_quote_summary_hint() {
     let server = MockServer::start();
     let quote_mock = server.mock(|when, then| {
@@ -478,14 +489,7 @@ async fn invalid_reporting_quote_hint_falls_back_to_quote_summary_hint() {
                 r#"{"quoteSummary":{"result":[{"financialData":{"financialCurrency":"USD"}}],"error":null}}"#,
             );
     });
-    let client = YfClient::builder()
-        .base_quote_v7(Url::parse(&format!("{}/v7/finance/quote", server.base_url())).unwrap())
-        .base_quote_api(
-            Url::parse(&format!("{}/v10/finance/quoteSummary/", server.base_url())).unwrap(),
-        )
-        ._preauth("cookie", "crumb")
-        .build()
-        .unwrap();
+    let client = mock_server_client_builder(&server).build().unwrap();
 
     let resolved = client
         .resolve_reporting_currency(

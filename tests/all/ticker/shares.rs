@@ -3,6 +3,23 @@ use httpmock::{Method::GET, MockServer};
 use url::Url;
 use yfinance_rs::{Ticker, YfClient, YfError};
 
+/// A client whose timeseries requests go to `server`, with credentials set so
+/// it never fetches Yahoo's cookie and crumb.
+#[allow(clippy::used_underscore_items)]
+fn timeseries_client(server: &MockServer) -> YfClient {
+    YfClient::builder()
+        .base_timeseries(
+            Url::parse(&format!(
+                "{}/ws/fundamentals-timeseries/v1/finance/timeseries/",
+                server.base_url()
+            ))
+            .unwrap(),
+        )
+        ._preauth("cookie", "crumb")
+        .build()
+        .unwrap()
+}
+
 fn fixture(endpoint: &str, symbol: &str) -> String {
     crate::common::fixture(endpoint, symbol, "json")
 }
@@ -44,16 +61,7 @@ async fn offline_shares_read_restated_values_by_as_of_date() {
             );
     });
 
-    let client = YfClient::builder()
-        .base_timeseries(
-            Url::parse(&format!(
-                "{}/ws/fundamentals-timeseries/v1/finance/timeseries/",
-                server.base_url()
-            ))
-            .unwrap(),
-        )
-        .build()
-        .unwrap();
+    let client = timeseries_client(&server);
 
     let t = Ticker::new(&client, sym);
     let annual = t.shares().await.unwrap();
@@ -105,16 +113,7 @@ async fn offline_shares_uses_recorded_fixture() {
             .body(fixture("timeseries_shares_quarterly", sym));
     });
 
-    let client = YfClient::builder()
-        .base_timeseries(
-            Url::parse(&format!(
-                "{}/ws/fundamentals-timeseries/v1/finance/timeseries/",
-                server.base_url()
-            ))
-            .unwrap(),
-        )
-        .build()
-        .unwrap();
+    let client = timeseries_client(&server);
 
     let t = Ticker::new(&client, sym);
 
@@ -155,16 +154,7 @@ async fn offline_shares_between_uses_explicit_window() {
             .body(fixture("timeseries_shares_annual", sym));
     });
 
-    let client = YfClient::builder()
-        .base_timeseries(
-            Url::parse(&format!(
-                "{}/ws/fundamentals-timeseries/v1/finance/timeseries/",
-                server.base_url()
-            ))
-            .unwrap(),
-        )
-        .build()
-        .unwrap();
+    let client = timeseries_client(&server);
 
     let t = Ticker::new(&client, sym);
 

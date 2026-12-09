@@ -127,6 +127,7 @@ async fn history_auto_adjust_and_actions() {
       "chart":{
         "result":[
           {
+            "meta":{"currency":"USD"},
             "timestamp":[1000,2000,3000],
             "indicators":{
               "quote":[{
