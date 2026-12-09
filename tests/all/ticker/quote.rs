@@ -355,21 +355,35 @@ async fn quote_v7_missing_quote_type_returns_error() {
     assert!(matches!(err, YfError::MissingData(message) if message.contains("quoteType")));
 }
 
+/// Shape check for single-symbol quote v7 requests, run weekly by
+/// `.github/workflows/live-smoke.yml`. With `YF_RECORD=1` it records the
+/// `quote_v7_AAPL` and `quote_v7_MSFT` fixtures.
 #[tokio::test]
 #[ignore = "exercise live Yahoo Finance API"]
 async fn live_quote_smoke() {
-    if std::env::var("YF_LIVE").ok().as_deref() != Some("1")
-        && std::env::var("YF_RECORD").ok().as_deref() != Some("1")
-    {
+    if !crate::common::live_or_record_enabled() {
         return;
     }
 
     let client = YfClient::builder().build().unwrap();
-    let ticker = Ticker::new(&client, "AAPL");
-    let fi = ticker.fast_info().await.unwrap();
 
-    if std::env::var("YF_RECORD").ok().as_deref() != Some("1") {
-        assert!(money_to_f64(&fi.snapshot.last.unwrap()) > 0.0);
-        assert_eq!(fi.snapshot.instrument.symbol.as_str(), "AAPL");
+    for sym in ["AAPL", "MSFT"] {
+        let quote = Ticker::new(&client, sym)
+            .quote_with_diagnostics()
+            .await
+            .unwrap();
+        crate::common::assert_fields_parse("quote v7", &quote.diagnostics);
+        let q = quote.data;
+        assert_eq!(q.instrument.symbol.as_str(), sym);
+        assert_eq!(q.currency.to_string(), "USD");
+        assert_eq!(
+            q.instrument.exchange.map(|e| e.to_string()).as_deref(),
+            Some("NASDAQ")
+        );
+        assert!(q.price.as_ref().is_some_and(|p| money_to_f64(p) > 0.0));
+        assert!(
+            q.previous_close.is_some(),
+            "{sym} regularMarketPreviousClose"
+        );
     }
 }

@@ -1,53 +1,39 @@
-use yfinance_rs::core::conversions::*;
+use crate::common::{assert_fields_parse, live_or_record_enabled};
+use yfinance_rs::core::conversions::money_to_f64;
+use yfinance_rs::{HistoryBuilder, Interval, Range, YfClient};
 
+/// Shape check for the chart endpoint (history, download and actions read the
+/// same response). With `YF_RECORD=1` it records the `history_chart_*`
+/// fixtures the offline history, download and ticker tests read.
 #[tokio::test]
 #[ignore = "exercise live Yahoo Finance API"]
-async fn live_history_smoke() {
-    if !crate::common::live_or_record_enabled() {
+async fn live_history_smoke_and_or_record() {
+    if !live_or_record_enabled() {
         return;
     }
 
-    let client = yfinance_rs::YfClient::builder().build().unwrap();
-    let bars = yfinance_rs::HistoryBuilder::new(&client, "AAPL")
-        .fetch()
+    let client = YfClient::builder().build().unwrap();
+
+    for sym in ["AAPL", "MSFT", "TSCO.L"] {
+        let bars = HistoryBuilder::new(&client, sym)
+            .fetch_with_diagnostics()
+            .await
+            .unwrap();
+        assert_fields_parse("chart", &bars.diagnostics);
+        let bar = bars.data.first().expect("daily candles");
+        assert!(money_to_f64(&bar.ohlc.open) > 0.0 && money_to_f64(&bar.ohlc.close) > 0.0);
+        assert!(bar.volume.is_some(), "{sym} volume");
+    }
+
+    let intraday = HistoryBuilder::new(&client, "IBM")
+        .range(Range::D5)
+        .interval(Interval::I5m)
+        .fetch_with_diagnostics()
         .await
         .unwrap();
-
-    if !crate::common::is_recording() {
-        assert!(!bars.is_empty());
-        assert!(money_to_f64(&bars[0].ohlc.open) > 0.0 && money_to_f64(&bars[0].ohlc.close) > 0.0);
-    }
-}
-
-#[tokio::test]
-#[ignore = "exercise live Yahoo Finance API"]
-async fn live_history_for_record() {
-    if !crate::common::is_recording() {
-        return;
-    }
-
-    let client = yfinance_rs::YfClient::builder().build().unwrap();
-    let _ = yfinance_rs::HistoryBuilder::new(&client, "AAPL")
-        .fetch()
-        .await;
-    let _ = yfinance_rs::HistoryBuilder::new(&client, "MSFT")
-        .fetch()
-        .await;
-}
-
-#[tokio::test]
-#[ignore = "exercise live Yahoo Finance API"]
-async fn live_intraday_history_for_record() {
-    if !crate::common::is_recording() {
-        return;
-    }
-
-    let client = yfinance_rs::YfClient::builder().build().unwrap();
-    let bars = yfinance_rs::HistoryBuilder::new(&client, "IBM")
-        .range(yfinance_rs::Range::D5)
-        .interval(yfinance_rs::Interval::I5m)
-        .fetch()
-        .await
-        .unwrap();
-    assert!(bars.len() > 100);
+    assert_fields_parse("intraday chart", &intraday.diagnostics);
+    assert!(
+        intraday.data.len() > 100,
+        "five days of 5-minute IBM candles"
+    );
 }

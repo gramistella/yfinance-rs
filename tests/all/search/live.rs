@@ -1,26 +1,28 @@
+use crate::common::{assert_fields_parse, live_or_record_enabled};
 use yfinance_rs::{SearchBuilder, YfClient};
 
+/// Shape check for the search endpoint. With `YF_RECORD=1` it records
+/// `search_v1_apple.json`, which the offline search tests read.
 #[tokio::test]
 #[ignore = "exercise live Yahoo Finance API"]
 async fn live_search_smoke_and_or_record() {
-    if !crate::common::live_or_record_enabled() {
+    if !live_or_record_enabled() {
         return;
     }
 
     let client = YfClient::builder().build().unwrap();
+    let resp = SearchBuilder::new(&client, "apple")
+        .fetch_with_diagnostics()
+        .await
+        .unwrap();
 
-    // Keep the query simple/stable so the recorded fixture is reusable.
-    let query = "apple";
-
-    let resp = SearchBuilder::new(&client, query).fetch().await.unwrap();
-
-    if !crate::common::is_recording() {
-        assert!(!resp.results.is_empty());
-        // Heuristic: expect to see AAPL when searching "apple"
-        let has_aapl = resp
-            .results
-            .iter()
-            .any(|q| q.instrument.symbol.as_str() == "AAPL");
-        assert!(has_aapl, "expected AAPL among search results for 'apple'");
-    }
+    assert_fields_parse("search", &resp.diagnostics);
+    let aapl = resp
+        .data
+        .results
+        .iter()
+        .find(|q| q.instrument.symbol.as_str() == "AAPL")
+        .expect("AAPL among search results for 'apple'");
+    assert!(aapl.name.is_some(), "AAPL shortname");
+    assert!(aapl.instrument.exchange.is_some(), "AAPL exchange");
 }

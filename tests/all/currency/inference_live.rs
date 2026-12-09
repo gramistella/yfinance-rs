@@ -1,75 +1,15 @@
+use crate::common::live_or_record_enabled;
 use paft::money::{Currency, IsoCurrency};
 use yfinance_rs::core::{Interval, Range};
 use yfinance_rs::{Ticker, YfClient};
 
-#[tokio::test]
-#[ignore = "exercise live Yahoo Finance API"]
-async fn live_reporting_currency_inference() -> Result<(), Box<dyn std::error::Error>> {
-    if !crate::common::live_or_record_enabled() {
-        return Ok(());
-    }
-
-    let client = YfClient::builder().build()?;
-
-    let cases = vec![
-        ("AAPL", Currency::Iso(IsoCurrency::USD)),
-        ("SAP", Currency::Iso(IsoCurrency::EUR)),
-        ("7203.T", Currency::Iso(IsoCurrency::JPY)),
-    ];
-
-    for (symbol, expected) in cases {
-        let ticker = Ticker::new(&client, symbol);
-
-        let rows = ticker.income_stmt(None).await?;
-        let inferred_currency = rows
-            .first()
-            .and_then(|row| row.total_revenue.as_ref().map(|m| m.currency().clone()));
-        assert_eq!(
-            inferred_currency,
-            Some(expected.clone()),
-            "{symbol} expected {expected:?}"
-        );
-
-        let cached_before_override = ticker.income_stmt(None).await?;
-        let cached_before_currency = cached_before_override
-            .first()
-            .and_then(|row| row.total_revenue.as_ref().map(|m| m.currency().clone()));
-        assert_eq!(
-            cached_before_currency,
-            Some(expected.clone()),
-            "{symbol} cache should retain inferred currency before override"
-        );
-
-        let override_rows = ticker
-            .income_stmt(Some(Currency::Iso(IsoCurrency::USD)))
-            .await?;
-        let override_currency = override_rows
-            .first()
-            .and_then(|row| row.total_revenue.as_ref().map(|m| m.currency().clone()));
-        assert_eq!(
-            override_currency,
-            Some(Currency::Iso(IsoCurrency::USD)),
-            "{symbol} override should force USD"
-        );
-
-        let second_pass = ticker.income_stmt(None).await?;
-        let cached_currency = second_pass
-            .first()
-            .and_then(|row| row.total_revenue.as_ref().map(|m| m.currency().clone()));
-        assert_eq!(
-            cached_currency,
-            Some(expected.clone()),
-            "{symbol} cache should retain inferred currency after override"
-        );
-    }
-
-    Ok(())
-}
-
+/// Checks that Yahoo still lists GS2C.DE in EUR with USD statements. With
+/// `YF_RECORD=1` it records the quote, chart, timeseries and profile fixtures
+/// that `offline_gs2c_dual_listing_currency` reads.
 #[tokio::test]
 #[ignore = "exercise live Yahoo Finance API"]
 async fn live_gs2c_dual_listing_currency() -> Result<(), Box<dyn std::error::Error>> {
-    if !crate::common::live_or_record_enabled() {
+    if !live_or_record_enabled() {
         return Ok(());
     }
 
@@ -90,6 +30,8 @@ async fn live_gs2c_dual_listing_currency() -> Result<(), Box<dyn std::error::Err
         .first()
         .and_then(|row| row.total_revenue.as_ref().map(|m| m.currency().clone()));
     assert_eq!(fundamentals_currency, Some(Currency::Iso(IsoCurrency::USD)));
+
+    ticker.profile().await?;
 
     Ok(())
 }

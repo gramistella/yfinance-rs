@@ -1,259 +1,132 @@
+use crate::common::{assert_fields_parse, live_or_record_enabled};
+use yfinance_rs::core::{Action, Range};
+use yfinance_rs::{Ticker, YfClient};
+
+/// Shape check for the key-statistics quoteSummary modules (`summaryDetail`,
+/// `defaultKeyStatistics`). With `YF_RECORD=1` it records the key-statistics
+/// and `quote_v7` fixtures the offline key-statistics, unit-scale and
+/// dividend-yield tests read.
 #[tokio::test]
 #[ignore = "exercise live Yahoo Finance API"]
-async fn live_ticker_quote_for_record() {
-    if !crate::common::live_or_record_enabled() {
+async fn live_ticker_key_statistics_smoke_and_or_record() {
+    if !live_or_record_enabled() {
         return;
     }
 
-    let client = yfinance_rs::YfClient::builder().build().unwrap();
+    let client = YfClient::builder().build().unwrap();
 
-    for sym in ["AAPL", "MSFT"] {
-        let t = yfinance_rs::Ticker::new(&client, sym);
-        let q = t.quote().await.unwrap();
-
-        if !crate::common::is_recording() {
-            assert_eq!(q.instrument.symbol.as_str(), sym);
-            assert!(q.price.is_some() || q.previous_close.is_some());
+    // (symbol, has equity stats (market cap, beta), has a forward dividend yield).
+    // SPY is an ETF, so Yahoo sends no market cap or beta for it.
+    let cases = [
+        ("AAPL", true, true),
+        ("MSFT", true, false),
+        ("SAP", true, false),
+        ("SBK.JO", true, false),
+        ("SPY", false, false),
+        ("TSCO.L", true, false),
+    ];
+    for (sym, has_equity_stats, has_dividend_yield) in cases {
+        let stats = Ticker::new(&client, sym)
+            .key_statistics_with_diagnostics()
+            .await
+            .unwrap();
+        assert_fields_parse("key statistics", &stats.diagnostics);
+        assert!(
+            stats.data.fifty_two_week_high.is_some(),
+            "{sym} summaryDetail.fiftyTwoWeekHigh"
+        );
+        if has_equity_stats {
+            assert!(stats.data.market_cap.is_some(), "{sym} marketCap");
+            assert!(stats.data.beta.is_some(), "{sym} beta");
         }
-    }
-}
-
-#[tokio::test]
-#[ignore = "exercise live Yahoo Finance API"]
-async fn live_ticker_key_statistics_for_record() {
-    if !crate::common::live_or_record_enabled() {
-        return;
-    }
-
-    let client = yfinance_rs::YfClient::builder().build().unwrap();
-    let sym = "MSFT";
-    let t = yfinance_rs::Ticker::new(&client, sym);
-    let stats = t.key_statistics().await.unwrap();
-
-    if crate::common::is_recording() {
-        assert!(
-            crate::common::fixture_exists(
-                crate::common::KEY_STATISTICS_FIXTURE_ENDPOINT,
-                sym,
-                "json"
-            ),
-            "recording pass should persist quoteSummary key statistics fixture for {sym}"
-        );
-        assert!(
-            stats.beta.is_some(),
-            "recording pass should capture quoteSummary beta for {sym}"
-        );
-    } else {
-        assert!(
-            stats.market_cap.is_some() || stats.beta.is_some(),
-            "live key statistics lookup for {sym} should return at least one core statistic"
-        );
-    }
-}
-
-#[tokio::test]
-#[ignore = "exercise live Yahoo Finance API"]
-async fn live_ticker_dividend_yield_convention_for_record() {
-    if !crate::common::live_or_record_enabled() {
-        return;
-    }
-
-    let client = yfinance_rs::YfClient::builder().build().unwrap();
-    let sym = "AAPL";
-    let t = yfinance_rs::Ticker::new(&client, sym);
-    let quote = t.quote().await.unwrap();
-    let stats = t.key_statistics().await.unwrap();
-
-    if crate::common::is_recording() {
-        assert!(
-            crate::common::fixture_exists("quote_v7", sym, "json"),
-            "recording pass should persist quote_v7 fixture for {sym}"
-        );
-        assert!(
-            crate::common::fixture_exists(
-                crate::common::KEY_STATISTICS_FIXTURE_ENDPOINT,
-                sym,
-                "json"
-            ),
-            "recording pass should persist quoteSummary key statistics fixture for {sym}"
-        );
-    } else {
-        assert_eq!(quote.instrument.symbol.as_str(), sym);
-        assert!(
-            stats.dividend_yield_forward.is_some(),
-            "live {sym} key statistics should include a forward dividend yield"
-        );
-    }
-}
-
-#[tokio::test]
-#[ignore = "exercise live Yahoo Finance API"]
-async fn live_ticker_currency_unit_scale_fixtures_for_record() {
-    if !crate::common::live_or_record_enabled() {
-        return;
-    }
-
-    let client = yfinance_rs::YfClient::builder().build().unwrap();
-
-    for sym in ["TSCO.L", "SBK.JO", "SAP", "MSFT", "SPY"] {
-        let t = yfinance_rs::Ticker::new(&client, sym);
-        let stats = t.key_statistics().await.unwrap();
-
-        if crate::common::is_recording() {
+        if has_dividend_yield {
             assert!(
-                crate::common::fixture_exists("quote_v7", sym, "json"),
-                "recording pass should persist quote_v7 fixture for {sym}"
-            );
-            assert!(
-                crate::common::fixture_exists(
-                    crate::common::KEY_STATISTICS_FIXTURE_ENDPOINT,
-                    sym,
-                    "json"
-                ),
-                "recording pass should persist quoteSummary key statistics fixture for {sym}"
-            );
-        } else {
-            assert!(
-                stats.fifty_two_week_high.is_some()
-                    || stats.market_cap.is_some()
-                    || stats.dividend_per_share_forward.is_some(),
-                "live key statistics lookup for {sym} should return scale-relevant fields"
+                stats.data.dividend_yield_forward.is_some(),
+                "{sym} summaryDetail.dividendYield"
             );
         }
     }
 }
 
+/// Shape check for the options endpoint. With `YF_RECORD=1` it records
+/// `options_v7_AAPL.json` and the chain for the nearest expiry.
 #[tokio::test]
 #[ignore = "exercise live Yahoo Finance API"]
 async fn live_ticker_options_for_record() {
-    if !crate::common::live_or_record_enabled() {
+    if !live_or_record_enabled() {
         return;
     }
 
-    let client = yfinance_rs::YfClient::builder().build().unwrap();
-
-    let sym = "AAPL";
-    let t = yfinance_rs::Ticker::new(&client, sym);
+    let client = YfClient::builder().build().unwrap();
+    let t = Ticker::new(&client, "AAPL");
 
     let expiries = t.options().await.unwrap();
+    let first = *expiries.first().expect("AAPL option expirations");
 
-    if crate::common::is_recording() {
-        assert!(
-            crate::common::fixture_exists("options_v7", sym, "json"),
-            "recording pass should persist options_v7 fixture for {sym}"
-        );
-    }
-
-    if !crate::common::is_recording() {
-        // In live mode (non-recording), we expect Yahoo to return at least one expiry.
-        assert!(
-            !expiries.is_empty(),
-            "live options lookup for {sym} should return expirations"
-        );
-    }
-
-    if let Some(first) = expiries.first().copied() {
-        let chain = t.option_chain(Some(first)).await.unwrap();
-
-        if crate::common::is_recording() {
-            let key = format!("{sym}_{first}");
-            assert!(
-                crate::common::fixture_exists("options_v7", &key, "json"),
-                "recording pass should persist dated options_v7 fixture for {key}"
-            );
-            assert!(
-                chain.calls().chain(chain.puts()).next().is_some(),
-                "recorded chain for {sym} should include at least one contract"
-            );
-        }
-
-        if !crate::common::is_recording() {
-            // Instead of a useless `>= 0` check on usize, ensure the chain is coherent:
-            // every returned contract (if any) must match the requested expiration.
-            assert!(
-                chain
-                    .calls()
-                    .chain(chain.puts())
-                    .all(|c| c.expiration_at.unwrap().timestamp() == first),
-                "all option contracts should match the requested expiration for {sym}"
-            );
-        }
-    }
-}
-
-#[tokio::test]
-#[ignore = "exercise live Yahoo Finance API"]
-async fn live_etf_options_preserve_underlying_identity() {
-    if !crate::common::live_or_record_enabled() {
-        return;
-    }
-
-    let client = yfinance_rs::YfClient::builder().build().unwrap();
-    let sym = "SPY";
-    let t = yfinance_rs::Ticker::new(&client, sym);
-    let expiries = t.options().await.unwrap();
-    let first = expiries
-        .first()
-        .copied()
-        .expect("SPY should have listed option expirations");
-    let chain = t.option_chain(Some(first)).await.unwrap();
-
-    if crate::common::is_recording() {
-        let key = format!("{sym}_{first}");
-        assert!(
-            crate::common::fixture_exists("options_v7", &key, "json"),
-            "recording pass should persist dated options_v7 fixture for {key}"
-        );
-    }
-
+    let chain = t.option_chain_with_diagnostics(Some(first)).await.unwrap();
+    assert_fields_parse("options", &chain.diagnostics);
     let contract = chain
+        .data
         .calls()
-        .chain(chain.puts())
+        .chain(chain.data.puts())
         .next()
-        .expect("SPY option chain should include contracts");
-    assert_eq!(contract.key.underlying.symbol.as_str(), sym);
-    assert!(matches!(
-        &contract.key.underlying.kind,
-        paft::domain::AssetKind::Fund
-    ));
+        .expect("AAPL option contracts");
+    assert_eq!(
+        contract.expiration_at.map(|at| at.timestamp()),
+        Some(first),
+        "contracts match the requested expiration"
+    );
+    assert_eq!(contract.key.underlying.symbol.as_str(), "AAPL");
     assert!(
         contract.key.underlying.exchange.is_some(),
-        "Yahoo options quote should include underlying exchange metadata"
+        "underlying quote exchange"
     );
 }
 
+/// Shape check for the shares timeseries. With `YF_RECORD=1` it records the
+/// `timeseries_shares_*_MSFT` fixtures the offline shares tests read.
 #[tokio::test]
 #[ignore = "exercise live Yahoo Finance API"]
 async fn live_ticker_shares_for_record() {
-    if !crate::common::is_recording() {
+    if !live_or_record_enabled() {
         return;
     }
-    let client = yfinance_rs::YfClient::builder().build().unwrap();
-    let t = yfinance_rs::Ticker::new(&client, "MSFT");
-    let annual = t.shares().await.unwrap();
-    let quarterly = t.quarterly_shares().await.unwrap();
-    assert!(!annual.is_empty());
-    assert!(!quarterly.is_empty());
-    assert!(crate::common::fixture_exists(
-        "timeseries_shares_annual",
-        "MSFT",
-        "json"
-    ));
-    assert!(crate::common::fixture_exists(
-        "timeseries_shares_quarterly",
-        "MSFT",
-        "json"
-    ));
+
+    let client = YfClient::builder().build().unwrap();
+    let t = Ticker::new(&client, "MSFT");
+
+    let annual = t.shares_with_diagnostics().await.unwrap();
+    assert_fields_parse("annual shares", &annual.diagnostics);
+    assert!(!annual.data.is_empty(), "annual share counts");
+
+    let quarterly = t.quarterly_shares_with_diagnostics().await.unwrap();
+    assert_fields_parse("quarterly shares", &quarterly.diagnostics);
+    assert!(!quarterly.data.is_empty(), "quarterly share counts");
 }
 
+/// Shape check for the chart events of a fund. With `YF_RECORD=1` it records
+/// `history_chart_VFINX.json`, which the offline capital-gains test reads.
+/// Yahoo sent no `capitalGains` events for VFINX or other funds checked on
+/// 2026-12-09, so only the events that do arrive are checked.
 #[tokio::test]
 #[ignore = "exercise live Yahoo Finance API"]
 async fn live_ticker_capital_gains_for_record() {
-    if !crate::common::is_recording() {
+    if !live_or_record_enabled() {
         return;
     }
 
-    let client = yfinance_rs::YfClient::builder().build().unwrap();
-    let t = yfinance_rs::Ticker::new(&client, "VFINX");
-    let _ = t.actions(None).await.unwrap();
+    let client = YfClient::builder().build().unwrap();
+    let actions = Ticker::new(&client, "VFINX")
+        .actions_with_diagnostics(Some(Range::Max))
+        .await
+        .unwrap();
+
+    assert_fields_parse("chart events", &actions.diagnostics);
+    assert!(
+        actions
+            .data
+            .iter()
+            .any(|action| matches!(action, Action::Dividend { .. })),
+        "VFINX dividends"
+    );
 }

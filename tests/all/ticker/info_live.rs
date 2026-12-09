@@ -1,28 +1,28 @@
+use crate::common::{assert_fields_parse, live_or_record_enabled};
 use yfinance_rs::{Ticker, YfClient};
 
+/// Shape check for the combined quoteSummary request behind `info()`, which
+/// asks for eight modules at once.
 #[tokio::test]
 #[ignore = "exercise live Yahoo Finance API"]
 async fn live_info_smoke_and_or_record() {
-    if !crate::common::live_or_record_enabled() {
+    if !live_or_record_enabled() {
         return;
     }
 
     let client = YfClient::builder().build().unwrap();
-    let ticker = Ticker::new(&client, "MSFT");
+    let info = Ticker::new(&client, "MSFT")
+        .info_with_diagnostics()
+        .await
+        .unwrap();
 
-    // This will trigger all the API calls needed for .info()
-    // and record fixtures if YF_RECORD=1 is set.
-    // Note: The concurrent nature of .info() means the `analysis_api_MSFT.json`
-    // fixture will contain the modules from whichever analysis call finishes last.
-    // The offline test is designed to handle this.
-    let info = ticker.info().await.unwrap();
-
-    if !crate::common::is_recording() {
-        // Basic sanity checks for live mode
-        assert_eq!(info.snapshot.instrument.symbol.as_str(), "MSFT");
-        assert!(
-            info.snapshot.last.is_some(),
-            "Expected a market price for MSFT"
-        );
-    }
+    assert_fields_parse("info", &info.diagnostics);
+    let info = info.data;
+    assert_eq!(info.snapshot.instrument.symbol.as_str(), "MSFT");
+    assert!(info.snapshot.last.is_some(), "quote price");
+    assert!(info.key_statistics.market_cap.is_some(), "summaryDetail");
+    assert!(info.profile.is_some(), "assetProfile");
+    assert!(info.calendar.is_some(), "calendarEvents");
+    assert!(info.price_target.is_some(), "financialData");
+    assert!(info.recommendation_summary.is_some(), "recommendationTrend");
 }

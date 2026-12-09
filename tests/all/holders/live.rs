@@ -1,62 +1,62 @@
-// tests/holders/live.rs
-
+use crate::common::{assert_fields_parse, live_or_record_enabled};
 use yfinance_rs::{Ticker, YfClient};
 
+/// Shape check for the holders quoteSummary modules. With `YF_RECORD=1` it
+/// records the `holders_api_*` and `quote_v7` fixtures the offline holders
+/// tests read.
 #[tokio::test]
 #[ignore = "exercise live Yahoo Finance API"]
 async fn live_holders_smoke_and_or_record() {
-    if !crate::common::live_or_record_enabled() {
+    if !live_or_record_enabled() {
         return;
     }
 
     let client = YfClient::builder().build().unwrap();
     let t = Ticker::new(&client, "AAPL");
 
-    // AAPL is the stable full holder/insider fixture.
-    let major = t.major_holders().await.unwrap();
-    let institutional = t.institutional_holders().await.unwrap();
-    let mutual_fund = t.mutual_fund_holders().await.unwrap();
-    let insider_trans = t.insider_transactions().await.unwrap();
-    let insider_roster = t.insider_roster_holders().await.unwrap();
-    let net_purchase = t.net_share_purchase_activity().await.unwrap();
+    let major = t.major_holders_with_diagnostics().await.unwrap();
+    assert_fields_parse("majorHoldersBreakdown", &major.diagnostics);
+    assert!(!major.data.is_empty(), "major holders");
 
-    if crate::common::is_recording() {
-        for endpoint in [
-            "quote_v7",
-            "holders_api_majorHoldersBreakdown",
-            "holders_api_institutionOwnership",
-            "holders_api_fundOwnership",
-            "holders_api_insiderTransactions",
-            "holders_api_insiderHolders",
-            "holders_api_netSharePurchaseActivity",
-        ] {
-            assert!(
-                crate::common::fixture_exists(endpoint, "AAPL", "json"),
-                "recording pass should persist {endpoint} fixture for AAPL"
-            );
-        }
+    let mutual_fund = t.mutual_fund_holders_with_diagnostics().await.unwrap();
+    assert_fields_parse("fundOwnership", &mutual_fund.diagnostics);
+    assert!(
+        mutual_fund.data.first().is_some_and(|h| h.shares.is_some()),
+        "mutual fund holders with shares"
+    );
 
-        for sym in ["SAP", "TSCO.L"] {
-            let t = Ticker::new(&client, sym);
-            let institutional = t.institutional_holders().await.unwrap();
-            assert!(
-                !institutional.is_empty(),
-                "recording pass should capture institutional holders for {sym}"
-            );
-            for endpoint in ["quote_v7", "holders_api_institutionOwnership"] {
-                assert!(
-                    crate::common::fixture_exists(endpoint, sym, "json"),
-                    "recording pass should persist {endpoint} fixture for {sym}"
-                );
-            }
-        }
-    } else {
-        assert!(!major.is_empty(), "expected major holders");
-        assert!(!institutional.is_empty(), "expected institutional holders");
-        assert!(!mutual_fund.is_empty(), "expected mutual fund holders");
-        assert!(!insider_roster.is_empty(), "expected insider roster");
-        assert!(net_purchase.is_some(), "expected net purchase activity");
-        // Insider transactions can often be empty, so we don't assert on it.
-        let _ = insider_trans;
+    // Yahoo often sends no recent insider transactions, so only the shape is checked.
+    let insider_trans = t.insider_transactions_with_diagnostics().await.unwrap();
+    assert_fields_parse("insiderTransactions", &insider_trans.diagnostics);
+
+    let insider_roster = t.insider_roster_holders_with_diagnostics().await.unwrap();
+    assert_fields_parse("insiderHolders", &insider_roster.diagnostics);
+    assert!(!insider_roster.data.is_empty(), "insider roster");
+
+    let net_purchase = t
+        .net_share_purchase_activity_with_diagnostics()
+        .await
+        .unwrap();
+    assert_fields_parse("netSharePurchaseActivity", &net_purchase.diagnostics);
+    assert!(
+        net_purchase
+            .data
+            .is_some_and(|activity| activity.total_insider_shares.is_some()),
+        "net share purchase activity"
+    );
+
+    for sym in ["AAPL", "SAP", "TSCO.L"] {
+        let institutional = Ticker::new(&client, sym)
+            .institutional_holders_with_diagnostics()
+            .await
+            .unwrap();
+        assert_fields_parse("institutionOwnership", &institutional.diagnostics);
+        assert!(
+            institutional
+                .data
+                .first()
+                .is_some_and(|h| h.shares.is_some() && h.value.is_some()),
+            "{sym} institutional holders with shares and value"
+        );
     }
 }

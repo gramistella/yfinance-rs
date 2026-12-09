@@ -1,7 +1,7 @@
 use crate::common::{mock_quote_v7_multi, setup_server};
 use httpmock::Method::GET;
 use serde_json::json;
-use std::{path::Path, time::Duration};
+use std::time::Duration;
 use url::Url;
 use yfinance_rs::{CacheMode, ProjectionIssue, YfError, YfWarning};
 
@@ -29,16 +29,6 @@ fn quote_response_body(symbols: &[String]) -> String {
 
 #[tokio::test]
 async fn offline_multi_quotes_uses_recorded_fixture() {
-    // Skip if the recorded fixture isn't present; you must run the live recorder first.
-    let fixture = Path::new("tests/fixtures/quote_v7_MULTI.json");
-    if !fixture.exists() {
-        eprintln!(
-            "skipping offline test: missing {}. run the live recorder with YF_RECORD=1 first.",
-            fixture.display()
-        );
-        return;
-    }
-
     let server = setup_server();
     let _mock = mock_quote_v7_multi(&server, "AAPL,MSFT");
 

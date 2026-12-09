@@ -1,32 +1,44 @@
+use crate::common::{assert_fields_parse, live_or_record_enabled};
 use paft::fundamentals::profile::Profile;
+use yfinance_rs::{Ticker, YfClient};
 
+/// Shape check for the profile quoteSummary modules (`assetProfile`,
+/// `quoteType`, `fundProfile`). With `YF_RECORD=1` it records the company and
+/// fund profile fixtures the offline profile, currency and info tests read.
 #[tokio::test]
 #[ignore = "exercise live Yahoo Finance API"]
-async fn live_profile_company() {
-    if !(std::env::var("YF_LIVE").ok().as_deref() == Some("1")
-        || std::env::var("YF_RECORD").ok().as_deref() == Some("1"))
-    {
+async fn live_profile_smoke_and_or_record() {
+    if !live_or_record_enabled() {
         return;
     }
-    let client = yfinance_rs::YfClient::builder().build().unwrap();
-    let prof = yfinance_rs::profile::load_profile(&client, "AAPL")
-        .await
-        .unwrap();
-    match prof {
-        Profile::Company(c) => {
-            assert!(!c.name.is_empty());
-        }
-        _ => panic!("expected company"),
-    }
-}
 
-#[tokio::test]
-#[ignore = "exercise live Yahoo Finance API"]
-async fn live_profile_fund_for_record() {
-    if std::env::var("YF_RECORD").ok().as_deref() != Some("1") {
-        return;
+    let client = YfClient::builder().build().unwrap();
+
+    for sym in ["AAPL", "MSFT", "TSCO.L"] {
+        let profile = Ticker::new(&client, sym)
+            .profile_with_diagnostics()
+            .await
+            .unwrap();
+        assert_fields_parse("company profile", &profile.diagnostics);
+        let Profile::Company(company) = profile.data else {
+            panic!("{sym} should be a company profile");
+        };
+        assert!(!company.name.is_empty());
+        assert!(company.sector.is_some(), "{sym} assetProfile.sector");
+        assert!(company.industry.is_some(), "{sym} assetProfile.industry");
+        assert!(company.address.is_some(), "{sym} assetProfile address");
     }
-    let client = yfinance_rs::YfClient::builder().build().unwrap();
-    let _ = yfinance_rs::profile::load_profile(&client, "QQQ").await;
-    let _ = yfinance_rs::profile::load_profile(&client, "VTSAX").await;
+
+    for sym in ["QQQ", "VTSAX"] {
+        let profile = Ticker::new(&client, sym)
+            .profile_with_diagnostics()
+            .await
+            .unwrap();
+        assert_fields_parse("fund profile", &profile.diagnostics);
+        let Profile::Fund(fund) = profile.data else {
+            panic!("{sym} should be a fund profile");
+        };
+        assert!(!fund.name.is_empty());
+        assert!(fund.family.is_some(), "{sym} fundProfile.family");
+    }
 }

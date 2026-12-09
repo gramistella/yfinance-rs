@@ -1,39 +1,46 @@
+use crate::common::{assert_fields_parse, live_or_record_enabled};
+use yfinance_rs::{Ticker, YfClient};
+
+/// Shape check for the analysis quoteSummary modules. With `YF_RECORD=1` it
+/// records the `analysis_api_*` fixtures the offline analysis tests read.
 #[tokio::test]
 #[ignore = "exercise live Yahoo Finance API"]
 async fn live_analysis_smoke_and_or_record() {
-    if !crate::common::live_or_record_enabled() {
+    if !live_or_record_enabled() {
         return;
     }
 
-    let client = yfinance_rs::YfClient::builder().build().unwrap();
+    let client = YfClient::builder().build().unwrap();
+    let aapl = Ticker::new(&client, "AAPL");
 
-    // Trend
-    {
-        let t = yfinance_rs::Ticker::new(&client, "AAPL");
-        let _ = t.recommendations().await.unwrap();
-    }
-    // Summary
-    {
-        let t = yfinance_rs::Ticker::new(&client, "MSFT");
-        let _ = t.recommendations_summary().await.unwrap();
-    }
-    // Upgrades/Downgrades
-    {
-        let t = yfinance_rs::Ticker::new(&client, "GOOGL");
-        let _ = t.upgrades_downgrades().await.unwrap();
-    }
+    let trend = aapl.recommendations_with_diagnostics().await.unwrap();
+    assert_fields_parse("recommendationTrend", &trend.diagnostics);
+    let latest = trend.data.first().expect("AAPL recommendation trend rows");
+    assert!(latest.buy.is_some() && latest.hold.is_some() && latest.sell.is_some());
 
-    // Earnings Trend
-    {
-        let t = yfinance_rs::Ticker::new(&client, "AAPL");
-        let _ = t.earnings_trend(None).await.unwrap();
-    }
+    let summary = Ticker::new(&client, "MSFT")
+        .recommendations_summary_with_diagnostics()
+        .await
+        .unwrap();
+    assert_fields_parse("recommendationTrend,financialData", &summary.diagnostics);
+    assert!(summary.data.latest_period.is_some());
+    assert!(
+        summary.data.mean.is_some(),
+        "financialData.recommendationMean"
+    );
 
-    // If not recording, at least assert the calls returned something sane.
-    if !crate::common::is_recording() {
-        let t = yfinance_rs::Ticker::new(&client, "AAPL");
-        let rows = t.recommendations().await.unwrap();
-        // Smoke check: when hitting live, expect at least one row
-        assert!(!rows.is_empty());
-    }
+    let upgrades = Ticker::new(&client, "GOOGL")
+        .upgrades_downgrades_with_diagnostics()
+        .await
+        .unwrap();
+    assert_fields_parse("upgradeDowngradeHistory", &upgrades.diagnostics);
+    let latest = upgrades.data.first().expect("GOOGL upgrade/downgrade rows");
+    assert!(latest.firm.is_some() && latest.to_grade.is_some() && latest.action.is_some());
+
+    let earnings_trend = aapl.earnings_trend_with_diagnostics(None).await.unwrap();
+    assert_fields_parse("earningsTrend", &earnings_trend.diagnostics);
+    assert!(
+        earnings_trend.data.iter().any(|row| row.growth.is_some()),
+        "AAPL earnings trend rows should carry growth"
+    );
 }
