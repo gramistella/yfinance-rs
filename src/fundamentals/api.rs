@@ -777,6 +777,7 @@ const fn empty_income_statement_row(period: ReportingPeriod) -> IncomeStatementR
         operating_expenses: None,
         operating_income: None,
         interest_income: None,
+        net_interest_income: None,
         interest_expense: None,
         ebit: None,
         ebitda: None,
@@ -911,6 +912,7 @@ const fn empty_balance_sheet_row(period: ReportingPeriod) -> BalanceSheetRow {
         cash: None,
         long_term_debt: None,
         shares_outstanding: None,
+        treasury_shares: None,
         current_assets: None,
         current_liabilities: None,
         accounts_receivable: None,
@@ -930,6 +932,9 @@ const fn empty_balance_sheet_row(period: ReportingPeriod) -> BalanceSheetRow {
         minority_interest: None,
         working_capital: None,
         tangible_book_value: None,
+        invested_capital: None,
+        debt_maturities: None,
+        operating_lease_maturities: None,
     }
 }
 
@@ -1050,6 +1055,9 @@ const fn empty_cashflow_row(period: ReportingPeriod) -> CashflowRow {
         repurchase_of_capital_stock: None,
         cash_dividends_paid: None,
         end_cash_position: None,
+        income_taxes_paid: None,
+        diluted_adjusted_funds_from_operations: None,
+        diluted_adjusted_funds_from_operations_per_share: None,
     }
 }
 
