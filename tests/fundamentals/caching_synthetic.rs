@@ -21,7 +21,7 @@ async fn default_timeseries_windows_hit_fundamentals_cache_across_seconds() {
                 "/ws/fundamentals-timeseries/v1/finance/timeseries/{sym}"
             ))
             .query_param("symbol", sym)
-            .query_param_includes("type", "annualTotalAssets")
+            .query_param_includes("type", "EQYZU_12M")
             .query_param("crumb", "crumb")
             .query_param_exists("period1")
             .query_param_exists("period2");

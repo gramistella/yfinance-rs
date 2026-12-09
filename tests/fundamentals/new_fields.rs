@@ -1,9 +1,12 @@
 use httpmock::Method::GET;
 use httpmock::MockServer;
+use paft::fundamentals::statements::{BalanceSheetRow, CashflowRow, IncomeStatementRow};
 use paft::money::{Currency, IsoCurrency, Money, QuantityAmount};
+use serde_json::json;
 use url::Url;
-use yfinance_rs::core::conversions::money_from_f64;
 use yfinance_rs::{FundamentalsBuilder, ProjectionIssue, Ticker, YfClient, YfWarning};
+
+const USD: Option<Currency> = Some(Currency::Iso(IsoCurrency::USD));
 
 fn date_from_ts(timestamp: i64) -> chrono::NaiveDate {
     chrono::DateTime::from_timestamp(timestamp, 0)
@@ -11,17 +14,107 @@ fn date_from_ts(timestamp: i64) -> chrono::NaiveDate {
         .date_naive()
 }
 
-fn make_ticker(server: &MockServer, symbol: &str) -> Ticker {
-    Ticker::new(&timeseries_client(server), symbol)
+fn timeseries_client(server: &MockServer) -> YfClient {
+    YfClient::builder()
+        .base_timeseries(
+            Url::parse(&format!(
+                "{}/ws/fundamentals-timeseries/v1/finance/timeseries/",
+                server.base_url()
+            ))
+            .unwrap(),
+        )
+        ._preauth("cookie", "crumb")
+        .build()
+        .unwrap()
 }
 
-fn usd(value: f64) -> Money {
-    money_from_f64(value, Currency::Iso(IsoCurrency::USD)).expect("known-good USD literal")
+fn mock_timeseries<'a>(server: &'a MockServer, symbol: &str, body: &str) -> httpmock::Mock<'a> {
+    let body = body.to_string();
+    server.mock(|when, then| {
+        when.method(GET)
+            .path(format!(
+                "/ws/fundamentals-timeseries/v1/finance/timeseries/{symbol}"
+            ))
+            .query_param_exists("type");
+        then.status(200)
+            .header("content-type", "application/json")
+            .body(body);
+    })
 }
 
-fn usd_i64(value: i64) -> Money {
+/// A timeseries response with one item per `(type, observations)`. Each observation is
+/// `(asOfDate, value)`, sent as `restatedValue.raw` like Morningstar's types.
+fn timeseries_body(items: &[(&str, &[(&str, i64)])]) -> String {
+    let result: Vec<_> = items
+        .iter()
+        .map(|(key, observations)| {
+            let values: Vec<_> = observations
+                .iter()
+                .map(|(date, value)| {
+                    json!({"asOfDate": date, "currencyCode": "USD", "restatedValue": {"raw": value}})
+                })
+                .collect();
+            let mut item = serde_json::Map::new();
+            item.insert("meta".into(), json!({"type": [key]}));
+            item.insert((*key).into(), values.into());
+            serde_json::Value::Object(item)
+        })
+        .collect();
+    json!({"timeseries": {"result": result, "error": null}}).to_string()
+}
+
+fn usd(value: i64) -> Money {
     Money::new(paft::Decimal::from(value), Currency::Iso(IsoCurrency::USD))
         .expect("known-good USD literal")
+}
+
+fn gbp(value: i64) -> Money {
+    Money::new(paft::Decimal::from(value), Currency::Iso(IsoCurrency::GBP))
+        .expect("known-good GBP literal")
+}
+
+fn shares(value: i64) -> QuantityAmount {
+    QuantityAmount::from_decimal(paft::Decimal::from(value)).unwrap()
+}
+
+async fn annual_income(server: &MockServer, symbol: &str, body: &str) -> Vec<IncomeStatementRow> {
+    let mock = mock_timeseries(server, symbol, body);
+    let rows = Ticker::new(&timeseries_client(server), symbol)
+        .income_stmt(USD)
+        .await
+        .unwrap();
+    mock.assert();
+    rows
+}
+
+async fn annual_balance_sheet(
+    server: &MockServer,
+    symbol: &str,
+    body: &str,
+) -> Vec<BalanceSheetRow> {
+    let mock = mock_timeseries(server, symbol, body);
+    let rows = Ticker::new(&timeseries_client(server), symbol)
+        .balance_sheet(USD)
+        .await
+        .unwrap();
+    mock.assert();
+    rows
+}
+
+async fn annual_cashflow(server: &MockServer, symbol: &str, body: &str) -> Vec<CashflowRow> {
+    let mock = mock_timeseries(server, symbol, body);
+    let rows = Ticker::new(&timeseries_client(server), symbol)
+        .cashflow(USD)
+        .await
+        .unwrap();
+    mock.assert();
+    rows
+}
+
+fn row_for<'a, T>(rows: &'a [T], period: &str, row_period: impl Fn(&T) -> String) -> &'a T {
+    rows.iter()
+        .find(|row| row_period(row) == period)
+        .unwrap_or_else(|| panic!("row for {period} should be present"))
 }
 
 #[tokio::test]
@@ -62,42 +155,238 @@ async fn calendar_maps_dividend_dates_to_distinct_paft_fields() {
     );
 }
 
+/* ---------------- requests ---------------- */
+
+/// Answers `symbol`'s timeseries request with an empty result only if it asks for exactly
+/// `types`, with a crumb.
+fn mock_exact_types<'a>(server: &'a MockServer, symbol: &str, types: &str) -> httpmock::Mock<'a> {
+    server.mock(|when, then| {
+        when.method(GET)
+            .path(format!(
+                "/ws/fundamentals-timeseries/v1/finance/timeseries/{symbol}"
+            ))
+            .query_param("symbol", symbol)
+            .query_param("type", types)
+            .query_param("crumb", "crumb")
+            .query_param_exists("period1")
+            .query_param_exists("period2");
+        then.status(200)
+            .header("content-type", "application/json")
+            .body(r#"{"timeseries": {"result": [], "error": null}}"#);
+    })
+}
+
+#[tokio::test]
+async fn annual_statements_request_data_ids_and_old_types_together() {
+    let server = MockServer::start();
+    let symbol = "TYPES";
+    let income = mock_exact_types(
+        &server,
+        symbol,
+        "EQT07_12M,annualCostOfRevenue,EQ46Q_12M,EQIEA_12M,annualEBIT,EQ7WE_12M,annualNetIncomeFromContinuingOperations,EQHQA_12M,annualInterestExpense,annualTaxProvision,annualDepreciationAndAmortization,EQAFC_12M",
+    );
+    let balance = mock_exact_types(
+        &server,
+        symbol,
+        "EQYZU_12M,EQRG7_12M,EQTCA_12M,annualCashAndCashEquivalents,EQW4W_12M,annualCurrentDebt,annualTotalDebt,EQCAM_12M,EQGNO_12M,EQVQ9_12M,EQHUP_12M,EQ7Y2_12M,EQF4K_12M,EQNFD_12M,EQ4VM_12M,annualGoodwill,annualOtherIntangibleAssets,annualOrdinarySharesNumber",
+    );
+    let cashflow = mock_exact_types(
+        &server,
+        symbol,
+        "EQ9RO_12M,EQUZ0_12M,annualNetIncome,EQ41Y_12M,EQQUA_12M,EQ2LG_12M,EQB2X_12M,EQXNQ_12M",
+    );
+    let ticker = Ticker::new(&timeseries_client(&server), symbol);
+
+    ticker.income_stmt(USD).await.unwrap();
+    ticker.balance_sheet(USD).await.unwrap();
+    ticker.cashflow(USD).await.unwrap();
+
+    income.assert();
+    balance.assert();
+    cashflow.assert();
+}
+
+#[tokio::test]
+async fn quarterly_and_trailing_statements_request_their_period_suffix() {
+    let server = MockServer::start();
+    let symbol = "PERIODS";
+    let mock_includes = |types: [&'static str; 2]| {
+        server.mock(|when, then| {
+            when.method(GET)
+                .path(format!(
+                    "/ws/fundamentals-timeseries/v1/finance/timeseries/{symbol}"
+                ))
+                .query_param_includes("type", types[0])
+                .query_param_includes("type", types[1]);
+            then.status(200)
+                .header("content-type", "application/json")
+                .body(r#"{"timeseries": {"result": [], "error": null}}"#);
+        })
+    };
+    let quarterly = mock_includes(["EQT07_3M,", "quarterlyEBIT"]);
+    let trailing = mock_includes(["EQT07_TTM,", "trailingEBIT"]);
+    let client = timeseries_client(&server);
+
+    FundamentalsBuilder::new(&client, symbol)
+        .income_statement(true, USD)
+        .await
+        .unwrap();
+    Ticker::new(&client, symbol)
+        .ttm_income_stmt()
+        .await
+        .unwrap();
+
+    quarterly.assert();
+    trailing.assert();
+}
+
+/* ---------------- observations ---------------- */
+
+#[tokio::test]
+async fn observations_are_matched_to_periods_by_as_of_date() {
+    let server = MockServer::start();
+    // Timestamps list the periods oldest first, while the values come newest first.
+    let body = r#"{
+      "timeseries": {
+        "result": [{
+          "meta": {},
+          "timestamp": [1727654400, 1759190400],
+          "EQT07_12M": [
+            {"asOfDate": "2025-09-30", "restatedValue": {"raw": 2000}},
+            {"asOfDate": "2024-09-30", "restatedValue": {"raw": 1000}}
+          ]
+        }],
+        "error": null
+      }
+    }"#;
+
+    let rows = annual_income(&server, "ASOFDATE", body).await;
+
+    let revenue = |period| {
+        row_for(&rows, period, |row| row.period.to_string())
+            .total_revenue
+            .clone()
+    };
+    assert_eq!(revenue("2024-09-30"), Some(usd(1000)));
+    assert_eq!(revenue("2025-09-30"), Some(usd(2000)));
+}
+
+#[tokio::test]
+async fn observations_without_as_of_date_are_dropped_with_diagnostic() {
+    let server = MockServer::start();
+    let symbol = "NODATE";
+    let body = r#"{
+      "timeseries": {
+        "result": [{
+          "meta": {},
+          "timestamp": [1727654400],
+          "EQT07_12M": [{"restatedValue": {"raw": 1000}}]
+        }],
+        "error": null
+      }
+    }"#;
+    let mock = mock_timeseries(&server, symbol, body);
+
+    let response = FundamentalsBuilder::new(&timeseries_client(&server), symbol)
+        .income_statement_with_diagnostics(false, USD)
+        .await
+        .unwrap();
+
+    mock.assert();
+    assert!(response.data.is_empty());
+    assert!(matches!(
+        response.diagnostics.warnings.as_slice(),
+        [YfWarning::DroppedItem {
+            reason: ProjectionIssue::MissingRequiredField { field: "asOfDate" },
+            ..
+        }]
+    ));
+}
+
+/// The revenue read from one `EQT07_12M` observation, given its value fields as JSON.
+async fn revenue_from_observation(value_fields: &str) -> Option<Money> {
+    let server = MockServer::start();
+    let body = format!(
+        r#"{{"timeseries": {{"result": [{{"meta": {{}}, "EQT07_12M": [{{"asOfDate": "2024-09-30", {value_fields}}}]}}], "error": null}}}}"#
+    );
+    let rows = annual_income(&server, "VALUES", &body).await;
+    rows.first().and_then(|row| row.total_revenue.clone())
+}
+
+#[tokio::test]
+async fn restated_value_is_read_before_reported_value() {
+    let revenue = revenue_from_observation(
+        r#""restatedValue": {"raw": 1100}, "reportedValue": {"raw": 1000}"#,
+    )
+    .await;
+
+    assert_eq!(revenue, Some(usd(1100)));
+}
+
+#[tokio::test]
+async fn reported_value_is_read_when_restated_value_is_null_or_absent() {
+    let null_restated = revenue_from_observation(
+        r#""restatedValue": {"raw": null}, "reportedValue": {"raw": 1000}"#,
+    )
+    .await;
+    let no_restated = revenue_from_observation(r#""reportedValue": {"raw": 1000}"#).await;
+
+    assert_eq!(null_restated, Some(usd(1000)));
+    assert_eq!(no_restated, Some(usd(1000)));
+}
+
+#[tokio::test]
+async fn invalid_restated_value_is_not_replaced_by_reported_value() {
+    let revenue = revenue_from_observation(
+        r#""restatedValue": {"raw": "not-a-number"}, "reportedValue": {"raw": 1000}"#,
+    )
+    .await;
+
+    assert_eq!(revenue, None);
+}
+
+#[tokio::test]
+async fn zero_restated_value_is_a_value() {
+    let revenue =
+        revenue_from_observation(r#""restatedValue": {"raw": 0}, "reportedValue": {"raw": 1000}"#)
+            .await;
+
+    assert_eq!(revenue, Some(usd(0)));
+}
+
+#[tokio::test]
+async fn observations_without_a_value_create_no_rows() {
+    let server = MockServer::start();
+    let body = r#"{
+      "timeseries": {
+        "result": [{
+          "meta": {},
+          "EQT07_12M": [{"asOfDate": "2024-09-30", "restatedValue": {"raw": null}}],
+          "EQ7WE_12M": [{"asOfDate": "2024-09-30", "reportedValue": {}}],
+          "annualEBIT": [{"asOfDate": "2024-09-30"}]
+        }],
+        "error": null
+      }
+    }"#;
+
+    assert!(annual_income(&server, "EMPTYRAW", body).await.is_empty());
+}
+
 #[tokio::test]
 async fn income_statement_accepts_timeseries_items_without_meta() {
     let server = MockServer::start();
-    let symbol = "NOMETA";
     let body = r#"{
       "timeseries": {
         "result": [
-          {
-            "timestamp": [1727654400],
-            "annualTotalRevenue": [{"reportedValue": {"raw": 1000}}]
-          }
+          {"EQT07_12M": [{"asOfDate": "2024-09-30", "restatedValue": {"raw": 1000}}]}
         ],
         "error": null
       }
     }"#;
 
-    let mock = server.mock(|when, then| {
-        when.method(GET)
-            .path(format!(
-                "/ws/fundamentals-timeseries/v1/finance/timeseries/{symbol}"
-            ))
-            .query_param_exists("type");
-        then.status(200)
-            .header("content-type", "application/json")
-            .body(body);
-    });
+    let rows = annual_income(&server, "NOMETA", body).await;
 
-    let ticker = make_ticker(&server, symbol);
-    let rows = ticker
-        .income_stmt(Some(Currency::Iso(IsoCurrency::USD)))
-        .await
-        .unwrap();
-
-    mock.assert();
-    let row = rows.first().expect("statement row should be present");
-    assert_eq!(row.total_revenue, Some(usd_i64(1000)));
+    assert_eq!(rows[0].total_revenue, Some(usd(1000)));
 }
 
 #[tokio::test]
@@ -107,118 +396,91 @@ async fn income_statement_skips_metadata_only_timeseries_items_losslessly() {
     let body = r#"{
       "timeseries": {
         "result": [
-          { "meta": { "symbol": ["AAPL"], "type": ["quarterlyInterestExpense"] } },
-          {
-            "timestamp": [1727654400],
-            "annualTotalRevenue": [{"reportedValue": {"raw": 1000}}]
-          }
+          { "meta": { "symbol": ["AAPL"], "type": ["EQC28_12M"] } },
+          {"meta": {}, "EQT07_12M": [{"asOfDate": "2024-09-30", "restatedValue": {"raw": 1000}}]}
         ],
         "error": null
       }
     }"#;
-
-    let mock = server.mock(|when, then| {
-        when.method(GET)
-            .path(format!(
-                "/ws/fundamentals-timeseries/v1/finance/timeseries/{symbol}"
-            ))
-            .query_param_exists("type");
-        then.status(200)
-            .header("content-type", "application/json")
-            .body(body);
-    });
+    let mock = mock_timeseries(&server, symbol, body);
 
     let response = FundamentalsBuilder::new(&timeseries_client(&server), symbol)
-        .income_statement_with_diagnostics(false, Some(Currency::Iso(IsoCurrency::USD)))
+        .income_statement_with_diagnostics(false, USD)
         .await
         .unwrap();
 
     mock.assert();
     assert!(response.diagnostics.is_empty());
-    let row = response
-        .data
-        .first()
-        .expect("statement row should be present");
-    assert_eq!(row.total_revenue, Some(usd_i64(1000)));
+    assert_eq!(response.data[0].total_revenue, Some(usd(1000)));
 }
 
 #[tokio::test]
-async fn income_statement_new_fields_are_mapped_to_paft_names() {
+async fn income_statement_preserves_large_integer_statement_values() {
     let server = MockServer::start();
-    let symbol = "AAPL";
+    let exact = 9_007_199_254_740_993_i64;
+    let body = timeseries_body(&[("EQT07_12M", &[("2024-09-30", exact)])]);
+
+    let rows = annual_income(&server, "BIG", &body).await;
+
+    assert_eq!(rows[0].total_revenue, Some(usd(exact)));
+}
+
+#[tokio::test]
+async fn income_statement_processes_all_fields_in_grouped_timeseries_item() {
+    let server = MockServer::start();
     let body = r#"{
       "timeseries": {
-        "result": [
-          {"meta": {}, "timestamp": [1727654400], "annualInterestExpense": [{"reportedValue": {"raw": -3930000000}}]},
-          {"meta": {}, "timestamp": [1727654400], "annualTaxProvision": [{"reportedValue": {"raw": 29749000000}}]},
-          {"meta": {}, "timestamp": [1727654400], "annualDepreciationAndAmortization": [{"reportedValue": {"raw": 11445000000}}]}
-        ],
+        "result": [{
+          "meta": {},
+          "EQT07_12M": [{"asOfDate": "2024-09-30", "restatedValue": {"raw": 1000}}],
+          "EQ7WE_12M": [{"asOfDate": "2024-09-30", "restatedValue": {"raw": 250}}]
+        }],
         "error": null
       }
     }"#;
 
-    let mock = server.mock(|when, then| {
-        when.method(GET)
-            .path(format!(
-                "/ws/fundamentals-timeseries/v1/finance/timeseries/{symbol}"
-            ))
-            .query_param_exists("type");
-        then.status(200)
-            .header("content-type", "application/json")
-            .body(body);
-    });
+    let rows = annual_income(&server, "GROUPED", body).await;
 
-    let ticker = make_ticker(&server, symbol);
-    let rows = ticker
-        .income_stmt(Some(Currency::Iso(IsoCurrency::USD)))
-        .await
-        .unwrap();
-
-    mock.assert();
-    let row = rows.first().expect("statement row should be present");
-    assert_eq!(row.interest_expense, Some(usd(-3_930_000_000.0)));
-    assert_eq!(row.income_tax_expense, Some(usd(29_749_000_000.0)));
-    assert_eq!(
-        row.depreciation_and_amortization,
-        Some(usd(11_445_000_000.0))
-    );
+    assert_eq!(rows[0].total_revenue, Some(usd(1000)));
+    assert_eq!(rows[0].net_income, Some(usd(250)));
 }
 
-fn mock_income_timeseries<'a>(
-    server: &'a MockServer,
-    symbol: &str,
-    body: &str,
-) -> httpmock::Mock<'a> {
-    let body = body.to_string();
-    server.mock(|when, then| {
-        when.method(GET)
-            .path(format!(
-                "/ws/fundamentals-timeseries/v1/finance/timeseries/{symbol}"
-            ))
-            .query_param_exists("type");
-        then.status(200)
-            .header("content-type", "application/json")
-            .body(body);
-    })
-}
+/* ---------------- income statement ---------------- */
 
-fn timeseries_client(server: &MockServer) -> YfClient {
-    YfClient::builder()
-        .base_timeseries(
-            Url::parse(&format!(
-                "{}/ws/fundamentals-timeseries/v1/finance/timeseries/",
-                server.base_url()
-            ))
-            .unwrap(),
-        )
-        ._preauth("cookie", "crumb")
-        .build()
-        .unwrap()
-}
+#[tokio::test]
+async fn income_statement_maps_each_type_to_its_paft_field() {
+    let server = MockServer::start();
+    let date = "2024-09-30";
+    let body = timeseries_body(&[
+        ("EQT07_12M", &[(date, 1)]),
+        ("annualCostOfRevenue", &[(date, 2)]),
+        ("EQ46Q_12M", &[(date, 3)]),
+        ("EQIEA_12M", &[(date, 4)]),
+        ("annualEBIT", &[(date, 5)]),
+        ("EQ7WE_12M", &[(date, 6)]),
+        ("annualNetIncomeFromContinuingOperations", &[(date, 7)]),
+        ("EQHQA_12M", &[(date, 8)]),
+        ("annualInterestExpense", &[(date, 9)]),
+        ("annualTaxProvision", &[(date, 10)]),
+        ("annualDepreciationAndAmortization", &[(date, 11)]),
+        ("EQAFC_12M", &[(date, 12)]),
+    ]);
 
-fn gbp_i64(value: i64) -> Money {
-    Money::new(paft::Decimal::from(value), Currency::Iso(IsoCurrency::GBP))
-        .expect("known-good GBP literal")
+    let rows = annual_income(&server, "INCOME", &body).await;
+
+    let row = &rows[0];
+    assert_eq!(row.total_revenue, Some(usd(1)));
+    assert_eq!(row.cost_of_revenue, Some(usd(2)));
+    assert_eq!(row.gross_profit, Some(usd(3)));
+    assert_eq!(row.operating_income, Some(usd(4)));
+    assert_eq!(row.ebit, Some(usd(5)));
+    assert_eq!(row.net_income, Some(usd(6)));
+    assert_eq!(row.net_income_from_continuing_operations, Some(usd(7)));
+    assert_eq!(row.normalized_net_income, Some(usd(8)));
+    assert_eq!(row.interest_expense, Some(usd(9)));
+    assert_eq!(row.income_tax_expense, Some(usd(10)));
+    assert_eq!(row.depreciation_and_amortization, Some(usd(11)));
+    assert_eq!(row.diluted_average_shares, Some(shares(12)));
 }
 
 // Yahoo tags share counts with a `currencyCode`. Here the shares come first and say USD while
@@ -230,14 +492,13 @@ async fn income_statement_diluted_average_shares_currency_tag_does_not_set_state
     let body = r#"{
       "timeseries": {
         "result": [
-          {"meta": {}, "timestamp": [1727654400], "annualDilutedAverageShares": [{"currencyCode": "USD", "reportedValue": {"raw": 1500000.5}}]},
-          {"meta": {}, "timestamp": [1727654400], "annualNormalizedIncome": [{"currencyCode": "GBP", "reportedValue": {"raw": 900}}]},
-          {"meta": {}, "timestamp": [1727654400], "annualNetIncome": [{"currencyCode": "GBP", "reportedValue": {"raw": 1000}}]}
+          {"meta": {}, "EQAFC_12M": [{"asOfDate": "2024-09-30", "currencyCode": "USD", "restatedValue": {"raw": 1500000.5}}]},
+          {"meta": {}, "EQHQA_12M": [{"asOfDate": "2024-09-30", "currencyCode": "GBP", "restatedValue": {"raw": 900}}]}
         ],
         "error": null
       }
     }"#;
-    let mock = mock_income_timeseries(&server, symbol, body);
+    let mock = mock_timeseries(&server, symbol, body);
 
     let response = FundamentalsBuilder::new(&timeseries_client(&server), symbol)
         .income_statement_with_diagnostics(false, None)
@@ -246,12 +507,8 @@ async fn income_statement_diluted_average_shares_currency_tag_does_not_set_state
 
     mock.assert();
     assert!(response.diagnostics.is_empty());
-    let row = response
-        .data
-        .first()
-        .expect("statement row should be present");
-    assert_eq!(row.normalized_net_income, Some(gbp_i64(900)));
-    assert_eq!(row.net_income, Some(gbp_i64(1000)));
+    let row = &response.data[0];
+    assert_eq!(row.normalized_net_income, Some(gbp(900)));
     assert_eq!(
         row.diluted_average_shares,
         Some(QuantityAmount::from_decimal(paft::Decimal::new(15_000_005, 1)).unwrap())
@@ -262,22 +519,11 @@ async fn income_statement_diluted_average_shares_currency_tag_does_not_set_state
 async fn income_statement_omits_negative_diluted_average_shares_with_diagnostic() {
     let server = MockServer::start();
     let symbol = "NEGSHARES";
-    let body = r#"{
-      "timeseries": {
-        "result": [
-          {"meta": {}, "timestamp": [1696032000, 1727654400], "annualDilutedAverageShares": [
-            {"currencyCode": "USD", "reportedValue": {"raw": -5}},
-            {"currencyCode": "USD", "reportedValue": {"raw": 2000}}
-          ]},
-          {"meta": {}, "timestamp": [1696032000, 1727654400], "annualNormalizedIncome": [
-            {"currencyCode": "USD", "reportedValue": {"raw": 700}},
-            {"currencyCode": "USD", "reportedValue": {"raw": 800}}
-          ]}
-        ],
-        "error": null
-      }
-    }"#;
-    let mock = mock_income_timeseries(&server, symbol, body);
+    let body = timeseries_body(&[
+        ("EQAFC_12M", &[("2023-09-30", -5), ("2024-09-30", 2000)]),
+        ("EQHQA_12M", &[("2023-09-30", 700)]),
+    ]);
+    let mock = mock_timeseries(&server, symbol, &body);
 
     let response = FundamentalsBuilder::new(&timeseries_client(&server), symbol)
         .income_statement_with_diagnostics(false, None)
@@ -285,296 +531,169 @@ async fn income_statement_omits_negative_diluted_average_shares_with_diagnostic(
         .unwrap();
 
     mock.assert();
-    assert_eq!(response.diagnostics.warnings.len(), 1);
     assert!(matches!(
-        response.diagnostics.warnings.first(),
-        Some(YfWarning::OmittedPresentField {
-            path: "timeseries.reportedValue",
+        response.diagnostics.warnings.as_slice(),
+        [YfWarning::OmittedPresentField {
             key: Some(key),
             reason: ProjectionIssue::ConversionFailed { target: "QuantityAmount" },
             ..
-        }) if key == "DilutedAverageShares@1696032000"
+        }] if key == "EQAFC_12M@2023-09-30"
     ));
-
-    let row_with_normalized_income = |amount: i64| {
-        response
-            .data
-            .iter()
-            .find(|row| row.normalized_net_income == Some(usd_i64(amount)))
-            .expect("row with this normalized income should be present")
+    let shares_in = |period| {
+        row_for(&response.data, period, |row| row.period.to_string())
+            .diluted_average_shares
+            .clone()
     };
-    assert_eq!(row_with_normalized_income(700).diluted_average_shares, None);
-    assert_eq!(
-        row_with_normalized_income(800).diluted_average_shares,
-        Some(QuantityAmount::from_decimal(paft::Decimal::from(2000)).unwrap())
-    );
+    assert_eq!(shares_in("2023-09-30"), None);
+    assert_eq!(shares_in("2024-09-30"), Some(shares(2000)));
+}
+
+/* ---------------- balance sheet ---------------- */
+
+#[tokio::test]
+async fn balance_sheet_maps_each_type_to_its_paft_field() {
+    let server = MockServer::start();
+    let date = "2025-06-30";
+    let body = timeseries_body(&[
+        ("EQYZU_12M", &[(date, 1)]),
+        ("EQRG7_12M", &[(date, 2)]),
+        ("EQTCA_12M", &[(date, 3)]),
+        ("annualCashAndCashEquivalents", &[(date, 4)]),
+        ("EQW4W_12M", &[(date, 5)]),
+        ("annualCurrentDebt", &[(date, 6)]),
+        ("annualTotalDebt", &[(date, 7)]),
+        ("EQCAM_12M", &[(date, 8)]),
+        ("EQGNO_12M", &[(date, 9)]),
+        ("EQVQ9_12M", &[(date, 10)]),
+        ("EQHUP_12M", &[(date, 11)]),
+        ("EQF4K_12M", &[(date, 12)]),
+        ("EQNFD_12M", &[(date, 13)]),
+        ("EQ4VM_12M", &[(date, 14)]),
+        ("annualGoodwill", &[(date, 15)]),
+        ("annualOtherIntangibleAssets", &[(date, 16)]),
+        ("annualOrdinarySharesNumber", &[(date, 17)]),
+    ]);
+
+    let rows = annual_balance_sheet(&server, "BALANCE", &body).await;
+
+    let row = &rows[0];
+    assert_eq!(row.total_assets, Some(usd(1)));
+    assert_eq!(row.total_liabilities, Some(usd(2)));
+    assert_eq!(row.total_equity, Some(usd(3)));
+    assert_eq!(row.cash, Some(usd(4)));
+    assert_eq!(row.long_term_debt, Some(usd(5)));
+    assert_eq!(row.current_debt, Some(usd(6)));
+    assert_eq!(row.total_debt, Some(usd(7)));
+    assert_eq!(row.cash_and_short_term_investments, Some(usd(8)));
+    assert_eq!(row.current_assets, Some(usd(9)));
+    assert_eq!(row.current_liabilities, Some(usd(10)));
+    assert_eq!(row.accounts_receivable, Some(usd(11)));
+    assert_eq!(row.inventory, Some(usd(12)));
+    assert_eq!(row.accounts_payable, Some(usd(13)));
+    assert_eq!(row.net_property_plant_equipment, Some(usd(14)));
+    assert_eq!(row.goodwill, Some(usd(15)));
+    assert_eq!(row.intangible_assets, Some(usd(16)));
+    assert_eq!(row.shares_outstanding, Some(17));
 }
 
 #[tokio::test]
-async fn income_statement_preserves_large_integer_statement_values() {
+async fn current_trade_receivables_win_over_all_trade_receivables() {
     let server = MockServer::start();
-    let symbol = "BIG";
-    let exact = 9_007_199_254_740_993_i64;
-    let body = format!(
-        r#"{{
-      "timeseries": {{
-        "result": [
-          {{"meta": {{}}, "timestamp": [1727654400], "annualTotalRevenue": [{{"reportedValue": {{"raw": {exact}}}}}]}}
-        ],
-        "error": null
-      }}
-    }}"#
-    );
+    // Both orders, because the items of a response arrive in any order.
+    let body = timeseries_body(&[
+        ("EQ7Y2_12M", &[("2024-12-31", 100)]),
+        ("EQHUP_12M", &[("2024-12-31", 80), ("2025-12-31", 90)]),
+        ("EQ7Y2_12M", &[("2025-12-31", 110)]),
+    ]);
 
-    let mock = server.mock(|when, then| {
-        when.method(GET)
-            .path(format!(
-                "/ws/fundamentals-timeseries/v1/finance/timeseries/{symbol}"
-            ))
-            .query_param_exists("type");
-        then.status(200)
-            .header("content-type", "application/json")
-            .body(body);
-    });
+    let rows = annual_balance_sheet(&server, "RECEIVABLES", &body).await;
 
-    let ticker = make_ticker(&server, symbol);
-    let rows = ticker
-        .income_stmt(Some(Currency::Iso(IsoCurrency::USD)))
-        .await
-        .unwrap();
-
-    mock.assert();
-    let row = rows.first().expect("statement row should be present");
-    assert_eq!(row.total_revenue, Some(usd_i64(exact)));
+    let receivables = |period| {
+        row_for(&rows, period, |row| row.period.to_string())
+            .accounts_receivable
+            .clone()
+    };
+    assert_eq!(receivables("2024-12-31"), Some(usd(80)));
+    assert_eq!(receivables("2025-12-31"), Some(usd(90)));
 }
 
 #[tokio::test]
-async fn income_statement_processes_all_fields_in_grouped_timeseries_item() {
+async fn all_trade_receivables_fill_periods_without_current_trade_receivables() {
     let server = MockServer::start();
-    let symbol = "GROUPED";
-    let body = r#"{
-      "timeseries": {
-        "result": [
-          {
-            "meta": {},
-            "timestamp": [1727654400],
-            "annualTotalRevenue": [{"reportedValue": {"raw": 1000}}],
-            "annualNetIncome": [{"reportedValue": {"raw": 250}}]
-          }
-        ],
-        "error": null
-      }
-    }"#;
+    let body = timeseries_body(&[
+        ("EQHUP_12M", &[("2025-12-31", 90)]),
+        ("EQ7Y2_12M", &[("2024-12-31", 100), ("2025-12-31", 110)]),
+    ]);
 
-    let mock = server.mock(|when, then| {
-        when.method(GET)
-            .path(format!(
-                "/ws/fundamentals-timeseries/v1/finance/timeseries/{symbol}"
-            ))
-            .query_param_exists("type");
-        then.status(200)
-            .header("content-type", "application/json")
-            .body(body);
-    });
+    let rows = annual_balance_sheet(&server, "BANK", &body).await;
 
-    let ticker = make_ticker(&server, symbol);
-    let rows = ticker
-        .income_stmt(Some(Currency::Iso(IsoCurrency::USD)))
-        .await
-        .unwrap();
+    let receivables = |period| {
+        row_for(&rows, period, |row| row.period.to_string())
+            .accounts_receivable
+            .clone()
+    };
+    assert_eq!(receivables("2024-12-31"), Some(usd(100)));
+    assert_eq!(receivables("2025-12-31"), Some(usd(90)));
+}
 
-    mock.assert();
-    let row = rows.first().expect("statement row should be present");
-    assert_eq!(row.total_revenue, Some(usd_i64(1000)));
-    assert_eq!(row.net_income, Some(usd_i64(250)));
+/* ---------------- cash flow ---------------- */
+
+#[tokio::test]
+async fn cashflow_maps_each_type_to_its_paft_field() {
+    let server = MockServer::start();
+    let date = "2024-12-31";
+    let body = timeseries_body(&[
+        ("EQ9RO_12M", &[(date, 100)]),
+        ("EQUZ0_12M", &[(date, 30)]),
+        ("annualNetIncome", &[(date, 3)]),
+        ("EQ41Y_12M", &[(date, 4)]),
+        ("EQQUA_12M", &[(date, -5)]),
+        ("EQ2LG_12M", &[(date, 6)]),
+        ("EQB2X_12M", &[(date, -7)]),
+        ("EQXNQ_12M", &[(date, -8)]),
+    ]);
+
+    let rows = annual_cashflow(&server, "CASHFLOW", &body).await;
+
+    let row = &rows[0];
+    assert_eq!(row.operating_cashflow, Some(usd(100)));
+    assert_eq!(row.net_income, Some(usd(3)));
+    assert_eq!(row.depreciation_and_amortization, Some(usd(4)));
+    assert_eq!(row.cash_dividends_paid, Some(usd(-5)));
+    assert_eq!(row.stock_based_compensation, Some(usd(6)));
+    assert_eq!(row.repurchase_of_capital_stock, Some(usd(-7)));
+    assert_eq!(row.change_in_working_capital, Some(usd(-8)));
 }
 
 #[tokio::test]
-async fn statement_values_without_reported_raw_do_not_create_rows() {
+async fn capital_expenditure_is_the_negated_calculated_capex() {
     let server = MockServer::start();
-    let symbol = "EMPTYRAW";
+    let body = timeseries_body(&[("EQUZ0_12M", &[("2024-12-31", 30)])]);
 
-    let income_mock = server.mock(|when, then| {
-        when.method(GET)
-            .path(format!(
-                "/ws/fundamentals-timeseries/v1/finance/timeseries/{symbol}"
-            ))
-            .query_param("symbol", symbol)
-            .query_param(
-                "type",
-                "annualTotalRevenue,annualCostOfRevenue,annualGrossProfit,annualOperatingIncome,annualEBIT,annualNetIncome,annualNetIncomeFromContinuingOperations,annualNormalizedIncome,annualInterestExpense,annualTaxProvision,annualDepreciationAndAmortization,annualDilutedAverageShares",
-            )
-            .query_param("crumb", "crumb")
-            .query_param_exists("period1")
-            .query_param_exists("period2");
-        then.status(200).header("content-type", "application/json").body(
-            r#"{
-              "timeseries": {
-                "result": [{
-                  "meta": {},
-                  "timestamp": [1727654400],
-                  "annualTotalRevenue": [{ "reportedValue": {} }],
-                  "annualNetIncome": [{}]
-                }],
-                "error": null
-              }
-            }"#,
-        );
-    });
+    let rows = annual_cashflow(&server, "CAPEX", &body).await;
 
-    let balance_mock = server.mock(|when, then| {
-        when.method(GET)
-            .path(format!(
-                "/ws/fundamentals-timeseries/v1/finance/timeseries/{symbol}"
-            ))
-            .query_param("symbol", symbol)
-            .query_param(
-                "type",
-                "annualTotalAssets,annualTotalLiabilitiesNetMinorityInterest,annualStockholdersEquity,annualCashAndCashEquivalents,annualLongTermDebt,annualCurrentDebt,annualTotalDebt,annualCashCashEquivalentsAndShortTermInvestments,annualOrdinarySharesNumber,annualCurrentAssets,annualCurrentLiabilities,annualAccountsReceivable,annualInventory,annualAccountsPayable,annualNetPPE,annualGoodwill,annualOtherIntangibleAssets",
-            )
-            .query_param("crumb", "crumb")
-            .query_param_exists("period1")
-            .query_param_exists("period2");
-        then.status(200).header("content-type", "application/json").body(
-            r#"{
-              "timeseries": {
-                "result": [{
-                  "meta": {},
-                  "timestamp": [1727654400],
-                  "annualTotalAssets": [{ "reportedValue": {} }],
-                  "annualOrdinarySharesNumber": [{ "reportedValue": {} }]
-                }],
-                "error": null
-              }
-            }"#,
-        );
-    });
-
-    let cashflow_mock = server.mock(|when, then| {
-        when.method(GET)
-            .path(format!(
-                "/ws/fundamentals-timeseries/v1/finance/timeseries/{symbol}"
-            ))
-            .query_param("symbol", symbol)
-            .query_param(
-                "type",
-                "annualOperatingCashFlow,annualCapitalExpenditure,annualFreeCashFlow,annualNetIncome,annualDepreciationAndAmortization,annualCashDividendsPaid,annualStockBasedCompensation,annualRepurchaseOfCapitalStock,annualChangeInWorkingCapital",
-            )
-            .query_param("crumb", "crumb")
-            .query_param_exists("period1")
-            .query_param_exists("period2");
-        then.status(200).header("content-type", "application/json").body(
-            r#"{
-              "timeseries": {
-                "result": [{
-                  "meta": {},
-                  "timestamp": [1727654400],
-                  "annualOperatingCashFlow": [{ "reportedValue": {} }],
-                  "annualCapitalExpenditure": [{}]
-                }],
-                "error": null
-              }
-            }"#,
-        );
-    });
-
-    let ticker = make_ticker(&server, symbol);
-
-    assert!(ticker.income_stmt(None).await.unwrap().is_empty());
-    assert!(ticker.balance_sheet(None).await.unwrap().is_empty());
-    assert!(ticker.cashflow(None).await.unwrap().is_empty());
-
-    income_mock.assert();
-    balance_mock.assert();
-    cashflow_mock.assert();
+    assert_eq!(rows[0].capital_expenditures, Some(usd(-30)));
 }
 
 #[tokio::test]
-async fn balance_sheet_new_fields_are_mapped_to_paft_names() {
+async fn free_cash_flow_is_operating_cash_flow_minus_calculated_capex() {
     let server = MockServer::start();
-    let symbol = "MSFT";
-    let body = r#"{
-      "timeseries": {
-        "result": [
-          {"meta": {}, "timestamp": [1751241600], "annualCurrentAssets": [{"reportedValue": {"raw": 150000000000}}]},
-          {"meta": {}, "timestamp": [1751241600], "annualCurrentLiabilities": [{"reportedValue": {"raw": 90000000000}}]},
-          {"meta": {}, "timestamp": [1751241600], "annualAccountsReceivable": [{"reportedValue": {"raw": 45000000000}}]},
-          {"meta": {}, "timestamp": [1751241600], "annualInventory": [{"reportedValue": {"raw": 2500000000}}]},
-          {"meta": {}, "timestamp": [1751241600], "annualAccountsPayable": [{"reportedValue": {"raw": 18000000000}}]},
-          {"meta": {}, "timestamp": [1751241600], "annualNetPPE": [{"reportedValue": {"raw": 120000000000}}]},
-          {"meta": {}, "timestamp": [1751241600], "annualGoodwill": [{"reportedValue": {"raw": 60000000000}}]},
-          {"meta": {}, "timestamp": [1751241600], "annualOtherIntangibleAssets": [{"reportedValue": {"raw": 10000000000}}]}
-        ],
-        "error": null
-      }
-    }"#;
+    let body = timeseries_body(&[
+        ("EQ9RO_12M", &[("2024-12-31", 100)]),
+        ("EQUZ0_12M", &[("2024-12-31", 30)]),
+    ]);
 
-    let mock = server.mock(|when, then| {
-        when.method(GET)
-            .path(format!(
-                "/ws/fundamentals-timeseries/v1/finance/timeseries/{symbol}"
-            ))
-            .query_param_exists("type");
-        then.status(200)
-            .header("content-type", "application/json")
-            .body(body);
-    });
+    let rows = annual_cashflow(&server, "FCF", &body).await;
 
-    let ticker = make_ticker(&server, symbol);
-    let rows = ticker
-        .balance_sheet(Some(Currency::Iso(IsoCurrency::USD)))
-        .await
-        .unwrap();
-
-    mock.assert();
-    let row = rows.first().expect("statement row should be present");
-    assert_eq!(row.current_assets, Some(usd(150_000_000_000.0)));
-    assert_eq!(row.current_liabilities, Some(usd(90_000_000_000.0)));
-    assert_eq!(row.accounts_receivable, Some(usd(45_000_000_000.0)));
-    assert_eq!(row.inventory, Some(usd(2_500_000_000.0)));
-    assert_eq!(row.accounts_payable, Some(usd(18_000_000_000.0)));
-    assert_eq!(
-        row.net_property_plant_equipment,
-        Some(usd(120_000_000_000.0))
-    );
-    assert_eq!(row.goodwill, Some(usd(60_000_000_000.0)));
-    assert_eq!(row.intangible_assets, Some(usd(10_000_000_000.0)));
+    assert_eq!(rows[0].free_cash_flow, Some(usd(70)));
 }
 
 #[tokio::test]
-async fn cashflow_new_fields_are_mapped_to_paft_names() {
+async fn free_cash_flow_is_missing_without_capex() {
     let server = MockServer::start();
-    let symbol = "GOOGL";
-    let body = r#"{
-      "timeseries": {
-        "result": [
-          {"meta": {}, "timestamp": [1719705600], "annualDepreciationAndAmortization": [{"reportedValue": {"raw": 14000000000}}]}
-        ],
-        "error": null
-      }
-    }"#;
+    let body = timeseries_body(&[("EQ9RO_12M", &[("2024-12-31", 100)])]);
 
-    let mock = server.mock(|when, then| {
-        when.method(GET)
-            .path(format!(
-                "/ws/fundamentals-timeseries/v1/finance/timeseries/{symbol}"
-            ))
-            .query_param_exists("type");
-        then.status(200)
-            .header("content-type", "application/json")
-            .body(body);
-    });
+    let rows = annual_cashflow(&server, "NOCAPEX", &body).await;
 
-    let ticker = make_ticker(&server, symbol);
-    let rows = ticker
-        .cashflow(Some(Currency::Iso(IsoCurrency::USD)))
-        .await
-        .unwrap();
-
-    mock.assert();
-    let row = rows.first().expect("statement row should be present");
-    assert_eq!(
-        row.depreciation_and_amortization,
-        Some(usd(14_000_000_000.0))
-    );
+    assert_eq!(rows[0].free_cash_flow, None);
 }

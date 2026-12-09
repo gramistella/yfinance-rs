@@ -29,9 +29,9 @@ const EARNINGS_TREND_WITH_USD_REVENUE: &str = r#"{
 const TIMESERIES_REVENUE_WITHOUT_CURRENCY: &str = r#"{
   "timeseries": {
     "result": [{
-      "meta": { "type": ["annualTotalRevenue"] },
+      "meta": { "type": ["EQT07_12M"] },
       "timestamp": [1704067200],
-      "annualTotalRevenue": [{
+      "EQT07_12M": [{
         "asOfDate": "2024-01-01",
         "periodType": "12M",
         "reportedValue": { "raw": 42.0 }

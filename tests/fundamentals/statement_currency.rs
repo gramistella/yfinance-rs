@@ -5,98 +5,8 @@ use url::Url;
 use yfinance_rs::core::conversions::money_from_f64;
 use yfinance_rs::{FundamentalsBuilder, ProjectionIssue, Ticker, YfClient, YfError, YfWarning};
 
-fn usd(value: f64) -> Money {
-    money_from_f64(value, Currency::Iso(IsoCurrency::USD)).expect("known-good USD literal")
-}
-
 fn gbp(value: f64) -> Money {
     money_from_f64(value, Currency::Iso(IsoCurrency::GBP)).expect("known-good GBP literal")
-}
-
-#[tokio::test]
-async fn cashflow_computes_fcf_when_missing() {
-    let server = MockServer::start();
-    let sym = "GOOGL";
-
-    let body = r#"{
-      "timeseries": {
-        "result": [
-          {
-            "meta": { "type": ["annualOperatingCashFlow"] },
-            "timestamp": [1234567890],
-            "annualOperatingCashFlow": [{ "asOfDate": "2009-02-13", "periodType": "12M", "currencyCode": "USD", "reportedValue": {"raw": 100.0} }]
-          },
-          {
-            "meta": { "type": ["annualCapitalExpenditure"] },
-            "timestamp": [1234567890],
-            "annualCapitalExpenditure": [{ "asOfDate": "2009-02-13", "periodType": "12M", "currencyCode": "USD", "reportedValue": {"raw": -30.0} }]
-          },
-          {
-            "meta": { "type": ["annualNetIncome"] },
-            "timestamp": [1234567890],
-            "annualNetIncome": [{ "asOfDate": "2009-02-13", "periodType": "12M", "currencyCode": "USD", "reportedValue": {"raw": 65.0} }]
-          }
-        ],
-        "error": null
-      }
-    }"#;
-
-    let mock = server.mock(|when, then| {
-        when.method(GET)
-            .path(format!(
-                "/ws/fundamentals-timeseries/v1/finance/timeseries/{sym}"
-            ))
-            .query_param_exists("type")
-            .query_param("crumb", "crumb");
-        then.status(200)
-            .header("content-type", "application/json")
-            .body(body);
-    });
-
-    let client = YfClient::builder()
-        .base_timeseries(
-            Url::parse(&format!(
-                "{}/ws/fundamentals-timeseries/v1/finance/timeseries/",
-                server.base_url()
-            ))
-            .unwrap(),
-        )
-        ._preauth("cookie", "crumb")
-        .build()
-        .unwrap();
-
-    let response = FundamentalsBuilder::new(&client, sym)
-        .cashflow_with_diagnostics(false, None)
-        .await
-        .unwrap();
-    let rows = response.data;
-
-    assert_eq!(rows.len(), 1);
-    assert_eq!(rows[0].operating_cashflow, Some(usd(100.0)));
-    assert_eq!(rows[0].capital_expenditures, Some(usd(-30.0)));
-    assert_eq!(
-        rows[0].free_cash_flow,
-        Some(usd(70.0)),
-        "fcf = ocf + capex (where capex is negative)"
-    );
-    assert_eq!(rows[0].net_income, Some(usd(65.0)));
-    assert!(response.diagnostics.warnings.iter().any(|warning| matches!(
-        warning,
-        YfWarning::RepairedData {
-            item: "cash_flow",
-            repair: "inferred missing free cash flow from operating cash flow and capital expenditure",
-            ..
-        }
-    )));
-
-    let err = FundamentalsBuilder::new(&client, sym)
-        .strict()
-        .cashflow(false, None)
-        .await
-        .unwrap_err();
-
-    mock.assert_calls(2);
-    assert!(matches!(err, YfError::DataQuality(_)));
 }
 
 #[tokio::test]
@@ -106,20 +16,23 @@ async fn statements_use_first_valid_currency_code_and_compare_units() {
     let body = r#"{
       "timeseries": {
         "result": [{
-          "meta": { "type": ["annualTotalRevenue"] },
+          "meta": { "type": ["EQT07_12M"] },
           "timestamp": [1704067200, 1735689600, 1767225600],
-          "annualTotalRevenue": [
+          "EQT07_12M": [
             {
+              "asOfDate": "2024-01-01",
               "currencyCode": "!!!",
-              "reportedValue": {"raw": 41.0}
+              "restatedValue": {"raw": 41.0}
             },
             {
+              "asOfDate": "2025-01-01",
               "currencyCode": "GBp",
-              "reportedValue": {"raw": 42.0}
+              "restatedValue": {"raw": 42.0}
             },
             {
+              "asOfDate": "2026-01-01",
               "currencyCode": "GBX",
-              "reportedValue": {"raw": 43.0}
+              "restatedValue": {"raw": 43.0}
             }
           ]
         }],
@@ -197,11 +110,11 @@ async fn statements_use_first_valid_currency_code_and_compare_units() {
     assert!(response.diagnostics.warnings.iter().any(|warning| matches!(
         warning,
         YfWarning::OmittedPresentField {
-            path: "timeseries.reportedValue",
+            path: "timeseries.value",
             key: Some(key),
             reason: ProjectionIssue::InvalidCurrency { code },
             ..
-        } if key == "TotalRevenue@1704067200" && code == "!!!"
+        } if key == "EQT07_12M@2024-01-01" && code == "!!!"
     )));
 }
 
@@ -212,13 +125,13 @@ async fn statements_use_timeseries_currency_code_before_enrichment() {
     let body = r#"{
       "timeseries": {
         "result": [{
-          "meta": { "type": ["annualTotalRevenue"] },
+          "meta": { "type": ["EQT07_12M"] },
           "timestamp": [1704067200],
-          "annualTotalRevenue": [{
+          "EQT07_12M": [{
             "asOfDate": "2024-01-01",
             "periodType": "12M",
             "currencyCode": "EUR",
-            "reportedValue": {"raw": 42.0}
+            "restatedValue": {"raw": 42.0}
           }]
         }],
         "error": null
@@ -279,20 +192,20 @@ async fn conflicting_timeseries_currency_codes_omit_only_conflicting_values() {
     let body = r#"{
       "timeseries": {
         "result": [{
-          "meta": { "type": ["annualTotalRevenue"] },
+          "meta": { "type": ["EQT07_12M"] },
           "timestamp": [1704067200, 1735689600],
-          "annualTotalRevenue": [
+          "EQT07_12M": [
             {
               "asOfDate": "2024-01-01",
               "periodType": "12M",
               "currencyCode": "USD",
-              "reportedValue": {"raw": 42.0}
+              "restatedValue": {"raw": 42.0}
             },
             {
               "asOfDate": "2025-01-01",
               "periodType": "12M",
               "currencyCode": "EUR",
-              "reportedValue": {"raw": 43.0}
+              "restatedValue": {"raw": 43.0}
             }
           ]
         }],
@@ -348,14 +261,14 @@ async fn conflicting_timeseries_currency_codes_omit_only_conflicting_values() {
     assert!(response.diagnostics.warnings.iter().any(|warning| matches!(
         warning,
         YfWarning::OmittedPresentField {
-            path: "timeseries.reportedValue",
+            path: "timeseries.value",
             key: Some(key),
             reason: ProjectionIssue::InvalidField {
                 field: "currencyCode",
                 details,
             },
             ..
-        } if key == "TotalRevenue@1735689600"
+        } if key == "EQT07_12M@2025-01-01"
             && details.contains("conflicting timeseries currencyCode values")
     )));
 
@@ -376,13 +289,13 @@ async fn invalid_timeseries_currency_code_is_best_effort_diagnostic() {
     let body = r#"{
       "timeseries": {
         "result": [{
-          "meta": { "type": ["annualTotalRevenue"] },
+          "meta": { "type": ["EQT07_12M"] },
           "timestamp": [1704067200],
-          "annualTotalRevenue": [{
+          "EQT07_12M": [{
             "asOfDate": "2024-01-01",
             "periodType": "12M",
             "currencyCode": "!!!",
-            "reportedValue": {"raw": 42.0}
+            "restatedValue": {"raw": 42.0}
           }]
         }],
         "error": null
@@ -436,7 +349,7 @@ async fn invalid_timeseries_currency_code_is_best_effort_diagnostic() {
     assert!(response.diagnostics.warnings.iter().any(|warning| matches!(
         warning,
         YfWarning::OmittedPresentField {
-            path: "timeseries.reportedValue",
+            path: "timeseries.value",
             reason: ProjectionIssue::InvalidCurrency { code },
             ..
         } if code == "!!!"
@@ -450,12 +363,12 @@ async fn statements_omit_values_when_enriched_currency_is_invalid() {
     let body = r#"{
       "timeseries": {
         "result": [{
-          "meta": { "type": ["annualTotalRevenue"] },
+          "meta": { "type": ["EQT07_12M"] },
           "timestamp": [1704067200],
-          "annualTotalRevenue": [{
+          "EQT07_12M": [{
             "asOfDate": "2024-01-01",
             "periodType": "12M",
-            "reportedValue": {"raw": 42.0}
+            "restatedValue": {"raw": 42.0}
           }]
         }],
         "error": null
@@ -509,7 +422,7 @@ async fn statements_omit_values_when_enriched_currency_is_invalid() {
     assert!(response.diagnostics.warnings.iter().any(|warning| matches!(
         warning,
         YfWarning::OmittedPresentField {
-            path: "timeseries.reportedValue",
+            path: "timeseries.value",
             reason: ProjectionIssue::InvalidCurrency { code },
             ..
         } if code == "!!!"

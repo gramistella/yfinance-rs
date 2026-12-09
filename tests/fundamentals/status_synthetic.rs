@@ -534,14 +534,16 @@ async fn malformed_timeseries_value_is_reported_without_dropping_valid_periods()
                     "result": [{
                       "timestamp": [1704067200, 1735689600],
                       "meta": {},
-                      "annualTotalRevenue": [
+                      "EQT07_12M": [
                         {
+                          "asOfDate": "2024-01-01",
                           "currencyCode": "USD",
-                          "reportedValue": { "raw": "not-a-number" }
+                          "restatedValue": { "raw": "not-a-number" }
                         },
                         {
+                          "asOfDate": "2025-01-01",
                           "currencyCode": "USD",
-                          "reportedValue": { "raw": 42 }
+                          "restatedValue": { "raw": 42 }
                         }
                       ]
                     }]
@@ -583,14 +585,14 @@ async fn malformed_timeseries_value_is_reported_without_dropping_valid_periods()
     assert!(response.diagnostics.warnings.iter().any(|warning| matches!(
         warning,
         YfWarning::OmittedPresentField {
-            path: "timeseries.reportedValue",
+            path: "timeseries.restatedValue",
             key: Some(key),
             reason: ProjectionIssue::InvalidField {
-                field: "reportedValue",
+                field: "restatedValue",
                 ..
             },
             ..
-        } if key == "TotalRevenue@1704067200"
+        } if key == "EQT07_12M@2024-01-01"
     )));
 
     let err = FundamentalsBuilder::new(&client, sym)

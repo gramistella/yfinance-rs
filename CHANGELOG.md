@@ -33,6 +33,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 ### Changed
 
 - `paft` is now a path dependency on the local fork (`../paft/paft`).
+- Statements now read most fields from Yahoo's Morningstar data IDs
+  (`<dataId>_12M`, `_3M`, `_TTM`), requested in the same call as the old
+  types still in use: EBIT, net income from continuing operations, cost of
+  revenue, interest expense, tax provision and depreciation and amortization on
+  the income statement; cash, current debt, total debt, goodwill, other
+  intangible assets and ordinary shares on the balance sheet; net income on the
+  cash flow statement. `normalized_net_income` now follows Morningstar's
+  `NormalizedIncome` definition.
+- Each observation is matched to its period by its `asOfDate`, not by its
+  position in the series, and an observation without `asOfDate` is dropped
+  with a diagnostic. Its value is `restatedValue`, falling back to
+  `reportedValue` when the restated value is absent or null.
+- Receivables come from `TradeAccountsReceivableCurrent`, or from
+  `TradeAccountsReceivable` for periods without it.
+- `capital_expenditures` is `CapitalExpenditureCalculated` negated, and
+  `free_cash_flow` is always operating cash flow minus that capex, so it is
+  `None` when capex is missing. The "inferred missing free cash flow" repair
+  diagnostic is gone.
+- Diagnostics about a statement value's currency or conversion now use the
+  path `timeseries.value`, and statement value keys are `<type>@<asOfDate>`.
 
 ## [0.9.1] - 2026-07-11
 

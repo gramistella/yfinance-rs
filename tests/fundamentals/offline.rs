@@ -1,10 +1,10 @@
 use httpmock::Method::GET;
 use httpmock::MockServer;
 use paft::domain::ReportingPeriod;
-use paft::fundamentals::statements::{BalanceSheetRow, CashflowRow, IncomeStatementRow};
-use paft::money::{Currency, IsoCurrency, Money, QuantityAmount};
+use paft::fundamentals::statements::{BalanceSheetRow, IncomeStatementRow};
+use paft::money::{Currency, IsoCurrency, Money};
 use url::Url;
-use yfinance_rs::core::conversions::{decimal_from_f64, i64_to_date, money_from_f64, money_to_f64};
+use yfinance_rs::core::conversions::{i64_to_date, money_from_f64};
 use yfinance_rs::{FundamentalsBuilder, Ticker, YfClient};
 
 fn fixture(endpoint: &str, symbol: &str) -> String {
@@ -84,74 +84,6 @@ async fn offline_income_annual_maps_net_income_from_continuing_operations() {
 #[tokio::test]
 async fn offline_income_quarterly_maps_net_income_from_continuing_operations() {
     assert_offline_income_maps_net_income_from_continuing_operations("AAPL", true).await;
-}
-
-async fn assert_offline_income_maps_normalized_income_and_diluted_average_shares(
-    sym: &str,
-    quarterly: bool,
-) {
-    let prefix = if quarterly { "quarterly" } else { "annual" };
-    let body = fixture(&format!("timeseries_income_statement_{prefix}"), sym);
-    let expected_normalized = fixture_series_newest_first(&body, prefix, "NormalizedIncome");
-    let expected_shares =
-        fixture_quantity_series_newest_first(&body, prefix, "DilutedAverageShares");
-    assert!(
-        !expected_normalized.is_empty() && !expected_shares.is_empty(),
-        "fixture lacks {prefix}NormalizedIncome or {prefix}DilutedAverageShares; record with YF_RECORD=1 first"
-    );
-    // The fixture must tell normalized income apart from net income, or a mapping onto the
-    // wrong field would pass.
-    assert_ne!(
-        expected_normalized,
-        fixture_series_newest_first(&body, prefix, "NetIncome")
-    );
-
-    let server = MockServer::start();
-    let mock = server.mock(|when, then| {
-        when.method(GET)
-            .path(format!(
-                "/ws/fundamentals-timeseries/v1/finance/timeseries/{sym}"
-            ))
-            .query_param_includes("type", format!("{prefix}NormalizedIncome"))
-            .query_param_includes("type", format!("{prefix}DilutedAverageShares"))
-            .query_param("crumb", "crumb");
-        then.status(200)
-            .header("content-type", "application/json")
-            .body(&body);
-    });
-
-    let response = FundamentalsBuilder::new(&timeseries_client(&server), sym)
-        .income_statement_with_diagnostics(quarterly, None)
-        .await
-        .unwrap();
-
-    mock.assert();
-    assert!(
-        response.diagnostics.is_empty(),
-        "{:?}",
-        response.diagnostics
-    );
-    let rows: Vec<IncomeStatementRow> = response.data;
-    let actual_normalized: Vec<(ReportingPeriod, Money)> = rows
-        .iter()
-        .filter_map(|r| Some((r.period.clone(), r.normalized_net_income.clone()?)))
-        .collect();
-    assert_eq!(actual_normalized, expected_normalized);
-    let actual_shares: Vec<(ReportingPeriod, QuantityAmount)> = rows
-        .iter()
-        .filter_map(|r| Some((r.period.clone(), r.diluted_average_shares.clone()?)))
-        .collect();
-    assert_eq!(actual_shares, expected_shares);
-}
-
-#[tokio::test]
-async fn offline_income_annual_maps_normalized_income_and_diluted_average_shares() {
-    assert_offline_income_maps_normalized_income_and_diluted_average_shares("GOOG", false).await;
-}
-
-#[tokio::test]
-async fn offline_income_quarterly_maps_normalized_income_and_diluted_average_shares() {
-    assert_offline_income_maps_normalized_income_and_diluted_average_shares("GOOG", true).await;
 }
 
 async fn assert_offline_income_maps_cost_of_revenue_and_ebit(sym: &str, quarterly: bool) {
@@ -241,23 +173,6 @@ fn fixture_series_newest_first(
         .collect()
 }
 
-/// Like [`fixture_series_newest_first`], for share counts.
-fn fixture_quantity_series_newest_first(
-    body: &str,
-    prefix: &str,
-    field: &str,
-) -> Vec<(ReportingPeriod, QuantityAmount)> {
-    fixture_points_newest_first(body, prefix, field)
-        .into_iter()
-        .map(|(period, value)| {
-            let decimal = decimal_from_f64(value).expect("fixture value");
-            let quantity =
-                QuantityAmount::from_decimal(decimal).expect("non-negative fixture value");
-            (period, quantity)
-        })
-        .collect()
-}
-
 fn fixture_points_newest_first(
     body: &str,
     prefix: &str,
@@ -338,28 +253,19 @@ async fn offline_balance_sheet_quarterly_maps_current_debt() {
     assert_offline_balance_sheet_maps_current_debt("MSFT", true).await;
 }
 
-async fn assert_offline_balance_sheet_maps_total_debt_and_cash_and_short_term_investments(
-    sym: &str,
-    quarterly: bool,
-) {
+async fn assert_offline_balance_sheet_maps_total_debt(sym: &str, quarterly: bool) {
     let prefix = if quarterly { "quarterly" } else { "annual" };
     let body = fixture(&format!("timeseries_balance_sheet_{prefix}"), sym);
-    let expected_total_debt = fixture_series_newest_first(&body, prefix, "TotalDebt");
-    let expected_cash_and_sti =
-        fixture_series_newest_first(&body, prefix, "CashCashEquivalentsAndShortTermInvestments");
+    let expected = fixture_series_newest_first(&body, prefix, "TotalDebt");
     assert!(
-        !expected_total_debt.is_empty() && !expected_cash_and_sti.is_empty(),
-        "fixture lacks {prefix}TotalDebt or {prefix}CashCashEquivalentsAndShortTermInvestments; record with YF_RECORD=1 first"
+        !expected.is_empty(),
+        "fixture lacks {prefix}TotalDebt; record with YF_RECORD=1 first"
     );
-    // The fixture must tell these fields apart from their neighbours, or a mapping from the
+    // The fixture must tell total debt apart from long-term debt, or a mapping from the
     // wrong Yahoo field would pass.
     assert_ne!(
-        expected_total_debt,
+        expected,
         fixture_series_newest_first(&body, prefix, "LongTermDebt")
-    );
-    assert_ne!(
-        expected_cash_and_sti,
-        fixture_series_newest_first(&body, prefix, "CashAndCashEquivalents")
     );
 
     let server = MockServer::start();
@@ -369,10 +275,6 @@ async fn assert_offline_balance_sheet_maps_total_debt_and_cash_and_short_term_in
                 "/ws/fundamentals-timeseries/v1/finance/timeseries/{sym}"
             ))
             .query_param_includes("type", format!("{prefix}TotalDebt"))
-            .query_param_includes(
-                "type",
-                format!("{prefix}CashCashEquivalentsAndShortTermInvestments"),
-            )
             .query_param("crumb", "crumb");
         then.status(200)
             .header("content-type", "application/json")
@@ -391,172 +293,21 @@ async fn assert_offline_balance_sheet_maps_total_debt_and_cash_and_short_term_in
         response.diagnostics
     );
     let rows: Vec<BalanceSheetRow> = response.data;
-    let actual_total_debt: Vec<(ReportingPeriod, Money)> = rows
-        .iter()
-        .filter_map(|r| Some((r.period.clone(), r.total_debt.clone()?)))
-        .collect();
-    assert_eq!(actual_total_debt, expected_total_debt);
-    let actual_cash_and_sti: Vec<(ReportingPeriod, Money)> = rows
-        .iter()
-        .filter_map(|r| Some((r.period.clone(), r.cash_and_short_term_investments.clone()?)))
-        .collect();
-    assert_eq!(actual_cash_and_sti, expected_cash_and_sti);
-}
-
-#[tokio::test]
-async fn offline_balance_sheet_annual_maps_total_debt_and_cash_and_short_term_investments() {
-    assert_offline_balance_sheet_maps_total_debt_and_cash_and_short_term_investments("GOOG", false)
-        .await;
-}
-
-#[tokio::test]
-async fn offline_balance_sheet_quarterly_maps_total_debt_and_cash_and_short_term_investments() {
-    assert_offline_balance_sheet_maps_total_debt_and_cash_and_short_term_investments("GOOG", true)
-        .await;
-}
-
-/* ---------------- cashflow ---------------- */
-
-async fn assert_offline_cashflow_maps_cash_dividends_paid(sym: &str, quarterly: bool) {
-    let prefix = if quarterly { "quarterly" } else { "annual" };
-    let body = fixture(&format!("timeseries_cash_flow_{prefix}"), sym);
-    let expected = fixture_series_newest_first(&body, prefix, "CashDividendsPaid");
-    // Dividends paid are negative. The fixture must hold one, or a mapping that drops or
-    // flips signs would pass.
-    assert!(
-        expected.iter().any(|(_, paid)| money_to_f64(paid) < 0.0),
-        "fixture lacks a negative {prefix}CashDividendsPaid; record with YF_RECORD=1 first"
-    );
-
-    let server = MockServer::start();
-    let mock = server.mock(|when, then| {
-        when.method(GET)
-            .path(format!(
-                "/ws/fundamentals-timeseries/v1/finance/timeseries/{sym}"
-            ))
-            .query_param_includes("type", format!("{prefix}CashDividendsPaid"))
-            .query_param("crumb", "crumb");
-        then.status(200)
-            .header("content-type", "application/json")
-            .body(&body);
-    });
-
-    let response = FundamentalsBuilder::new(&timeseries_client(&server), sym)
-        .cashflow_with_diagnostics(quarterly, None)
-        .await
-        .unwrap();
-
-    mock.assert();
-    assert!(
-        response.diagnostics.is_empty(),
-        "{:?}",
-        response.diagnostics
-    );
-    let rows: Vec<CashflowRow> = response.data;
     let actual: Vec<(ReportingPeriod, Money)> = rows
         .iter()
-        .filter_map(|r| Some((r.period.clone(), r.cash_dividends_paid.clone()?)))
+        .filter_map(|r| Some((r.period.clone(), r.total_debt.clone()?)))
         .collect();
     assert_eq!(actual, expected);
 }
 
 #[tokio::test]
-async fn offline_cashflow_annual_maps_cash_dividends_paid() {
-    assert_offline_cashflow_maps_cash_dividends_paid("GOOGL", false).await;
+async fn offline_balance_sheet_annual_maps_total_debt() {
+    assert_offline_balance_sheet_maps_total_debt("GOOG", false).await;
 }
 
 #[tokio::test]
-async fn offline_cashflow_quarterly_maps_cash_dividends_paid() {
-    assert_offline_cashflow_maps_cash_dividends_paid("GOOGL", true).await;
-}
-
-async fn assert_offline_cashflow_maps_sbc_repurchases_and_working_capital(
-    sym: &str,
-    quarterly: bool,
-) {
-    let prefix = if quarterly { "quarterly" } else { "annual" };
-    let body = fixture(&format!("timeseries_cash_flow_{prefix}"), sym);
-    let expected_sbc = fixture_series_newest_first(&body, prefix, "StockBasedCompensation");
-    let expected_repurchases =
-        fixture_series_newest_first(&body, prefix, "RepurchaseOfCapitalStock");
-    let expected_working_capital =
-        fixture_series_newest_first(&body, prefix, "ChangeInWorkingCapital");
-    assert!(
-        !expected_sbc.is_empty()
-            && !expected_repurchases.is_empty()
-            && !expected_working_capital.is_empty(),
-        "fixture lacks {prefix}StockBasedCompensation, {prefix}RepurchaseOfCapitalStock or {prefix}ChangeInWorkingCapital; record with YF_RECORD=1 first"
-    );
-    // Values keep Yahoo's signs. The fixture must hold a negative repurchase and working
-    // capital changes of both signs, or a mapping that drops or flips signs would pass.
-    assert!(
-        expected_repurchases
-            .iter()
-            .any(|(_, value)| money_to_f64(value) < 0.0)
-    );
-    assert!(
-        expected_working_capital
-            .iter()
-            .any(|(_, value)| money_to_f64(value) < 0.0)
-    );
-    assert!(
-        expected_working_capital
-            .iter()
-            .any(|(_, value)| money_to_f64(value) > 0.0)
-    );
-
-    let server = MockServer::start();
-    let mock = server.mock(|when, then| {
-        when.method(GET)
-            .path(format!(
-                "/ws/fundamentals-timeseries/v1/finance/timeseries/{sym}"
-            ))
-            .query_param_includes("type", format!("{prefix}StockBasedCompensation"))
-            .query_param_includes("type", format!("{prefix}RepurchaseOfCapitalStock"))
-            .query_param_includes("type", format!("{prefix}ChangeInWorkingCapital"))
-            .query_param("crumb", "crumb");
-        then.status(200)
-            .header("content-type", "application/json")
-            .body(&body);
-    });
-
-    let response = FundamentalsBuilder::new(&timeseries_client(&server), sym)
-        .cashflow_with_diagnostics(quarterly, None)
-        .await
-        .unwrap();
-
-    mock.assert();
-    assert!(
-        response.diagnostics.is_empty(),
-        "{:?}",
-        response.diagnostics
-    );
-    let rows: Vec<CashflowRow> = response.data;
-    let actual_sbc: Vec<(ReportingPeriod, Money)> = rows
-        .iter()
-        .filter_map(|r| Some((r.period.clone(), r.stock_based_compensation.clone()?)))
-        .collect();
-    assert_eq!(actual_sbc, expected_sbc);
-    let actual_repurchases: Vec<(ReportingPeriod, Money)> = rows
-        .iter()
-        .filter_map(|r| Some((r.period.clone(), r.repurchase_of_capital_stock.clone()?)))
-        .collect();
-    assert_eq!(actual_repurchases, expected_repurchases);
-    let actual_working_capital: Vec<(ReportingPeriod, Money)> = rows
-        .iter()
-        .filter_map(|r| Some((r.period.clone(), r.change_in_working_capital.clone()?)))
-        .collect();
-    assert_eq!(actual_working_capital, expected_working_capital);
-}
-
-#[tokio::test]
-async fn offline_cashflow_annual_maps_sbc_repurchases_and_working_capital() {
-    assert_offline_cashflow_maps_sbc_repurchases_and_working_capital("GOOGL", false).await;
-}
-
-#[tokio::test]
-async fn offline_cashflow_quarterly_maps_sbc_repurchases_and_working_capital() {
-    assert_offline_cashflow_maps_sbc_repurchases_and_working_capital("GOOGL", true).await;
+async fn offline_balance_sheet_quarterly_maps_total_debt() {
+    assert_offline_balance_sheet_maps_total_debt("GOOG", true).await;
 }
 
 /* ---------------- trailing twelve months ---------------- */
@@ -595,12 +346,11 @@ fn latest_trailing_point(body: &str, field: &str) -> (ReportingPeriod, Money) {
 
 async fn assert_offline_ttm_income_is_latest_trailing_row(sym: &str) {
     let body = fixture("timeseries_income_statement_trailing", sym);
-    let (period, normalized) = latest_trailing_point(&body, "NormalizedIncome");
-    let (revenue_period, revenue) = latest_trailing_point(&body, "TotalRevenue");
-    assert_eq!(revenue_period, period);
+    let (period, net_income) = latest_trailing_point(&body, "NetIncomeFromContinuingOperations");
 
     let server = MockServer::start();
-    let mock = mock_trailing_timeseries(&server, sym, &["NormalizedIncome"], &body);
+    let mock =
+        mock_trailing_timeseries(&server, sym, &["NetIncomeFromContinuingOperations"], &body);
 
     let row = Ticker::new(&timeseries_client(&server), sym)
         .ttm_income_stmt()
@@ -610,8 +360,7 @@ async fn assert_offline_ttm_income_is_latest_trailing_row(sym: &str) {
 
     mock.assert();
     assert_eq!(row.period, period);
-    assert_eq!(row.normalized_net_income, Some(normalized));
-    assert_eq!(row.total_revenue, Some(revenue));
+    assert_eq!(row.net_income_from_continuing_operations, Some(net_income));
 }
 
 #[tokio::test]
@@ -629,12 +378,10 @@ async fn offline_ttm_income_covers_a_quarter_missing_from_quarterly_data() {
 async fn offline_ttm_cashflow_is_latest_trailing_row() {
     let sym = "GOOG";
     let body = fixture("timeseries_cash_flow_trailing", sym);
-    let (period, free_cash_flow) = latest_trailing_point(&body, "FreeCashFlow");
-    let (ocf_period, operating_cashflow) = latest_trailing_point(&body, "OperatingCashFlow");
-    assert_eq!(ocf_period, period);
+    let (period, net_income) = latest_trailing_point(&body, "NetIncome");
 
     let server = MockServer::start();
-    let mock = mock_trailing_timeseries(&server, sym, &["FreeCashFlow"], &body);
+    let mock = mock_trailing_timeseries(&server, sym, &["NetIncome"], &body);
 
     let row = Ticker::new(&timeseries_client(&server), sym)
         .ttm_cashflow()
@@ -644,8 +391,7 @@ async fn offline_ttm_cashflow_is_latest_trailing_row() {
 
     mock.assert();
     assert_eq!(row.period, period);
-    assert_eq!(row.free_cash_flow, Some(free_cash_flow));
-    assert_eq!(row.operating_cashflow, Some(operating_cashflow));
+    assert_eq!(row.net_income, Some(net_income));
 }
 
 #[tokio::test]
@@ -672,55 +418,16 @@ async fn offline_ttm_income_maps_cost_of_revenue_and_ebit() {
 }
 
 #[tokio::test]
-async fn offline_ttm_cashflow_maps_sbc_repurchases_and_working_capital() {
-    let sym = "GOOG";
-    let body = fixture("timeseries_cash_flow_trailing", sym);
-    let (period, sbc) = latest_trailing_point(&body, "StockBasedCompensation");
-    let (repurchases_period, repurchases) =
-        latest_trailing_point(&body, "RepurchaseOfCapitalStock");
-    let (working_capital_period, working_capital) =
-        latest_trailing_point(&body, "ChangeInWorkingCapital");
-    assert_eq!(repurchases_period, period);
-    assert_eq!(working_capital_period, period);
-
-    let server = MockServer::start();
-    let mock = mock_trailing_timeseries(
-        &server,
-        sym,
-        &[
-            "StockBasedCompensation",
-            "RepurchaseOfCapitalStock",
-            "ChangeInWorkingCapital",
-        ],
-        &body,
-    );
-
-    let row = Ticker::new(&timeseries_client(&server), sym)
-        .ttm_cashflow()
-        .await
-        .unwrap()
-        .expect("trailing row");
-
-    mock.assert();
-    assert_eq!(row.period, period);
-    assert_eq!(row.stock_based_compensation, Some(sbc));
-    assert_eq!(row.repurchase_of_capital_stock, Some(repurchases));
-    assert_eq!(row.change_in_working_capital, Some(working_capital));
-}
-
-#[tokio::test]
 async fn offline_ttm_statements_are_none_without_trailing_data() {
     let sym = "NOTTM";
     let body = r#"{"timeseries": {"result": [], "error": null}}"#;
     let server = MockServer::start();
-    let income_mock = mock_trailing_timeseries(&server, sym, &["NormalizedIncome"], body);
-    let cashflow_mock = mock_trailing_timeseries(&server, sym, &["FreeCashFlow"], body);
+    let mock = mock_trailing_timeseries(&server, sym, &[], body);
     let ticker = Ticker::new(&timeseries_client(&server), sym);
 
     assert_eq!(ticker.ttm_income_stmt().await.unwrap(), None);
     assert_eq!(ticker.ttm_cashflow().await.unwrap(), None);
-    income_mock.assert();
-    cashflow_mock.assert();
+    mock.assert_calls(2);
 }
 
 /* ---------------- earnings ---------------- */

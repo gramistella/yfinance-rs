@@ -95,15 +95,19 @@ async fn offline_currency_inference_uses_timeseries_currency_code_first() {
     let ticker = Ticker::new(&client, symbol);
 
     let rows = ticker.income_stmt(None).await.unwrap();
-    let inferred_currency = rows
-        .first()
-        .and_then(|row| row.total_revenue.as_ref().map(|m| m.currency().clone()));
+    let inferred_currency = rows.first().and_then(|row| {
+        row.depreciation_and_amortization
+            .as_ref()
+            .map(|m| m.currency().clone())
+    });
     assert_eq!(inferred_currency, Some(Currency::Iso(IsoCurrency::GBP)));
 
     let cached_before_override = ticker.income_stmt(None).await.unwrap();
-    let cached_before_currency = cached_before_override
-        .first()
-        .and_then(|row| row.total_revenue.as_ref().map(|m| m.currency().clone()));
+    let cached_before_currency = cached_before_override.first().and_then(|row| {
+        row.depreciation_and_amortization
+            .as_ref()
+            .map(|m| m.currency().clone())
+    });
     assert_eq!(
         cached_before_currency,
         Some(Currency::Iso(IsoCurrency::GBP))
@@ -113,15 +117,19 @@ async fn offline_currency_inference_uses_timeseries_currency_code_first() {
         .income_stmt(Some(Currency::Iso(IsoCurrency::USD)))
         .await
         .unwrap();
-    let override_currency = rows_override
-        .first()
-        .and_then(|row| row.total_revenue.as_ref().map(|m| m.currency().clone()));
+    let override_currency = rows_override.first().and_then(|row| {
+        row.depreciation_and_amortization
+            .as_ref()
+            .map(|m| m.currency().clone())
+    });
     assert_eq!(override_currency, Some(Currency::Iso(IsoCurrency::USD)));
 
     let rows_cached = ticker.income_stmt(None).await.unwrap();
-    let cached_currency = rows_cached
-        .first()
-        .and_then(|row| row.total_revenue.as_ref().map(|m| m.currency().clone()));
+    let cached_currency = rows_cached.first().and_then(|row| {
+        row.depreciation_and_amortization
+            .as_ref()
+            .map(|m| m.currency().clone())
+    });
     assert_eq!(cached_currency, Some(Currency::Iso(IsoCurrency::GBP)));
 
     assert_eq!(
@@ -196,12 +204,12 @@ async fn offline_currency_inference_falls_back_to_profile_country_when_provider_
     let body = r#"{
       "timeseries": {
         "result": [{
-          "meta": { "type": ["annualTotalRevenue"] },
+          "meta": { "type": ["EQT07_12M"] },
           "timestamp": [1704067200],
-          "annualTotalRevenue": [{
+          "EQT07_12M": [{
             "asOfDate": "2024-01-01",
             "periodType": "12M",
-            "reportedValue": {"raw": 42.0}
+            "restatedValue": {"raw": 42.0}
           }]
         }],
         "error": null
@@ -336,9 +344,11 @@ async fn offline_gs2c_dual_listing_currency() {
     assert_eq!(fast.snapshot.currency.to_string(), "EUR");
 
     let fundamentals = ticker.income_stmt(None).await.unwrap();
-    let fundamentals_currency = fundamentals
-        .first()
-        .and_then(|row| row.total_revenue.as_ref().map(|m| m.currency().clone()));
+    let fundamentals_currency = fundamentals.first().and_then(|row| {
+        row.depreciation_and_amortization
+            .as_ref()
+            .map(|m| m.currency().clone())
+    });
     assert_eq!(fundamentals_currency, Some(Currency::Iso(IsoCurrency::USD)));
 
     let history = ticker
