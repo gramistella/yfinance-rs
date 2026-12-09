@@ -61,6 +61,43 @@ struct Case {
 /// values.
 const NEGATIVE_EXPENSES: [&str; 3] = ["cost_of_revenue", "income_tax_expense", "interest_expense"];
 
+/// The cash flow case for an income case's symbol and period. The fork reads the income
+/// statement's D&A from the cash flow statement's data ID and negates it, so it is the cash
+/// flow case's expected D&A, negated: the cached figure, or the case's change where the cache
+/// has none.
+fn cash_flow_case(case: &Case) -> &'static Case {
+    match (case.symbol, case.period) {
+        ("GOOG", Period::Annual) => &goog::CASH_FLOW_ANNUAL,
+        ("GOOG", Period::Quarterly) => &goog::CASH_FLOW_QUARTERLY,
+        ("GOOG", Period::Trailing) => &goog::CASH_FLOW_TRAILING,
+        ("JPM", Period::Annual) => &jpm::CASH_FLOW_ANNUAL,
+        ("JPM", Period::Trailing) => &jpm::CASH_FLOW_TRAILING,
+        ("PGR", Period::Annual) => &pgr::CASH_FLOW_ANNUAL,
+        ("PGR", Period::Quarterly) => &pgr::CASH_FLOW_QUARTERLY,
+        ("PGR", Period::Trailing) => &pgr::CASH_FLOW_TRAILING,
+        ("NVO", Period::Annual) => &nvo::CASH_FLOW_ANNUAL,
+        ("NVO", Period::Quarterly) => &nvo::CASH_FLOW_QUARTERLY,
+        ("NVO", Period::Trailing) => &nvo::CASH_FLOW_TRAILING,
+        (symbol, _) => panic!("no cash flow case for {symbol}"),
+    }
+}
+
+/// Replaces each income row's cached D&A with the cash flow case's D&A, negated.
+fn set_income_da_from_cash_flow(case: &Case, rows: &mut [(String, Values)]) {
+    let field = "depreciation_and_amortization";
+    let cash_flow_rows = expected_rows(cash_flow_case(case));
+    for (period, values) in rows {
+        values.remove(field);
+        let cash_flow_da = cash_flow_rows
+            .iter()
+            .find(|(cash_flow_period, _)| cash_flow_period == period)
+            .and_then(|(_, cash_flow_values)| cash_flow_values.get(field));
+        if let Some(value) = cash_flow_da {
+            values.insert(field.to_owned(), negated(value));
+        }
+    }
+}
+
 type Values = BTreeMap<String, String>;
 
 fn values(row: &Row) -> Values {
@@ -94,6 +131,9 @@ fn expected_rows(case: &Case) -> Vec<(String, Values)> {
             (row.period.to_owned(), values)
         })
         .collect();
+    if case.statement == Statement::Income {
+        set_income_da_from_cash_flow(case, &mut rows);
+    }
 
     for &(period, field, value) in case.changes {
         let (_, values) = rows
@@ -297,10 +337,23 @@ fn assert_four_fiscal_years_with(rows: &[(String, Values)], fields: &[&str]) {
 /// Tenable cached LEN after Yahoo stopped sending the old revenue and diluted share types,
 /// so its cache has neither.
 #[tokio::test]
-async fn len_has_revenue_and_diluted_shares_for_four_fiscal_years() {
+async fn len_has_the_income_statement_data_id_fields_for_four_fiscal_years() {
     let rows = len_annual_rows(Statement::Income).await;
 
-    assert_four_fiscal_years_with(&rows, &["total_revenue", "diluted_average_shares"]);
+    assert_four_fiscal_years_with(
+        &rows,
+        &[
+            "total_revenue",
+            "diluted_average_shares",
+            "ebit",
+            "net_income_from_continuing_operations",
+            "depreciation_and_amortization",
+            "total_unusual_items",
+            "tax_effect_of_unusual_items",
+            "stock_based_compensation",
+            "tax_rate",
+        ],
+    );
 }
 
 /// LEN has no CurrentDebt (EQJGY) or OtherIntangibleAssets (EQ01L) rows, so those two stay
@@ -313,4 +366,11 @@ async fn len_has_the_balance_sheet_data_id_fields_for_four_fiscal_years() {
         &rows,
         &["shares_outstanding", "total_debt", "cash", "goodwill"],
     );
+}
+
+#[tokio::test]
+async fn len_has_cash_flow_net_income_for_four_fiscal_years() {
+    let rows = len_annual_rows(Statement::CashFlow).await;
+
+    assert_four_fiscal_years_with(&rows, &["net_income"]);
 }

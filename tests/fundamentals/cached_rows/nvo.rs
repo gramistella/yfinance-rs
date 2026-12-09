@@ -76,19 +76,58 @@ pub(super) const INCOME_ANNUAL: Case = Case {
         ("2024-12-31", "cost_of_revenue", Some("-44522000000")),
         ("2023-12-31", "cost_of_revenue", Some("-35765000000")),
         ("2022-12-31", "cost_of_revenue", Some("-28448000000")),
-        // Not in the cache, which predates the fork mapping this field. It still reads Yahoo's old
-        // type.
-        ("2025-12-31", "ebit", Some("134747000000")),
-        ("2024-12-31", "ebit", Some("128831000000")),
-        ("2023-12-31", "ebit", Some("105216000000")),
-        ("2022-12-31", "ebit", Some("69440000000")),
+        // Not in the cache, which predates the fork mapping this field. Morningstar's EBIT
+        // (EQQWX).
+        ("2025-12-31", "ebit", Some("133478000000")),
+        ("2024-12-31", "ebit", Some("126993000000")),
+        ("2023-12-31", "ebit", Some("104147000000")),
+        ("2022-12-31", "ebit", Some("69201000000")),
         // Morningstar's normalized income (EQHQA) replaces Yahoo's old definition.
         ("2025-12-31", "normalized_net_income", Some("116407000000")),
         ("2024-12-31", "normalized_net_income", Some("110557000000")),
         ("2023-12-31", "normalized_net_income", Some("83653437000")),
         ("2022-12-31", "normalized_net_income", Some("56599144000")),
+        // Not in the cache, which predates these fields. Stock-based compensation (EQ2LG) has
+        // no row for 2025.
+        ("2025-12-31", "total_unusual_items", Some("7245000000")),
+        ("2024-12-31", "total_unusual_items", Some("10579000000")),
+        ("2023-12-31", "total_unusual_items", Some("-37000000")),
+        ("2022-12-31", "total_unusual_items", Some("1336000000")),
+        (
+            "2025-12-31",
+            "tax_effect_of_unusual_items",
+            Some("1557675000"),
+        ),
+        (
+            "2024-12-31",
+            "tax_effect_of_unusual_items",
+            Some("2179274000"),
+        ),
+        (
+            "2023-12-31",
+            "tax_effect_of_unusual_items",
+            Some("-7437000"),
+        ),
+        (
+            "2022-12-31",
+            "tax_effect_of_unusual_items",
+            Some("261856000"),
+        ),
+        ("2024-12-31", "stock_based_compensation", Some("2289000000")),
+        ("2023-12-31", "stock_based_compensation", Some("2149000000")),
+        ("2022-12-31", "stock_based_compensation", Some("1539000000")),
+        ("2025-12-31", "tax_rate", Some("0.215")),
+        ("2024-12-31", "tax_rate", Some("0.206")),
+        ("2023-12-31", "tax_rate", Some("0.201")),
+        ("2022-12-31", "tax_rate", Some("0.196")),
     ],
-    added_rows: &[],
+    added_rows: &[
+        // Stock-based compensation (EQ2LG) reaches back one more year.
+        Row {
+            period: "2021-12-31",
+            values: &[("stock_based_compensation", "1040000000")],
+        },
+    ],
     dropped_periods: &[],
 };
 
@@ -184,11 +223,11 @@ pub(super) const INCOME_QUARTERLY: Case = Case {
         ("2026-03-31", "cost_of_revenue", Some("-13598000000")),
         ("2025-12-31", "cost_of_revenue", Some("-15148000000")),
         ("2025-09-30", "cost_of_revenue", Some("-17904000000")),
-        // Not in the cache, which predates the fork mapping this field. It still reads Yahoo's old
-        // type.
+        // Not in the cache, which predates the fork mapping this field. Morningstar's EBIT
+        // (EQQWX).
         ("2026-09-30", "ebit", Some("23011000000")),
-        ("2026-06-30", "ebit", Some("28375000000")),
-        ("2026-03-31", "ebit", Some("65671000000")),
+        ("2026-06-30", "ebit", Some("27061000000")),
+        ("2026-03-31", "ebit", Some("59618000000")),
         ("2025-12-31", "ebit", Some("31736000000")),
         ("2025-09-30", "ebit", Some("23682000000")),
         // Morningstar's normalized income (EQHQA) replaces Yahoo's old definition.
@@ -198,6 +237,23 @@ pub(super) const INCOME_QUARTERLY: Case = Case {
         ("2025-09-30", "normalized_net_income", Some("29179000000")),
         // InterestExpenseNetOfCapitalizedInterest (EQC28) has no row for this period.
         ("2025-12-31", "interest_expense", None),
+        // Not in the cache, which predates these fields. NVO reports no unusual items for these
+        // quarters, and stock-based compensation (EQ2LG) has no quarterly rows.
+        ("2026-09-30", "total_unusual_items", Some("0")),
+        ("2026-06-30", "total_unusual_items", Some("0")),
+        ("2026-03-31", "total_unusual_items", Some("0")),
+        ("2025-12-31", "total_unusual_items", Some("0")),
+        ("2025-09-30", "total_unusual_items", Some("0")),
+        ("2026-09-30", "tax_effect_of_unusual_items", Some("0")),
+        ("2026-06-30", "tax_effect_of_unusual_items", Some("0")),
+        ("2026-03-31", "tax_effect_of_unusual_items", Some("0")),
+        ("2025-12-31", "tax_effect_of_unusual_items", Some("0")),
+        ("2025-09-30", "tax_effect_of_unusual_items", Some("0")),
+        ("2026-09-30", "tax_rate", Some("0.219")),
+        ("2026-06-30", "tax_rate", Some("0.219")),
+        ("2026-03-31", "tax_rate", Some("0.219")),
+        ("2025-12-31", "tax_rate", Some("0.213")),
+        ("2025-09-30", "tax_rate", Some("0.216")),
     ],
     added_rows: &[
         // Yahoo now returns this older period, with only a few values.
@@ -232,13 +288,18 @@ pub(super) const INCOME_TRAILING: Case = Case {
     changes: &[
         // Not in the cache, which predates the fork mapping this field.
         ("2026-09-30", "cost_of_revenue", Some("-64083000000")),
-        // Not in the cache, which predates the fork mapping this field. It still reads Yahoo's old
-        // type.
-        ("2026-09-30", "ebit", Some("146393000000")),
+        // Not in the cache, which predates the fork mapping this field. Morningstar's EBIT
+        // (EQQWX).
+        ("2026-09-30", "ebit", Some("141426000000")),
         // InterestExpenseNetOfCapitalizedInterest (EQC28) has no row for this period.
         ("2026-09-30", "interest_expense", None),
         // Morningstar's normalized income (EQHQA) replaces Yahoo's old definition.
         ("2026-09-30", "normalized_net_income", Some("113177000000")),
+        // Not in the cache, which predates these fields. Stock-based compensation (EQ2LG) has
+        // no row for this period.
+        ("2026-09-30", "total_unusual_items", Some("0")),
+        ("2026-09-30", "tax_effect_of_unusual_items", Some("0")),
+        ("2026-09-30", "tax_rate", Some("0.2175")),
     ],
     added_rows: &[],
     dropped_periods: &[],

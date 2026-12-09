@@ -235,6 +235,64 @@
         ]
       },
       {
+        "EQ7WE_12M": [
+          {
+            "asOfDate": "2022-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ7WE",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "722.00M",
+              "raw": 722000000.0
+            }
+          },
+          {
+            "asOfDate": "2023-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ7WE",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "3.90B",
+              "raw": 3903000000.0
+            }
+          },
+          {
+            "asOfDate": "2024-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ7WE",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "8.48B",
+              "raw": 8480000000.0
+            }
+          },
+          {
+            "asOfDate": "2025-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ7WE",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "11.31B",
+              "raw": 11308000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "PGR"
+          ],
+          "type": [
+            "EQ7WE_12M"
+          ]
+        },
+        "timestamp": [
+          1672444800,
+          1703980800,
+          1735603200,
+          1767139200
+        ]
+      },
+      {
         "EQ9RO_12M": [
           {
             "asOfDate": "2022-12-31",
@@ -283,64 +341,6 @@
           ],
           "type": [
             "EQ9RO_12M"
-          ]
-        },
-        "timestamp": [
-          1672444800,
-          1703980800,
-          1735603200,
-          1767139200
-        ]
-      },
-      {
-        "annualNetIncome": [
-          {
-            "asOfDate": "2022-12-31",
-            "currencyCode": "USD",
-            "dataId": 20091,
-            "periodType": "12M",
-            "reportedValue": {
-              "fmt": "722.00M",
-              "raw": 722000000.0
-            }
-          },
-          {
-            "asOfDate": "2023-12-31",
-            "currencyCode": "USD",
-            "dataId": 20091,
-            "periodType": "12M",
-            "reportedValue": {
-              "fmt": "3.90B",
-              "raw": 3903000000.0
-            }
-          },
-          {
-            "asOfDate": "2024-12-31",
-            "currencyCode": "USD",
-            "dataId": 20091,
-            "periodType": "12M",
-            "reportedValue": {
-              "fmt": "8.48B",
-              "raw": 8480000000.0
-            }
-          },
-          {
-            "asOfDate": "2025-12-31",
-            "currencyCode": "USD",
-            "dataId": 20091,
-            "periodType": "12M",
-            "reportedValue": {
-              "fmt": "11.31B",
-              "raw": 11308000000.0
-            }
-          }
-        ],
-        "meta": {
-          "symbol": [
-            "PGR"
-          ],
-          "type": [
-            "annualNetIncome"
           ]
         },
         "timestamp": [

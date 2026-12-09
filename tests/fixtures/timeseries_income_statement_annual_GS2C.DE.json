@@ -3,45 +3,45 @@
     "error": null,
     "result": [
       {
-        "annualDepreciationAndAmortization": [
+        "EQNHK_12M": [
           {
             "asOfDate": "2023-01-31",
             "currencyCode": "USD",
-            "dataId": 26060,
+            "dataIdV2": "EQNHK",
             "periodType": "12M",
-            "reportedValue": {
-              "fmt": "61.70M",
-              "raw": 61700000.0
+            "restatedValue": {
+              "fmt": "15.14M",
+              "raw": 15141000.0
             }
           },
           {
             "asOfDate": "2024-01-31",
             "currencyCode": "USD",
-            "dataId": 26060,
+            "dataIdV2": "EQNHK",
             "periodType": "12M",
-            "reportedValue": {
-              "fmt": "56.20M",
-              "raw": 56200000.0
+            "restatedValue": {
+              "fmt": "5.99M",
+              "raw": 5985000.0
             }
           },
           {
             "asOfDate": "2025-01-31",
             "currencyCode": "USD",
-            "dataId": 26060,
+            "dataIdV2": "EQNHK",
             "periodType": "12M",
-            "reportedValue": {
-              "fmt": "38.90M",
-              "raw": 38900000.0
+            "restatedValue": {
+              "fmt": "817.00k",
+              "raw": 817000.0
             }
           },
           {
             "asOfDate": "2026-01-31",
             "currencyCode": "USD",
-            "dataId": 26060,
+            "dataIdV2": "EQNHK",
             "periodType": "12M",
-            "reportedValue": {
-              "fmt": "14.60M",
-              "raw": 14600000.0
+            "restatedValue": {
+              "fmt": "45.42M",
+              "raw": 45423000.0
             }
           }
         ],
@@ -50,7 +50,7 @@
             "GS2C.DE"
           ],
           "type": [
-            "annualDepreciationAndAmortization"
+            "EQNHK_12M"
           ]
         },
         "timestamp": [
@@ -61,374 +61,13 @@
         ]
       },
       {
-        "annualNetIncome": [
+        "EQ46Q_12M": [
           {
             "asOfDate": "2023-01-31",
             "currencyCode": "USD",
-            "dataId": 20091,
+            "dataIdV2": "EQ46Q",
             "periodType": "12M",
-            "reportedValue": {
-              "fmt": "-313.10M",
-              "raw": -313100000.0
-            }
-          },
-          {
-            "asOfDate": "2024-01-31",
-            "currencyCode": "USD",
-            "dataId": 20091,
-            "periodType": "12M",
-            "reportedValue": {
-              "fmt": "6.70M",
-              "raw": 6700000.0
-            }
-          },
-          {
-            "asOfDate": "2025-01-31",
-            "currencyCode": "USD",
-            "dataId": 20091,
-            "periodType": "12M",
-            "reportedValue": {
-              "fmt": "131.30M",
-              "raw": 131300000.0
-            }
-          },
-          {
-            "asOfDate": "2026-01-31",
-            "currencyCode": "USD",
-            "dataId": 20091,
-            "periodType": "12M",
-            "reportedValue": {
-              "fmt": "418.40M",
-              "raw": 418400000.0
-            }
-          }
-        ],
-        "meta": {
-          "symbol": [
-            "GS2C.DE"
-          ],
-          "type": [
-            "annualNetIncome"
-          ]
-        },
-        "timestamp": [
-          1675123200,
-          1706659200,
-          1738281600,
-          1769817600
-        ]
-      },
-      {
-        "annualOperatingIncome": [
-          {
-            "asOfDate": "2023-01-31",
-            "currencyCode": "USD",
-            "dataId": 20109,
-            "geographicSegmentData": [
-              {
-                "dataValue": 13800000.0,
-                "isPrimarySegment": 0,
-                "segmentName": "Australia",
-                "segmentType": "Geographic"
-              },
-              {
-                "dataValue": -8600000.0,
-                "isPrimarySegment": 0,
-                "segmentName": "Canada",
-                "segmentType": "Geographic"
-              },
-              {
-                "dataValue": -30600000.0,
-                "isPrimarySegment": 0,
-                "segmentName": "Europe",
-                "segmentType": "Geographic"
-              },
-              {
-                "dataValue": -286200000.0,
-                "isPrimarySegment": 1,
-                "segmentName": "United States",
-                "segmentType": "Geographic"
-              }
-            ],
-            "periodType": "12M",
-            "reportedValue": {
-              "fmt": "-308.90M",
-              "raw": -308900000.0
-            }
-          },
-          {
-            "asOfDate": "2024-01-31",
-            "currencyCode": "USD",
-            "dataId": 20109,
-            "geographicSegmentData": [
-              {
-                "dataValue": -3500000.0,
-                "isPrimarySegment": 0,
-                "segmentName": "Australia",
-                "segmentType": "Geographic"
-              },
-              {
-                "dataValue": -8400000.0,
-                "isPrimarySegment": 0,
-                "segmentName": "Canada",
-                "segmentType": "Geographic"
-              },
-              {
-                "dataValue": -20200000.0,
-                "isPrimarySegment": 0,
-                "segmentName": "Europe",
-                "segmentType": "Geographic"
-              },
-              {
-                "dataValue": -2400000.0,
-                "isPrimarySegment": 1,
-                "segmentName": "United States",
-                "segmentType": "Geographic"
-              }
-            ],
-            "periodType": "12M",
-            "reportedValue": {
-              "fmt": "-29.70M",
-              "raw": -29700000.0
-            }
-          },
-          {
-            "asOfDate": "2025-01-31",
-            "currencyCode": "USD",
-            "dataId": 20109,
-            "geographicSegmentData": [
-              {
-                "dataValue": -11900000.0,
-                "isPrimarySegment": 0,
-                "segmentName": "Australia",
-                "segmentType": "Geographic"
-              },
-              {
-                "dataValue": -10000000.0,
-                "isPrimarySegment": 0,
-                "segmentName": "Canada",
-                "segmentType": "Geographic"
-              },
-              {
-                "dataValue": -38200000.0,
-                "isPrimarySegment": 0,
-                "segmentName": "Europe",
-                "segmentType": "Geographic"
-              },
-              {
-                "dataValue": 33900000.0,
-                "isPrimarySegment": 1,
-                "segmentName": "United States",
-                "segmentType": "Geographic"
-              }
-            ],
-            "periodType": "12M",
-            "reportedValue": {
-              "fmt": "-16.50M",
-              "raw": -16500000.0
-            }
-          },
-          {
-            "asOfDate": "2026-01-31",
-            "currencyCode": "USD",
-            "dataId": 20109,
-            "geographicSegmentData": [
-              {
-                "dataValue": 4600000.0,
-                "isPrimarySegment": 0,
-                "segmentName": "Australia",
-                "segmentType": "Geographic"
-              },
-              {
-                "dataValue": -22200000.0,
-                "isPrimarySegment": 0,
-                "segmentName": "Canada",
-                "segmentType": "Geographic"
-              },
-              {
-                "dataValue": -33500000.0,
-                "isPrimarySegment": 0,
-                "segmentName": "Europe",
-                "segmentType": "Geographic"
-              },
-              {
-                "dataValue": 283200000.0,
-                "isPrimarySegment": 1,
-                "segmentName": "United States",
-                "segmentType": "Geographic"
-              }
-            ],
-            "periodType": "12M",
-            "reportedValue": {
-              "fmt": "285.90M",
-              "raw": 285900000.0
-            }
-          }
-        ],
-        "meta": {
-          "symbol": [
-            "GS2C.DE"
-          ],
-          "type": [
-            "annualOperatingIncome"
-          ]
-        },
-        "timestamp": [
-          1675123200,
-          1706659200,
-          1738281600,
-          1769817600
-        ]
-      },
-      {
-        "annualTotalRevenue": [
-          {
-            "asOfDate": "2023-01-31",
-            "currencyCode": "USD",
-            "dataId": 20100,
-            "periodType": "12M",
-            "reportedValue": {
-              "fmt": "5.93B",
-              "raw": 5927200000.0
-            }
-          },
-          {
-            "asOfDate": "2024-01-31",
-            "currencyCode": "USD",
-            "dataId": 20100,
-            "periodType": "12M",
-            "reportedValue": {
-              "fmt": "5.27B",
-              "raw": 5272800000.0
-            }
-          },
-          {
-            "asOfDate": "2025-01-31",
-            "currencyCode": "USD",
-            "dataId": 20100,
-            "periodType": "12M",
-            "reportedValue": {
-              "fmt": "3.82B",
-              "raw": 3823000000.0
-            }
-          },
-          {
-            "asOfDate": "2026-01-31",
-            "currencyCode": "USD",
-            "dataId": 20100,
-            "periodType": "12M",
-            "reportedValue": {
-              "fmt": "3.63B",
-              "raw": 3629900000.0
-            }
-          }
-        ],
-        "meta": {
-          "symbol": [
-            "GS2C.DE"
-          ],
-          "type": [
-            "annualTotalRevenue"
-          ]
-        },
-        "timestamp": [
-          1675123200,
-          1706659200,
-          1738281600,
-          1769817600
-        ]
-      },
-      {
-        "annualInterestExpense": [
-          {
-            "asOfDate": "2022-01-31",
-            "currencyCode": "USD",
-            "dataId": 20057,
-            "periodType": "12M",
-            "reportedValue": {
-              "fmt": "26.90M",
-              "raw": 26900000.0
-            }
-          }
-        ],
-        "meta": {
-          "symbol": [
-            "GS2C.DE"
-          ],
-          "type": [
-            "annualInterestExpense"
-          ]
-        },
-        "timestamp": [
-          1643587200
-        ]
-      },
-      {
-        "annualTaxProvision": [
-          {
-            "asOfDate": "2023-01-31",
-            "currencyCode": "USD",
-            "dataId": 20145,
-            "periodType": "12M",
-            "reportedValue": {
-              "fmt": "11.00M",
-              "raw": 11000000.0
-            }
-          },
-          {
-            "asOfDate": "2024-01-31",
-            "currencyCode": "USD",
-            "dataId": 20145,
-            "periodType": "12M",
-            "reportedValue": {
-              "fmt": "6.40M",
-              "raw": 6400000.0
-            }
-          },
-          {
-            "asOfDate": "2025-01-31",
-            "currencyCode": "USD",
-            "dataId": 20145,
-            "periodType": "12M",
-            "reportedValue": {
-              "fmt": "5.90M",
-              "raw": 5900000.0
-            }
-          },
-          {
-            "asOfDate": "2026-01-31",
-            "currencyCode": "USD",
-            "dataId": 20145,
-            "periodType": "12M",
-            "reportedValue": {
-              "fmt": "-34.40M",
-              "raw": -34400000.0
-            }
-          }
-        ],
-        "meta": {
-          "symbol": [
-            "GS2C.DE"
-          ],
-          "type": [
-            "annualTaxProvision"
-          ]
-        },
-        "timestamp": [
-          1675123200,
-          1706659200,
-          1738281600,
-          1769817600
-        ]
-      },
-      {
-        "annualGrossProfit": [
-          {
-            "asOfDate": "2023-01-31",
-            "currencyCode": "USD",
-            "dataId": 20046,
-            "periodType": "12M",
-            "reportedValue": {
+            "restatedValue": {
               "fmt": "1.37B",
               "raw": 1372100000.0
             }
@@ -436,9 +75,9 @@
           {
             "asOfDate": "2024-01-31",
             "currencyCode": "USD",
-            "dataId": 20046,
+            "dataIdV2": "EQ46Q",
             "periodType": "12M",
-            "reportedValue": {
+            "restatedValue": {
               "fmt": "1.29B",
               "raw": 1294200000.0
             }
@@ -446,9 +85,9 @@
           {
             "asOfDate": "2025-01-31",
             "currencyCode": "USD",
-            "dataId": 20046,
+            "dataIdV2": "EQ46Q",
             "periodType": "12M",
-            "reportedValue": {
+            "restatedValue": {
               "fmt": "1.11B",
               "raw": 1113900000.0
             }
@@ -456,9 +95,9 @@
           {
             "asOfDate": "2026-01-31",
             "currencyCode": "USD",
-            "dataId": 20046,
+            "dataIdV2": "EQ46Q",
             "periodType": "12M",
-            "reportedValue": {
+            "restatedValue": {
               "fmt": "1.20B",
               "raw": 1196100000.0
             }
@@ -469,7 +108,7 @@
             "GS2C.DE"
           ],
           "type": [
-            "annualGrossProfit"
+            "EQ46Q_12M"
           ]
         },
         "timestamp": [
@@ -477,6 +116,785 @@
           1706659200,
           1738281600,
           1769817600
+        ]
+      },
+      {
+        "EQ41Y_12M": [
+          {
+            "asOfDate": "2023-01-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ41Y",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "61.70M",
+              "raw": 61700000.0
+            }
+          },
+          {
+            "asOfDate": "2024-01-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ41Y",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "56.20M",
+              "raw": 56200000.0
+            }
+          },
+          {
+            "asOfDate": "2025-01-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ41Y",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "38.90M",
+              "raw": 38900000.0
+            }
+          },
+          {
+            "asOfDate": "2026-01-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ41Y",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "14.60M",
+              "raw": 14600000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "GS2C.DE"
+          ],
+          "type": [
+            "EQ41Y_12M"
+          ]
+        },
+        "timestamp": [
+          1675123200,
+          1706659200,
+          1738281600,
+          1769817600
+        ]
+      },
+      {
+        "EQIEA_12M": [
+          {
+            "asOfDate": "2023-01-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQIEA",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "-308.90M",
+              "raw": -308900000.0
+            }
+          },
+          {
+            "asOfDate": "2024-01-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQIEA",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "-29.70M",
+              "raw": -29700000.0
+            }
+          },
+          {
+            "asOfDate": "2025-01-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQIEA",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "-16.50M",
+              "raw": -16500000.0
+            }
+          },
+          {
+            "asOfDate": "2026-01-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQIEA",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "285.90M",
+              "raw": 285900000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "GS2C.DE"
+          ],
+          "type": [
+            "EQIEA_12M"
+          ]
+        },
+        "timestamp": [
+          1675123200,
+          1706659200,
+          1738281600,
+          1769817600
+        ]
+      },
+      {
+        "EQAFC_12M": [
+          {
+            "asOfDate": "2023-01-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQAFC",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "304.20M",
+              "raw": 304200000.0
+            }
+          },
+          {
+            "asOfDate": "2024-01-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQAFC",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "305.20M",
+              "raw": 305200000.0
+            }
+          },
+          {
+            "asOfDate": "2025-01-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQAFC",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "394.70M",
+              "raw": 394700000.0
+            }
+          },
+          {
+            "asOfDate": "2026-01-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQAFC",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "549.10M",
+              "raw": 549100000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "GS2C.DE"
+          ],
+          "type": [
+            "EQAFC_12M"
+          ]
+        },
+        "timestamp": [
+          1675123200,
+          1706659200,
+          1738281600,
+          1769817600
+        ]
+      },
+      {
+        "EQ2LG_12M": [
+          {
+            "asOfDate": "2023-01-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ2LG",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "40.10M",
+              "raw": 40100000.0
+            }
+          },
+          {
+            "asOfDate": "2024-01-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ2LG",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "22.20M",
+              "raw": 22200000.0
+            }
+          },
+          {
+            "asOfDate": "2025-01-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ2LG",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "16.40M",
+              "raw": 16400000.0
+            }
+          },
+          {
+            "asOfDate": "2026-01-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ2LG",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "26.70M",
+              "raw": 26700000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "GS2C.DE"
+          ],
+          "type": [
+            "EQ2LG_12M"
+          ]
+        },
+        "timestamp": [
+          1675123200,
+          1706659200,
+          1738281600,
+          1769817600
+        ]
+      },
+      {
+        "EQ7WE_12M": [
+          {
+            "asOfDate": "2023-01-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ7WE",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "-313.10M",
+              "raw": -313100000.0
+            }
+          },
+          {
+            "asOfDate": "2024-01-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ7WE",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "6.70M",
+              "raw": 6700000.0
+            }
+          },
+          {
+            "asOfDate": "2025-01-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ7WE",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "131.30M",
+              "raw": 131300000.0
+            }
+          },
+          {
+            "asOfDate": "2026-01-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ7WE",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "418.40M",
+              "raw": 418400000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "GS2C.DE"
+          ],
+          "type": [
+            "EQ7WE_12M"
+          ]
+        },
+        "timestamp": [
+          1675123200,
+          1706659200,
+          1738281600,
+          1769817600
+        ]
+      },
+      {
+        "EQ8Y4_12M": [
+          {
+            "asOfDate": "2023-01-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ8Y4",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "-4.56B",
+              "raw": -4555100000.0
+            }
+          },
+          {
+            "asOfDate": "2024-01-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ8Y4",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "-3.98B",
+              "raw": -3978600000.0
+            }
+          },
+          {
+            "asOfDate": "2025-01-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ8Y4",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "-2.71B",
+              "raw": -2709100000.0
+            }
+          },
+          {
+            "asOfDate": "2026-01-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ8Y4",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "-2.43B",
+              "raw": -2433800000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "GS2C.DE"
+          ],
+          "type": [
+            "EQ8Y4_12M"
+          ]
+        },
+        "timestamp": [
+          1675123200,
+          1706659200,
+          1738281600,
+          1769817600
+        ]
+      },
+      {
+        "EQAKX_12M": [
+          {
+            "asOfDate": "2023-01-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQAKX",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "72.10M",
+              "raw": 72100000.0
+            }
+          },
+          {
+            "asOfDate": "2024-01-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQAKX",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "28.50M",
+              "raw": 28500000.0
+            }
+          },
+          {
+            "asOfDate": "2025-01-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQAKX",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "19.00M",
+              "raw": 19000000.0
+            }
+          },
+          {
+            "asOfDate": "2026-01-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQAKX",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "216.30M",
+              "raw": 216300000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "GS2C.DE"
+          ],
+          "type": [
+            "EQAKX_12M"
+          ]
+        },
+        "timestamp": [
+          1675123200,
+          1706659200,
+          1738281600,
+          1769817600
+        ]
+      },
+      {
+        "EQYDI_12M": [
+          {
+            "asOfDate": "2023-01-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQYDI",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "-11.00M",
+              "raw": -11000000.0
+            }
+          },
+          {
+            "asOfDate": "2024-01-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQYDI",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "-6.40M",
+              "raw": -6400000.0
+            }
+          },
+          {
+            "asOfDate": "2025-01-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQYDI",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "-5.90M",
+              "raw": -5900000.0
+            }
+          },
+          {
+            "asOfDate": "2026-01-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQYDI",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "34.40M",
+              "raw": 34400000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "GS2C.DE"
+          ],
+          "type": [
+            "EQYDI_12M"
+          ]
+        },
+        "timestamp": [
+          1675123200,
+          1706659200,
+          1738281600,
+          1769817600
+        ]
+      },
+      {
+        "EQ4ZG_12M": [
+          {
+            "asOfDate": "2023-01-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ4ZG",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "0.21",
+              "raw": 0.21
+            }
+          },
+          {
+            "asOfDate": "2024-01-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ4ZG",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "0.21",
+              "raw": 0.21
+            }
+          },
+          {
+            "asOfDate": "2025-01-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ4ZG",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "0.04",
+              "raw": 0.043
+            }
+          },
+          {
+            "asOfDate": "2026-01-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ4ZG",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "0.21",
+              "raw": 0.21
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "GS2C.DE"
+          ],
+          "type": [
+            "EQ4ZG_12M"
+          ]
+        },
+        "timestamp": [
+          1675123200,
+          1706659200,
+          1738281600,
+          1769817600
+        ]
+      },
+      {
+        "EQVHZ_12M": [
+          {
+            "asOfDate": "2023-01-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQVHZ",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "-313.10M",
+              "raw": -313100000.0
+            }
+          },
+          {
+            "asOfDate": "2024-01-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQVHZ",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "6.70M",
+              "raw": 6700000.0
+            }
+          },
+          {
+            "asOfDate": "2025-01-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQVHZ",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "131.30M",
+              "raw": 131300000.0
+            }
+          },
+          {
+            "asOfDate": "2026-01-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQVHZ",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "418.40M",
+              "raw": 418400000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "GS2C.DE"
+          ],
+          "type": [
+            "EQVHZ_12M"
+          ]
+        },
+        "timestamp": [
+          1675123200,
+          1706659200,
+          1738281600,
+          1769817600
+        ]
+      },
+      {
+        "EQQWX_12M": [
+          {
+            "asOfDate": "2023-01-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQQWX",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "-311.60M",
+              "raw": -311600000.0
+            }
+          },
+          {
+            "asOfDate": "2024-01-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQQWX",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "-36.40M",
+              "raw": -36400000.0
+            }
+          },
+          {
+            "asOfDate": "2025-01-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQQWX",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "-26.20M",
+              "raw": -26200000.0
+            }
+          },
+          {
+            "asOfDate": "2026-01-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQQWX",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "112.50M",
+              "raw": 112500000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "GS2C.DE"
+          ],
+          "type": [
+            "EQQWX_12M"
+          ]
+        },
+        "timestamp": [
+          1675123200,
+          1706659200,
+          1738281600,
+          1769817600
+        ]
+      },
+      {
+        "EQHQA_12M": [
+          {
+            "asOfDate": "2023-01-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQHQA",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "-309.50M",
+              "raw": -309500000.0
+            }
+          },
+          {
+            "asOfDate": "2024-01-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQHQA",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "17.40M",
+              "raw": 17400000.0
+            }
+          },
+          {
+            "asOfDate": "2025-01-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQHQA",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "131.20M",
+              "raw": 131200000.0
+            }
+          },
+          {
+            "asOfDate": "2026-01-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQHQA",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "647.40M",
+              "raw": 647400000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "GS2C.DE"
+          ],
+          "type": [
+            "EQHQA_12M"
+          ]
+        },
+        "timestamp": [
+          1675123200,
+          1706659200,
+          1738281600,
+          1769817600
+        ]
+      },
+      {
+        "EQT07_12M": [
+          {
+            "asOfDate": "2023-01-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQT07",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "5.93B",
+              "raw": 5927200000.0
+            }
+          },
+          {
+            "asOfDate": "2024-01-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQT07",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "5.27B",
+              "raw": 5272800000.0
+            }
+          },
+          {
+            "asOfDate": "2025-01-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQT07",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "3.82B",
+              "raw": 3823000000.0
+            }
+          },
+          {
+            "asOfDate": "2026-01-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQT07",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "3.63B",
+              "raw": 3629900000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "GS2C.DE"
+          ],
+          "type": [
+            "EQT07_12M"
+          ]
+        },
+        "timestamp": [
+          1675123200,
+          1706659200,
+          1738281600,
+          1769817600
+        ]
+      },
+      {
+        "EQC28_12M": [
+          {
+            "asOfDate": "2022-01-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQC28",
+            "periodType": "12M",
+            "reportedValue": {
+              "fmt": "-26.90M",
+              "raw": -26900000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "GS2C.DE"
+          ],
+          "type": [
+            "EQC28_12M"
+          ]
+        },
+        "timestamp": [
+          1643587200
         ]
       }
     ]

@@ -3,7 +3,7 @@ use httpmock::MockServer;
 use paft::domain::ReportingPeriod;
 use paft::money::{Currency, IsoCurrency, Money};
 use url::Url;
-use yfinance_rs::core::conversions::{i64_to_date, money_from_f64};
+use yfinance_rs::core::conversions::money_from_f64;
 use yfinance_rs::{Ticker, YfClient};
 
 fn fixture(endpoint: &str, symbol: &str) -> String {
@@ -26,47 +26,47 @@ fn timeseries_client(server: &MockServer) -> YfClient {
 
 /* ---------------- trailing twelve months ---------------- */
 
-/// `(period, value)` points of `trailing{field}` in a fixture, newest first.
-fn trailing_points_newest_first(body: &str, field: &str) -> Vec<(ReportingPeriod, Money)> {
-    let key = format!("trailing{field}");
+/// The `(period, value)` of a data ID's one trailing observation in a fixture.
+fn trailing_point(body: &str, data_id: &str) -> (ReportingPeriod, Money) {
+    let key = format!("{data_id}_TTM");
     let raw: serde_json::Value = serde_json::from_str(body).unwrap();
-    let mut points: Vec<(i64, f64)> = raw["timeseries"]["result"]
+    let observations: Vec<&serde_json::Value> = raw["timeseries"]["result"]
         .as_array()
         .expect("timeseries fixture should contain results")
         .iter()
-        .filter_map(|item| Some((item["timestamp"].as_array()?, item[&key].as_array()?)))
-        .flat_map(|(timestamps, values)| {
-            timestamps.iter().zip(values).filter_map(|(ts, value)| {
-                Some((ts.as_i64()?, value["reportedValue"]["raw"].as_f64()?))
-            })
-        })
+        .filter_map(|item| item[&key].as_array())
+        .flatten()
         .collect();
-    points.sort_by_key(|(ts, _)| std::cmp::Reverse(*ts));
-    points
-        .into_iter()
-        .map(|(ts, value)| {
-            let period = ReportingPeriod::date(i64_to_date(ts).expect("fixture timestamp"))
-                .expect("fixture period");
-            let money =
-                money_from_f64(value, Currency::Iso(IsoCurrency::USD)).expect("fixture value");
-            (period, money)
-        })
-        .collect()
+    let [observation] = observations[..] else {
+        panic!("fixture should hold one {key} observation; record with YF_RECORD=1 first");
+    };
+    let date = chrono::NaiveDate::parse_from_str(
+        observation["asOfDate"].as_str().expect("asOfDate"),
+        "%Y-%m-%d",
+    )
+    .expect("fixture asOfDate");
+    let value = observation["restatedValue"]["raw"]
+        .as_f64()
+        .expect("fixture value");
+    (
+        ReportingPeriod::date(date).expect("fixture period"),
+        money_from_f64(value, Currency::Iso(IsoCurrency::USD)).expect("fixture value"),
+    )
 }
 
-/// Answers `sym`'s trailing timeseries request only if it asks for every `trailing{field}`.
+/// Answers `sym`'s trailing timeseries request only if it asks for every `{data_id}_TTM`.
 fn mock_trailing_timeseries<'a>(
     server: &'a MockServer,
     sym: &str,
-    fields: &[&str],
+    data_ids: &[&str],
     body: &str,
 ) -> httpmock::Mock<'a> {
     server.mock(|when, then| {
-        let when = fields.iter().fold(
+        let when = data_ids.iter().fold(
             when.method(GET).path(format!(
                 "/ws/fundamentals-timeseries/v1/finance/timeseries/{sym}"
             )),
-            |when, field| when.query_param_includes("type", format!("trailing{field}")),
+            |when, data_id| when.query_param_includes("type", format!("{data_id}_TTM")),
         );
         when.query_param("crumb", "crumb");
         then.status(200)
@@ -76,20 +76,15 @@ fn mock_trailing_timeseries<'a>(
 }
 
 #[tokio::test]
-async fn offline_ttm_income_covers_a_quarter_missing_from_quarterly_data() {
-    // AMZN's quarterly data has no 2026-06-30 quarter; Yahoo's trailing row still exists.
+async fn offline_ttm_income_reads_the_trailing_observation() {
     let sym = "AMZN";
     let body = fixture("timeseries_income_statement_trailing", sym);
-    let field = "NetIncomeFromContinuingOperations";
-    let points = trailing_points_newest_first(&body, field);
-    assert!(
-        points.len() > 1,
-        "fixture should hold several trailing{field} periods; record with YF_RECORD=1 first"
-    );
-    let (period, net_income) = points.into_iter().next().unwrap();
+    // NetIncomeFromContinuingOperations.
+    let data_id = "EQVHZ";
+    let (period, net_income) = trailing_point(&body, data_id);
 
     let server = MockServer::start();
-    let mock = mock_trailing_timeseries(&server, sym, &[field], &body);
+    let mock = mock_trailing_timeseries(&server, sym, &[data_id], &body);
 
     let row = Ticker::new(&timeseries_client(&server), sym)
         .ttm_income_stmt()

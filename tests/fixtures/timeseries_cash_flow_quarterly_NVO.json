@@ -348,75 +348,6 @@
         ]
       },
       {
-        "meta": {
-          "symbol": [
-            "NVO"
-          ],
-          "type": [
-            "quarterlyNetIncome"
-          ]
-        },
-        "quarterlyNetIncome": [
-          {
-            "asOfDate": "2025-09-30",
-            "currencyCode": "DKK",
-            "dataId": 20091,
-            "periodType": "3M",
-            "reportedValue": {
-              "fmt": "20.01B",
-              "raw": 20006000000.0
-            }
-          },
-          {
-            "asOfDate": "2025-12-31",
-            "currencyCode": "DKK",
-            "dataId": 20091,
-            "periodType": "3M",
-            "reportedValue": {
-              "fmt": "26.89B",
-              "raw": 26891000000.0
-            }
-          },
-          {
-            "asOfDate": "2026-03-31",
-            "currencyCode": "DKK",
-            "dataId": 20091,
-            "periodType": "3M",
-            "reportedValue": {
-              "fmt": "48.56B",
-              "raw": 48557000000.0
-            }
-          },
-          {
-            "asOfDate": "2026-06-30",
-            "currencyCode": "DKK",
-            "dataId": 20091,
-            "periodType": "3M",
-            "reportedValue": {
-              "fmt": "20.99B",
-              "raw": 20989000000.0
-            }
-          },
-          {
-            "asOfDate": "2026-09-30",
-            "currencyCode": "DKK",
-            "dataId": 20091,
-            "periodType": "3M",
-            "reportedValue": {
-              "fmt": "16.74B",
-              "raw": 16740000000.0
-            }
-          }
-        ],
-        "timestamp": [
-          1759190400,
-          1767139200,
-          1774915200,
-          1782777600,
-          1790726400
-        ]
-      },
-      {
         "EQUZ0_3M": [
           {
             "asOfDate": "2025-09-30",
@@ -475,6 +406,75 @@
           ],
           "type": [
             "EQUZ0_3M"
+          ]
+        },
+        "timestamp": [
+          1759190400,
+          1767139200,
+          1774915200,
+          1782777600,
+          1790726400
+        ]
+      },
+      {
+        "EQ7WE_3M": [
+          {
+            "asOfDate": "2025-09-30",
+            "currencyCode": "DKK",
+            "dataIdV2": "EQ7WE",
+            "periodType": "3M",
+            "restatedValue": {
+              "fmt": "20.01B",
+              "raw": 20006000000.0
+            }
+          },
+          {
+            "asOfDate": "2025-12-31",
+            "currencyCode": "DKK",
+            "dataIdV2": "EQ7WE",
+            "periodType": "3M",
+            "restatedValue": {
+              "fmt": "26.89B",
+              "raw": 26891000000.0
+            }
+          },
+          {
+            "asOfDate": "2026-03-31",
+            "currencyCode": "DKK",
+            "dataIdV2": "EQ7WE",
+            "periodType": "3M",
+            "restatedValue": {
+              "fmt": "48.56B",
+              "raw": 48557000000.0
+            }
+          },
+          {
+            "asOfDate": "2026-06-30",
+            "currencyCode": "DKK",
+            "dataIdV2": "EQ7WE",
+            "periodType": "3M",
+            "restatedValue": {
+              "fmt": "20.99B",
+              "raw": 20989000000.0
+            }
+          },
+          {
+            "asOfDate": "2026-09-30",
+            "currencyCode": "DKK",
+            "dataIdV2": "EQ7WE",
+            "periodType": "3M",
+            "restatedValue": {
+              "fmt": "16.74B",
+              "raw": 16740000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "NVO"
+          ],
+          "type": [
+            "EQ7WE_3M"
           ]
         },
         "timestamp": [

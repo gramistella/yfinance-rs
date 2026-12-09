@@ -103,6 +103,7 @@ async fn live_cached_rows_statements_for_record() {
     let len = yfinance_rs::Ticker::new(&client, "LEN");
     len.income_stmt(None).await.unwrap();
     len.balance_sheet(None).await.unwrap();
+    len.cashflow(None).await.unwrap();
 }
 
 #[tokio::test]
@@ -114,7 +115,7 @@ async fn live_ttm_statements_for_record() {
 
     let client = yfinance_rs::YfClient::builder().build().unwrap();
 
-    // AMZN's quarterly series lack a quarter that its trailing series cover.
+    // Backs `offline_ttm_income_reads_the_trailing_observation`.
     let amzn = yfinance_rs::Ticker::new(&client, "AMZN");
     let _ = amzn.ttm_income_stmt().await;
 }

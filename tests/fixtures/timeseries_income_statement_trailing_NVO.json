@@ -3,39 +3,28 @@
     "error": null,
     "result": [
       {
+        "EQNHK_TTM": [
+          {
+            "asOfDate": "2026-09-30",
+            "currencyCode": "DKK",
+            "dataIdV2": "EQNHK",
+            "periodType": "TTM",
+            "reportedValue": {
+              "fmt": "0.00",
+              "raw": 0.0
+            }
+          }
+        ],
         "meta": {
           "symbol": [
             "NVO"
           ],
           "type": [
-            "trailingEBIT"
+            "EQNHK_TTM"
           ]
         },
         "timestamp": [
-          1751241600,
           1790726400
-        ],
-        "trailingEBIT": [
-          {
-            "asOfDate": "2025-06-30",
-            "currencyCode": "DKK",
-            "dataId": 20189,
-            "periodType": "TTM",
-            "reportedValue": {
-              "fmt": "148.92B",
-              "raw": 148924000000.0
-            }
-          },
-          {
-            "asOfDate": "2026-09-30",
-            "currencyCode": "DKK",
-            "dataId": 20189,
-            "periodType": "TTM",
-            "reportedValue": {
-              "fmt": "146.39B",
-              "raw": 146393000000.0
-            }
-          }
         ]
       },
       {
@@ -86,42 +75,6 @@
         },
         "timestamp": [
           1790726400
-        ]
-      },
-      {
-        "meta": {
-          "symbol": [
-            "NVO"
-          ],
-          "type": [
-            "trailingNetIncomeFromContinuingOperations"
-          ]
-        },
-        "timestamp": [
-          1751241600,
-          1790726400
-        ],
-        "trailingNetIncomeFromContinuingOperations": [
-          {
-            "asOfDate": "2025-06-30",
-            "currencyCode": "DKK",
-            "dataId": 26080,
-            "periodType": "TTM",
-            "reportedValue": {
-              "fmt": "111.07B",
-              "raw": 111068000000.0
-            }
-          },
-          {
-            "asOfDate": "2026-09-30",
-            "currencyCode": "DKK",
-            "dataId": 26080,
-            "periodType": "TTM",
-            "reportedValue": {
-              "fmt": "113.18B",
-              "raw": 113177000000.0
-            }
-          }
         ]
       },
       {
@@ -275,6 +228,167 @@
         ]
       },
       {
+        "EQVHZ_TTM": [
+          {
+            "asOfDate": "2026-09-30",
+            "currencyCode": "DKK",
+            "dataIdV2": "EQVHZ",
+            "periodType": "TTM",
+            "restatedValue": {
+              "fmt": "113.18B",
+              "raw": 113177000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "NVO"
+          ],
+          "type": [
+            "EQVHZ_TTM"
+          ]
+        },
+        "timestamp": [
+          1790726400
+        ]
+      },
+      {
+        "EQ4ZG_TTM": [
+          {
+            "asOfDate": "2026-09-30",
+            "currencyCode": "DKK",
+            "dataIdV2": "EQ4ZG",
+            "periodType": "TTM",
+            "restatedValue": {
+              "fmt": "0.22",
+              "raw": 0.2175
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "NVO"
+          ],
+          "type": [
+            "EQ4ZG_TTM"
+          ]
+        },
+        "timestamp": [
+          1790726400
+        ]
+      },
+      {
+        "EQAKX_TTM": [
+          {
+            "asOfDate": "2026-09-30",
+            "currencyCode": "DKK",
+            "dataIdV2": "EQAKX",
+            "periodType": "TTM",
+            "reportedValue": {
+              "fmt": "0.00",
+              "raw": 0.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "NVO"
+          ],
+          "type": [
+            "EQAKX_TTM"
+          ]
+        },
+        "timestamp": [
+          1790726400
+        ]
+      },
+      {
+        "EQ2LG_TTM": [
+          {
+            "asOfDate": "2022-12-31",
+            "currencyCode": "DKK",
+            "dataIdV2": "EQ2LG",
+            "periodType": "TTM",
+            "restatedValue": {
+              "fmt": "1.54B",
+              "raw": 1539000000.0
+            }
+          },
+          {
+            "asOfDate": "2024-12-31",
+            "currencyCode": "DKK",
+            "dataIdV2": "EQ2LG",
+            "periodType": "TTM",
+            "reportedValue": {
+              "fmt": "2.29B",
+              "raw": 2289000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "NVO"
+          ],
+          "type": [
+            "EQ2LG_TTM"
+          ]
+        },
+        "timestamp": [
+          1672444800,
+          1735603200
+        ]
+      },
+      {
+        "EQ41Y_TTM": [
+          {
+            "asOfDate": "2026-09-30",
+            "currencyCode": "DKK",
+            "dataIdV2": "EQ41Y",
+            "periodType": "TTM",
+            "restatedValue": {
+              "fmt": "26.46B",
+              "raw": 26458000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "NVO"
+          ],
+          "type": [
+            "EQ41Y_TTM"
+          ]
+        },
+        "timestamp": [
+          1790726400
+        ]
+      },
+      {
+        "EQQWX_TTM": [
+          {
+            "asOfDate": "2026-09-30",
+            "currencyCode": "DKK",
+            "dataIdV2": "EQQWX",
+            "periodType": "TTM",
+            "reportedValue": {
+              "fmt": "141.43B",
+              "raw": 141426000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "NVO"
+          ],
+          "type": [
+            "EQQWX_TTM"
+          ]
+        },
+        "timestamp": [
+          1790726400
+        ]
+      },
+      {
         "EQ8Y4_TTM": [
           {
             "asOfDate": "2026-09-30",
@@ -297,42 +411,6 @@
         },
         "timestamp": [
           1790726400
-        ]
-      },
-      {
-        "meta": {
-          "symbol": [
-            "NVO"
-          ],
-          "type": [
-            "trailingDepreciationAndAmortization"
-          ]
-        },
-        "timestamp": [
-          1751241600,
-          1790726400
-        ],
-        "trailingDepreciationAndAmortization": [
-          {
-            "asOfDate": "2025-06-30",
-            "currencyCode": "DKK",
-            "dataId": 26060,
-            "periodType": "TTM",
-            "reportedValue": {
-              "fmt": "5.45B",
-              "raw": 5449000000.0
-            }
-          },
-          {
-            "asOfDate": "2026-09-30",
-            "currencyCode": "DKK",
-            "dataId": 26060,
-            "periodType": "TTM",
-            "reportedValue": {
-              "fmt": "26.46B",
-              "raw": 26458000000.0
-            }
-          }
         ]
       }
     ]

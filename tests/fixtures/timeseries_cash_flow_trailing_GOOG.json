@@ -78,42 +78,6 @@
         ]
       },
       {
-        "meta": {
-          "symbol": [
-            "GOOG"
-          ],
-          "type": [
-            "trailingNetIncome"
-          ]
-        },
-        "timestamp": [
-          1751241600,
-          1790726400
-        ],
-        "trailingNetIncome": [
-          {
-            "asOfDate": "2025-06-30",
-            "currencyCode": "USD",
-            "dataId": 20091,
-            "periodType": "TTM",
-            "reportedValue": {
-              "fmt": "115.57B",
-              "raw": 115573000000.0
-            }
-          },
-          {
-            "asOfDate": "2026-09-30",
-            "currencyCode": "USD",
-            "dataId": 20091,
-            "periodType": "TTM",
-            "reportedValue": {
-              "fmt": "235.69B",
-              "raw": 235694000000.0
-            }
-          }
-        ]
-      },
-      {
         "EQ9RO_TTM": [
           {
             "asOfDate": "2026-09-30",
@@ -182,6 +146,31 @@
           ],
           "type": [
             "EQ2LG_TTM"
+          ]
+        },
+        "timestamp": [
+          1790726400
+        ]
+      },
+      {
+        "EQ7WE_TTM": [
+          {
+            "asOfDate": "2026-09-30",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ7WE",
+            "periodType": "TTM",
+            "restatedValue": {
+              "fmt": "235.69B",
+              "raw": 235694000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "GOOG"
+          ],
+          "type": [
+            "EQ7WE_TTM"
           ]
         },
         "timestamp": [

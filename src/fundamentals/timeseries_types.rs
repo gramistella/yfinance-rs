@@ -1,62 +1,68 @@
 //! The timeseries types the statements request.
 //!
-//! Since Yahoo moved its statements to Morningstar, most fields come from Morningstar data
-//! IDs. The rest still come from Yahoo's original types, which return their old values for
-//! now. Both kinds of type can share one request for the same period kind.
+//! Since Yahoo moved its statements to Morningstar, every field comes from a Morningstar data
+//! ID. A data ID names the same figure in every statement, so a statement can request an ID
+//! that Yahoo's Financials page shows on another statement.
 
 use super::StatementPeriod;
 
-/// One timeseries type, without its period.
+/// One timeseries type, without its period: a Morningstar data ID, requested as
+/// `<id>_<12M|3M|TTM>`, for example `EQT07_12M`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum TimeseriesType {
-    /// One of Yahoo's original types, requested as `<annual|quarterly|trailing><name>`, for
-    /// example `annualEBIT`.
-    Legacy(&'static str),
-    /// A Morningstar data ID, requested as `<id>_<12M|3M|TTM>`, for example `EQT07_12M`.
-    DataId(&'static str),
-}
+pub(super) struct TimeseriesType(&'static str);
 
 impl TimeseriesType {
     /// The type name to request, which is also its key in the response.
     pub(super) fn name(self, period: StatementPeriod) -> String {
-        match self {
-            Self::Legacy(name) => format!("{}{name}", period.prefix()),
-            Self::DataId(id) => format!("{id}_{}", period.data_id_suffix()),
-        }
+        format!("{}_{}", self.0, period.data_id_suffix())
     }
 }
 
-/// Income statement types. Data IDs are named after their Morningstar key.
+/// Income statement types, named after their Morningstar key.
 pub(super) mod income {
     use super::TimeseriesType;
-    use super::TimeseriesType::{DataId, Legacy};
 
     /// `TotalRevenue`.
-    pub(in crate::fundamentals) const TOTAL_REVENUE: TimeseriesType = DataId("EQT07");
+    pub(in crate::fundamentals) const TOTAL_REVENUE: TimeseriesType = TimeseriesType("EQT07");
     /// `CostOfRevenue`, negative as Yahoo sends it.
-    pub(in crate::fundamentals) const COST_OF_REVENUE: TimeseriesType = DataId("EQ8Y4");
+    pub(in crate::fundamentals) const COST_OF_REVENUE: TimeseriesType = TimeseriesType("EQ8Y4");
     /// `GrossProfit`.
-    pub(in crate::fundamentals) const GROSS_PROFIT: TimeseriesType = DataId("EQ46Q");
+    pub(in crate::fundamentals) const GROSS_PROFIT: TimeseriesType = TimeseriesType("EQ46Q");
     /// `TotalOperatingProfitLoss`.
-    pub(in crate::fundamentals) const OPERATING_INCOME: TimeseriesType = DataId("EQIEA");
-    pub(in crate::fundamentals) const EBIT: TimeseriesType = Legacy("EBIT");
+    pub(in crate::fundamentals) const OPERATING_INCOME: TimeseriesType = TimeseriesType("EQIEA");
+    /// `EBIT`.
+    pub(in crate::fundamentals) const EBIT: TimeseriesType = TimeseriesType("EQQWX");
     /// `NetIncomeAfterNonControllingMinorityInterests`.
-    pub(in crate::fundamentals) const NET_INCOME: TimeseriesType = DataId("EQ7WE");
+    pub(in crate::fundamentals) const NET_INCOME: TimeseriesType = TimeseriesType("EQ7WE");
+    /// `NetIncomeFromContinuingOperations`.
     pub(in crate::fundamentals) const NET_INCOME_FROM_CONTINUING_OPERATIONS: TimeseriesType =
-        Legacy("NetIncomeFromContinuingOperations");
+        TimeseriesType("EQVHZ");
     /// `NormalizedIncome`, which Morningstar defines differently from Yahoo's old type.
-    pub(in crate::fundamentals) const NORMALIZED_INCOME: TimeseriesType = DataId("EQHQA");
+    pub(in crate::fundamentals) const NORMALIZED_INCOME: TimeseriesType = TimeseriesType("EQHQA");
+    /// `TotalUnusualItems`, positive for a one-off cost and negative for a one-off gain.
+    pub(in crate::fundamentals) const TOTAL_UNUSUAL_ITEMS: TimeseriesType = TimeseriesType("EQAKX");
+    /// `TaxEffectOfUnusualItems`.
+    pub(in crate::fundamentals) const TAX_EFFECT_OF_UNUSUAL_ITEMS: TimeseriesType =
+        TimeseriesType("EQNHK");
     /// `InterestExpenseNetOfCapitalizedInterest`, negative as Yahoo sends it. Banks have no
     /// rows.
-    pub(in crate::fundamentals) const INTEREST_EXPENSE: TimeseriesType = DataId("EQC28");
+    pub(in crate::fundamentals) const INTEREST_EXPENSE: TimeseriesType = TimeseriesType("EQC28");
     /// `ProvisionForIncomeTax`, negative for a tax expense as Yahoo sends it.
-    pub(in crate::fundamentals) const TAX_PROVISION: TimeseriesType = DataId("EQYDI");
+    pub(in crate::fundamentals) const TAX_PROVISION: TimeseriesType = TimeseriesType("EQYDI");
+    /// `DepreciationAndAmortizationNonCashAdjustment`, the cash flow statement's add-back, so
+    /// positive as Yahoo sends it.
     pub(in crate::fundamentals) const DEPRECIATION_AND_AMORTIZATION: TimeseriesType =
-        Legacy("DepreciationAndAmortization");
+        TimeseriesType("EQ41Y");
+    /// `StockBasedCompensationNonCashAdjustment`, the cash flow statement's add-back.
+    pub(in crate::fundamentals) const STOCK_BASED_COMPENSATION: TimeseriesType =
+        TimeseriesType("EQ2LG");
+    /// `TaxRateCalculated`, a ratio.
+    pub(in crate::fundamentals) const TAX_RATE: TimeseriesType = TimeseriesType("EQ4ZG");
     /// `DilutedWeightedAverageSharesOutstanding`, a share count.
-    pub(in crate::fundamentals) const DILUTED_AVERAGE_SHARES: TimeseriesType = DataId("EQAFC");
+    pub(in crate::fundamentals) const DILUTED_AVERAGE_SHARES: TimeseriesType =
+        TimeseriesType("EQAFC");
 
-    pub(in crate::fundamentals) const MONETARY: [TimeseriesType; 11] = [
+    pub(in crate::fundamentals) const MONETARY: [TimeseriesType; 14] = [
         TOTAL_REVENUE,
         COST_OF_REVENUE,
         GROSS_PROFIT,
@@ -65,60 +71,65 @@ pub(super) mod income {
         NET_INCOME,
         NET_INCOME_FROM_CONTINUING_OPERATIONS,
         NORMALIZED_INCOME,
+        TOTAL_UNUSUAL_ITEMS,
+        TAX_EFFECT_OF_UNUSUAL_ITEMS,
         INTEREST_EXPENSE,
         TAX_PROVISION,
         DEPRECIATION_AND_AMORTIZATION,
+        STOCK_BASED_COMPENSATION,
     ];
 }
 
-/// Balance sheet types. Data IDs are named after their Morningstar key.
+/// Balance sheet types, named after their Morningstar key.
 pub(super) mod balance {
     use super::TimeseriesType;
-    use super::TimeseriesType::DataId;
 
     /// `TotalAssets`.
-    pub(in crate::fundamentals) const TOTAL_ASSETS: TimeseriesType = DataId("EQYZU");
+    pub(in crate::fundamentals) const TOTAL_ASSETS: TimeseriesType = TimeseriesType("EQYZU");
     /// `TotalLiabilities`.
-    pub(in crate::fundamentals) const TOTAL_LIABILITIES: TimeseriesType = DataId("EQRG7");
+    pub(in crate::fundamentals) const TOTAL_LIABILITIES: TimeseriesType = TimeseriesType("EQRG7");
     /// `EquityAttributableToParentStockholders`.
-    pub(in crate::fundamentals) const STOCKHOLDERS_EQUITY: TimeseriesType = DataId("EQTCA");
+    pub(in crate::fundamentals) const STOCKHOLDERS_EQUITY: TimeseriesType = TimeseriesType("EQTCA");
     /// `CashAndCashEquivalents`, which includes restricted cash.
-    pub(in crate::fundamentals) const CASH: TimeseriesType = DataId("EQWXW");
+    pub(in crate::fundamentals) const CASH: TimeseriesType = TimeseriesType("EQWXW");
     /// `LongTermDebt`.
-    pub(in crate::fundamentals) const LONG_TERM_DEBT: TimeseriesType = DataId("EQW4W");
+    pub(in crate::fundamentals) const LONG_TERM_DEBT: TimeseriesType = TimeseriesType("EQW4W");
     /// `CurrentDebt`.
-    pub(in crate::fundamentals) const CURRENT_DEBT: TimeseriesType = DataId("EQJGY");
+    pub(in crate::fundamentals) const CURRENT_DEBT: TimeseriesType = TimeseriesType("EQJGY");
     /// `DebtAndCapitalLeaseObligations`, the total debt of banks without their customer
     /// deposits.
     pub(in crate::fundamentals) const DEBT_AND_CAPITAL_LEASE_OBLIGATIONS: TimeseriesType =
-        DataId("EQIPG");
+        TimeseriesType("EQIPG");
     /// `TotalDebt`, which for banks includes customer deposits.
-    pub(in crate::fundamentals) const TOTAL_DEBT: TimeseriesType = DataId("EQRIO");
+    pub(in crate::fundamentals) const TOTAL_DEBT: TimeseriesType = TimeseriesType("EQRIO");
     /// `CashCashEquivalentsAndShortTermInvestments`.
     pub(in crate::fundamentals) const CASH_AND_SHORT_TERM_INVESTMENTS: TimeseriesType =
-        DataId("EQCAM");
+        TimeseriesType("EQCAM");
     /// `CommonSharesOutstanding`, a share count. Morningstar's `OrdinarySharesNumber` is shares
     /// issued, not outstanding.
-    pub(in crate::fundamentals) const COMMON_SHARES_OUTSTANDING: TimeseriesType = DataId("EQIZJ");
+    pub(in crate::fundamentals) const COMMON_SHARES_OUTSTANDING: TimeseriesType =
+        TimeseriesType("EQIZJ");
     /// `TotalCurrentAssets`.
-    pub(in crate::fundamentals) const CURRENT_ASSETS: TimeseriesType = DataId("EQGNO");
+    pub(in crate::fundamentals) const CURRENT_ASSETS: TimeseriesType = TimeseriesType("EQGNO");
     /// `TotalCurrentLiabilities`.
-    pub(in crate::fundamentals) const CURRENT_LIABILITIES: TimeseriesType = DataId("EQVQ9");
+    pub(in crate::fundamentals) const CURRENT_LIABILITIES: TimeseriesType = TimeseriesType("EQVQ9");
     /// `TradeAccountsReceivableCurrent`, the receivables of most companies.
     pub(in crate::fundamentals) const TRADE_ACCOUNTS_RECEIVABLE_CURRENT: TimeseriesType =
-        DataId("EQHUP");
+        TimeseriesType("EQHUP");
     /// `TradeAccountsReceivable`, the receivables of banks, which have no current split.
-    pub(in crate::fundamentals) const TRADE_ACCOUNTS_RECEIVABLE: TimeseriesType = DataId("EQ7Y2");
+    pub(in crate::fundamentals) const TRADE_ACCOUNTS_RECEIVABLE: TimeseriesType =
+        TimeseriesType("EQ7Y2");
     /// `Inventories`.
-    pub(in crate::fundamentals) const INVENTORY: TimeseriesType = DataId("EQF4K");
+    pub(in crate::fundamentals) const INVENTORY: TimeseriesType = TimeseriesType("EQF4K");
     /// `TradeAccountsPayableCurrent`.
-    pub(in crate::fundamentals) const ACCOUNTS_PAYABLE: TimeseriesType = DataId("EQNFD");
+    pub(in crate::fundamentals) const ACCOUNTS_PAYABLE: TimeseriesType = TimeseriesType("EQNFD");
     /// `NetPropertyPlantAndEquipment`.
-    pub(in crate::fundamentals) const NET_PPE: TimeseriesType = DataId("EQ4VM");
+    pub(in crate::fundamentals) const NET_PPE: TimeseriesType = TimeseriesType("EQ4VM");
     /// `Goodwill`.
-    pub(in crate::fundamentals) const GOODWILL: TimeseriesType = DataId("EQBSX");
+    pub(in crate::fundamentals) const GOODWILL: TimeseriesType = TimeseriesType("EQBSX");
     /// `OtherIntangibleAssets`.
-    pub(in crate::fundamentals) const OTHER_INTANGIBLE_ASSETS: TimeseriesType = DataId("EQ01L");
+    pub(in crate::fundamentals) const OTHER_INTANGIBLE_ASSETS: TimeseriesType =
+        TimeseriesType("EQ01L");
 
     pub(in crate::fundamentals) const MONETARY: [TimeseriesType; 18] = [
         TOTAL_ASSETS,
@@ -142,28 +153,33 @@ pub(super) mod balance {
     ];
 }
 
-/// Cash flow statement types. Data IDs are named after their Morningstar key.
+/// Cash flow statement types, named after their Morningstar key.
 pub(super) mod cashflow {
     use super::TimeseriesType;
-    use super::TimeseriesType::{DataId, Legacy};
 
     /// `CashFlowFromOperatingActivitiesIndirect`.
-    pub(in crate::fundamentals) const OPERATING_CASH_FLOW: TimeseriesType = DataId("EQ9RO");
+    pub(in crate::fundamentals) const OPERATING_CASH_FLOW: TimeseriesType = TimeseriesType("EQ9RO");
     /// `CapitalExpenditureCalculated`, which Morningstar sends as a positive amount spent.
     pub(in crate::fundamentals) const CAPITAL_EXPENDITURE_CALCULATED: TimeseriesType =
-        DataId("EQUZ0");
-    pub(in crate::fundamentals) const NET_INCOME: TimeseriesType = Legacy("NetIncome");
+        TimeseriesType("EQUZ0");
+    /// `NetIncomeAfterNonControllingMinorityInterests`, the income statement's net income.
+    /// The cash flow statement's own `IncomeLossBeforeNonCashAdjustment` differs from the old
+    /// cash flow net income for many companies.
+    pub(in crate::fundamentals) const NET_INCOME: TimeseriesType = TimeseriesType("EQ7WE");
     /// `DepreciationAndAmortizationNonCashAdjustment`.
     pub(in crate::fundamentals) const DEPRECIATION_AND_AMORTIZATION: TimeseriesType =
-        DataId("EQ41Y");
+        TimeseriesType("EQ41Y");
     /// `CashDividendsPaid`.
-    pub(in crate::fundamentals) const CASH_DIVIDENDS_PAID: TimeseriesType = DataId("EQQUA");
+    pub(in crate::fundamentals) const CASH_DIVIDENDS_PAID: TimeseriesType = TimeseriesType("EQQUA");
     /// `StockBasedCompensationNonCashAdjustment`.
-    pub(in crate::fundamentals) const STOCK_BASED_COMPENSATION: TimeseriesType = DataId("EQ2LG");
+    pub(in crate::fundamentals) const STOCK_BASED_COMPENSATION: TimeseriesType =
+        TimeseriesType("EQ2LG");
     /// `RepurchaseOfCapitalStock`.
-    pub(in crate::fundamentals) const REPURCHASE_OF_CAPITAL_STOCK: TimeseriesType = DataId("EQB2X");
+    pub(in crate::fundamentals) const REPURCHASE_OF_CAPITAL_STOCK: TimeseriesType =
+        TimeseriesType("EQB2X");
     /// `ChangesInOperatingCapital`.
-    pub(in crate::fundamentals) const CHANGE_IN_WORKING_CAPITAL: TimeseriesType = DataId("EQXNQ");
+    pub(in crate::fundamentals) const CHANGE_IN_WORKING_CAPITAL: TimeseriesType =
+        TimeseriesType("EQXNQ");
 
     pub(in crate::fundamentals) const MONETARY: [TimeseriesType; 8] = [
         OPERATING_CASH_FLOW,

@@ -695,11 +695,16 @@ fn process_statement_money_values<T>(
     )
 }
 
-fn process_statement_u64_values<T>(
-    item: TimeseriesItem<'_, T>,
+/// Assigns each observation's value as it is, for values that aren't money.
+fn process_statement_values<'v, W, T>(
+    item: TimeseriesItem<'v, T>,
     create_row: fn(ReportingPeriod) -> T,
-    assign_value: fn(&mut T, TimeseriesType, Option<u64>),
-) -> Result<(), YfError> {
+    assign_value: fn(&mut T, TimeseriesType, Option<W::Raw>),
+) -> Result<(), YfError>
+where
+    W: Copy + WireRaw,
+    WireValue<W>: serde::Deserialize<'v>,
+{
     let TimeseriesItem {
         series,
         key,
@@ -709,7 +714,7 @@ fn process_statement_u64_values<T>(
         ..
     } = item;
 
-    for_each_observation_value::<RawNumU64, T>(
+    for_each_observation_value::<W, T>(
         ctx,
         key,
         values_json,
@@ -809,9 +814,17 @@ fn assign_income_statement_money(
             row.net_income_from_continuing_operations = money;
         }
         income::NORMALIZED_INCOME => row.normalized_net_income = money,
+        income::TOTAL_UNUSUAL_ITEMS => row.total_unusual_items = money,
+        income::TAX_EFFECT_OF_UNUSUAL_ITEMS => row.tax_effect_of_unusual_items = money,
         income::INTEREST_EXPENSE => row.interest_expense = money,
         income::TAX_PROVISION => row.income_tax_expense = money,
-        income::DEPRECIATION_AND_AMORTIZATION => row.depreciation_and_amortization = money,
+        // The data ID is the cash flow statement's add-back, which is positive. paft's income
+        // rows carry expenses as negative amounts, so the amount is negated.
+        income::DEPRECIATION_AND_AMORTIZATION => {
+            row.depreciation_and_amortization =
+                money.and_then(|money| (&money * -paft::Decimal::ONE).ok());
+        }
+        income::STOCK_BASED_COMPENSATION => row.stock_based_compensation = money,
         _ => {}
     }
 }
@@ -826,6 +839,16 @@ fn assign_income_statement_quantity(
     }
 }
 
+fn assign_income_statement_ratio(
+    row: &mut IncomeStatementRow,
+    series: TimeseriesType,
+    ratio: Option<paft::Decimal>,
+) {
+    if series == income::TAX_RATE {
+        row.tax_rate = ratio;
+    }
+}
+
 fn process_income_statement_item(
     item: TimeseriesItem<'_, IncomeStatementRow>,
 ) -> Result<(), YfError> {
@@ -834,6 +857,12 @@ fn process_income_statement_item(
             item,
             empty_income_statement_row,
             assign_income_statement_quantity,
+        )
+    } else if item.series == income::TAX_RATE {
+        process_statement_values::<RawDecimal, _>(
+            item,
+            empty_income_statement_row,
+            assign_income_statement_ratio,
         )
     } else {
         process_statement_money_values(
@@ -851,7 +880,11 @@ pub(super) async fn income_statement(
     override_currency: Option<Currency>,
     options: &CallOptions,
 ) -> Result<YfResponse<Vec<IncomeStatementRow>>, YfError> {
-    let types = [&income::MONETARY[..], &[income::DILUTED_AVERAGE_SHARES]].concat();
+    let types = [
+        &income::MONETARY[..],
+        &[income::DILUTED_AVERAGE_SHARES, income::TAX_RATE],
+    ]
+    .concat();
 
     fetch_timeseries_data(
         TimeseriesRequest {
@@ -961,7 +994,11 @@ fn assign_balance_sheet_shares(
 
 fn process_balance_sheet_item(item: TimeseriesItem<'_, BalanceSheetRow>) -> Result<(), YfError> {
     if item.series == balance::COMMON_SHARES_OUTSTANDING {
-        process_statement_u64_values(item, empty_balance_sheet_row, assign_balance_sheet_shares)
+        process_statement_values::<RawNumU64, _>(
+            item,
+            empty_balance_sheet_row,
+            assign_balance_sheet_shares,
+        )
     } else {
         process_statement_money_values(item, empty_balance_sheet_row, assign_balance_sheet_money)
     }

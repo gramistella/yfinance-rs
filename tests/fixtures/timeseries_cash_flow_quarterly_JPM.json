@@ -3,6 +3,75 @@
     "error": null,
     "result": [
       {
+        "EQ7WE_3M": [
+          {
+            "asOfDate": "2025-09-30",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ7WE",
+            "periodType": "3M",
+            "restatedValue": {
+              "fmt": "14.39B",
+              "raw": 14393000000.0
+            }
+          },
+          {
+            "asOfDate": "2025-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ7WE",
+            "periodType": "3M",
+            "restatedValue": {
+              "fmt": "13.03B",
+              "raw": 13025000000.0
+            }
+          },
+          {
+            "asOfDate": "2026-03-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ7WE",
+            "periodType": "3M",
+            "restatedValue": {
+              "fmt": "16.49B",
+              "raw": 16494000000.0
+            }
+          },
+          {
+            "asOfDate": "2026-06-30",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ7WE",
+            "periodType": "3M",
+            "restatedValue": {
+              "fmt": "21.16B",
+              "raw": 21155000000.0
+            }
+          },
+          {
+            "asOfDate": "2026-09-30",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ7WE",
+            "periodType": "3M",
+            "restatedValue": {
+              "fmt": "15.30B",
+              "raw": 15305000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "JPM"
+          ],
+          "type": [
+            "EQ7WE_3M"
+          ]
+        },
+        "timestamp": [
+          1759190400,
+          1767139200,
+          1774915200,
+          1782777600,
+          1790726400
+        ]
+      },
+      {
         "EQXNQ_3M": [
           {
             "asOfDate": "2025-09-30",
@@ -132,75 +201,6 @@
             "EQ41Y_3M"
           ]
         },
-        "timestamp": [
-          1759190400,
-          1767139200,
-          1774915200,
-          1782777600,
-          1790726400
-        ]
-      },
-      {
-        "meta": {
-          "symbol": [
-            "JPM"
-          ],
-          "type": [
-            "quarterlyNetIncome"
-          ]
-        },
-        "quarterlyNetIncome": [
-          {
-            "asOfDate": "2025-09-30",
-            "currencyCode": "USD",
-            "dataId": 20091,
-            "periodType": "3M",
-            "reportedValue": {
-              "fmt": "14.39B",
-              "raw": 14393000000.0
-            }
-          },
-          {
-            "asOfDate": "2025-12-31",
-            "currencyCode": "USD",
-            "dataId": 20091,
-            "periodType": "3M",
-            "reportedValue": {
-              "fmt": "13.03B",
-              "raw": 13025000000.0
-            }
-          },
-          {
-            "asOfDate": "2026-03-31",
-            "currencyCode": "USD",
-            "dataId": 20091,
-            "periodType": "3M",
-            "reportedValue": {
-              "fmt": "16.49B",
-              "raw": 16494000000.0
-            }
-          },
-          {
-            "asOfDate": "2026-06-30",
-            "currencyCode": "USD",
-            "dataId": 20091,
-            "periodType": "3M",
-            "reportedValue": {
-              "fmt": "21.16B",
-              "raw": 21155000000.0
-            }
-          },
-          {
-            "asOfDate": "2026-09-30",
-            "currencyCode": "USD",
-            "dataId": 20091,
-            "periodType": "3M",
-            "reportedValue": {
-              "fmt": "15.30B",
-              "raw": 15305000000.0
-            }
-          }
-        ],
         "timestamp": [
           1759190400,
           1767139200,

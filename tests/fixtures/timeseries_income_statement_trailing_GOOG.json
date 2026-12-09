@@ -3,39 +3,28 @@
     "error": null,
     "result": [
       {
+        "EQVHZ_TTM": [
+          {
+            "asOfDate": "2026-09-30",
+            "currencyCode": "USD",
+            "dataIdV2": "EQVHZ",
+            "periodType": "TTM",
+            "restatedValue": {
+              "fmt": "235.69B",
+              "raw": 235694000000.0
+            }
+          }
+        ],
         "meta": {
           "symbol": [
             "GOOG"
           ],
           "type": [
-            "trailingDepreciationAndAmortization"
+            "EQVHZ_TTM"
           ]
         },
         "timestamp": [
-          1751241600,
           1790726400
-        ],
-        "trailingDepreciationAndAmortization": [
-          {
-            "asOfDate": "2025-06-30",
-            "currencyCode": "USD",
-            "dataId": 26060,
-            "periodType": "TTM",
-            "reportedValue": {
-              "fmt": "17.68B",
-              "raw": 17675000000.0
-            }
-          },
-          {
-            "asOfDate": "2026-09-30",
-            "currencyCode": "USD",
-            "dataId": 26060,
-            "periodType": "TTM",
-            "reportedValue": {
-              "fmt": "28.00B",
-              "raw": 27995000000.0
-            }
-          }
         ]
       },
       {
@@ -89,15 +78,15 @@
         ]
       },
       {
-        "EQHQA_TTM": [
+        "EQQWX_TTM": [
           {
             "asOfDate": "2026-09-30",
             "currencyCode": "USD",
-            "dataIdV2": "EQHQA",
+            "dataIdV2": "EQQWX",
             "periodType": "TTM",
             "restatedValue": {
-              "fmt": "154.82B",
-              "raw": 154817739500.0
+              "fmt": "284.93B",
+              "raw": 284925000000.0
             }
           }
         ],
@@ -106,7 +95,7 @@
             "GOOG"
           ],
           "type": [
-            "EQHQA_TTM"
+            "EQQWX_TTM"
           ]
         },
         "timestamp": [
@@ -164,39 +153,178 @@
         ]
       },
       {
+        "EQAKX_TTM": [
+          {
+            "asOfDate": "2026-09-30",
+            "currencyCode": "USD",
+            "dataIdV2": "EQAKX",
+            "periodType": "TTM",
+            "restatedValue": {
+              "fmt": "-98.70B",
+              "raw": -98700000000.0
+            }
+          }
+        ],
         "meta": {
           "symbol": [
             "GOOG"
           ],
           "type": [
-            "trailingEBIT"
+            "EQAKX_TTM"
           ]
         },
         "timestamp": [
-          1751241600,
           1790726400
-        ],
-        "trailingEBIT": [
-          {
-            "asOfDate": "2025-06-30",
-            "currencyCode": "USD",
-            "dataId": 20189,
-            "periodType": "TTM",
-            "reportedValue": {
-              "fmt": "140.07B",
-              "raw": 140073000000.0
-            }
-          },
+        ]
+      },
+      {
+        "EQ4ZG_TTM": [
           {
             "asOfDate": "2026-09-30",
             "currencyCode": "USD",
-            "dataId": 20189,
+            "dataIdV2": "EQ4ZG",
             "periodType": "TTM",
-            "reportedValue": {
-              "fmt": "290.71B",
-              "raw": 290713000000.0
+            "restatedValue": {
+              "fmt": "0.18",
+              "raw": 0.180585
             }
           }
+        ],
+        "meta": {
+          "symbol": [
+            "GOOG"
+          ],
+          "type": [
+            "EQ4ZG_TTM"
+          ]
+        },
+        "timestamp": [
+          1790726400
+        ]
+      },
+      {
+        "EQ41Y_TTM": [
+          {
+            "asOfDate": "2026-09-30",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ41Y",
+            "periodType": "TTM",
+            "restatedValue": {
+              "fmt": "28.00B",
+              "raw": 27995000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "GOOG"
+          ],
+          "type": [
+            "EQ41Y_TTM"
+          ]
+        },
+        "timestamp": [
+          1790726400
+        ]
+      },
+      {
+        "EQ2LG_TTM": [
+          {
+            "asOfDate": "2026-09-30",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ2LG",
+            "periodType": "TTM",
+            "restatedValue": {
+              "fmt": "30.41B",
+              "raw": 30409000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "GOOG"
+          ],
+          "type": [
+            "EQ2LG_TTM"
+          ]
+        },
+        "timestamp": [
+          1790726400
+        ]
+      },
+      {
+        "EQ7WE_TTM": [
+          {
+            "asOfDate": "2026-09-30",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ7WE",
+            "periodType": "TTM",
+            "restatedValue": {
+              "fmt": "235.69B",
+              "raw": 235694000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "GOOG"
+          ],
+          "type": [
+            "EQ7WE_TTM"
+          ]
+        },
+        "timestamp": [
+          1790726400
+        ]
+      },
+      {
+        "EQNHK_TTM": [
+          {
+            "asOfDate": "2026-09-30",
+            "currencyCode": "USD",
+            "dataIdV2": "EQNHK",
+            "periodType": "TTM",
+            "restatedValue": {
+              "fmt": "-17.82B",
+              "raw": -17823739500.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "GOOG"
+          ],
+          "type": [
+            "EQNHK_TTM"
+          ]
+        },
+        "timestamp": [
+          1790726400
+        ]
+      },
+      {
+        "EQHQA_TTM": [
+          {
+            "asOfDate": "2026-09-30",
+            "currencyCode": "USD",
+            "dataIdV2": "EQHQA",
+            "periodType": "TTM",
+            "restatedValue": {
+              "fmt": "154.82B",
+              "raw": 154817739500.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "GOOG"
+          ],
+          "type": [
+            "EQHQA_TTM"
+          ]
+        },
+        "timestamp": [
+          1790726400
         ]
       },
       {
@@ -250,31 +378,6 @@
         ]
       },
       {
-        "EQ7WE_TTM": [
-          {
-            "asOfDate": "2026-09-30",
-            "currencyCode": "USD",
-            "dataIdV2": "EQ7WE",
-            "periodType": "TTM",
-            "restatedValue": {
-              "fmt": "235.69B",
-              "raw": 235694000000.0
-            }
-          }
-        ],
-        "meta": {
-          "symbol": [
-            "GOOG"
-          ],
-          "type": [
-            "EQ7WE_TTM"
-          ]
-        },
-        "timestamp": [
-          1790726400
-        ]
-      },
-      {
         "EQT07_TTM": [
           {
             "asOfDate": "2026-09-30",
@@ -297,42 +400,6 @@
         },
         "timestamp": [
           1790726400
-        ]
-      },
-      {
-        "meta": {
-          "symbol": [
-            "GOOG"
-          ],
-          "type": [
-            "trailingNetIncomeFromContinuingOperations"
-          ]
-        },
-        "timestamp": [
-          1751241600,
-          1790726400
-        ],
-        "trailingNetIncomeFromContinuingOperations": [
-          {
-            "asOfDate": "2025-06-30",
-            "currencyCode": "USD",
-            "dataId": 26080,
-            "periodType": "TTM",
-            "reportedValue": {
-              "fmt": "115.57B",
-              "raw": 115573000000.0
-            }
-          },
-          {
-            "asOfDate": "2026-09-30",
-            "currencyCode": "USD",
-            "dataId": 26080,
-            "periodType": "TTM",
-            "reportedValue": {
-              "fmt": "235.69B",
-              "raw": 235694000000.0
-            }
-          }
         ]
       }
     ]

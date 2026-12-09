@@ -177,13 +177,13 @@
         ]
       },
       {
-        "annualNetIncome": [
+        "EQ7WE_12M": [
           {
             "asOfDate": "2022-12-31",
             "currencyCode": "USD",
-            "dataId": 20091,
+            "dataIdV2": "EQ7WE",
             "periodType": "12M",
-            "reportedValue": {
+            "restatedValue": {
               "fmt": "37.68B",
               "raw": 37676000000.0
             }
@@ -191,9 +191,9 @@
           {
             "asOfDate": "2023-12-31",
             "currencyCode": "USD",
-            "dataId": 20091,
+            "dataIdV2": "EQ7WE",
             "periodType": "12M",
-            "reportedValue": {
+            "restatedValue": {
               "fmt": "49.55B",
               "raw": 49552000000.0
             }
@@ -201,9 +201,9 @@
           {
             "asOfDate": "2024-12-31",
             "currencyCode": "USD",
-            "dataId": 20091,
+            "dataIdV2": "EQ7WE",
             "periodType": "12M",
-            "reportedValue": {
+            "restatedValue": {
               "fmt": "58.47B",
               "raw": 58471000000.0
             }
@@ -211,9 +211,9 @@
           {
             "asOfDate": "2025-12-31",
             "currencyCode": "USD",
-            "dataId": 20091,
+            "dataIdV2": "EQ7WE",
             "periodType": "12M",
-            "reportedValue": {
+            "restatedValue": {
               "fmt": "57.05B",
               "raw": 57048000000.0
             }
@@ -224,7 +224,7 @@
             "JPM"
           ],
           "type": [
-            "annualNetIncome"
+            "EQ7WE_12M"
           ]
         },
         "timestamp": [

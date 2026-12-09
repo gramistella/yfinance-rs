@@ -177,13 +177,13 @@ fn mock_exact_types<'a>(server: &'a MockServer, symbol: &str, types: &str) -> ht
 }
 
 #[tokio::test]
-async fn annual_statements_request_data_ids_and_old_types_together() {
+async fn annual_statements_request_their_data_ids() {
     let server = MockServer::start();
     let symbol = "TYPES";
     let income = mock_exact_types(
         &server,
         symbol,
-        "EQT07_12M,EQ8Y4_12M,EQ46Q_12M,EQIEA_12M,annualEBIT,EQ7WE_12M,annualNetIncomeFromContinuingOperations,EQHQA_12M,EQC28_12M,EQYDI_12M,annualDepreciationAndAmortization,EQAFC_12M",
+        "EQT07_12M,EQ8Y4_12M,EQ46Q_12M,EQIEA_12M,EQQWX_12M,EQ7WE_12M,EQVHZ_12M,EQHQA_12M,EQAKX_12M,EQNHK_12M,EQC28_12M,EQYDI_12M,EQ41Y_12M,EQ2LG_12M,EQAFC_12M,EQ4ZG_12M",
     );
     let balance = mock_exact_types(
         &server,
@@ -193,7 +193,7 @@ async fn annual_statements_request_data_ids_and_old_types_together() {
     let cashflow = mock_exact_types(
         &server,
         symbol,
-        "EQ9RO_12M,EQUZ0_12M,annualNetIncome,EQ41Y_12M,EQQUA_12M,EQ2LG_12M,EQB2X_12M,EQXNQ_12M",
+        "EQ9RO_12M,EQUZ0_12M,EQ7WE_12M,EQ41Y_12M,EQQUA_12M,EQ2LG_12M,EQB2X_12M,EQXNQ_12M",
     );
     let ticker = Ticker::new(&timeseries_client(&server), symbol);
 
@@ -223,8 +223,8 @@ async fn quarterly_and_trailing_statements_request_their_period_suffix() {
                 .body(r#"{"timeseries": {"result": [], "error": null}}"#);
         })
     };
-    let quarterly = mock_includes(["EQT07_3M,", "quarterlyEBIT"]);
-    let trailing = mock_includes(["EQT07_TTM,", "trailingEBIT"]);
+    let quarterly = mock_includes(["EQT07_3M,", "EQ4ZG_3M"]);
+    let trailing = mock_includes(["EQT07_TTM,", "EQ4ZG_TTM"]);
     let client = timeseries_client(&server);
 
     FundamentalsBuilder::new(&client, symbol)
@@ -363,7 +363,7 @@ async fn observations_without_a_value_create_no_rows() {
           "meta": {},
           "EQT07_12M": [{"asOfDate": "2024-09-30", "restatedValue": {"raw": null}}],
           "EQ7WE_12M": [{"asOfDate": "2024-09-30", "reportedValue": {}}],
-          "annualEBIT": [{"asOfDate": "2024-09-30"}]
+          "EQQWX_12M": [{"asOfDate": "2024-09-30"}]
         }],
         "error": null
       }
@@ -458,14 +458,16 @@ async fn income_statement_maps_each_type_to_its_paft_field() {
         ("EQ8Y4_12M", &[(date, -2)]),
         ("EQ46Q_12M", &[(date, 3)]),
         ("EQIEA_12M", &[(date, 4)]),
-        ("annualEBIT", &[(date, 5)]),
+        ("EQQWX_12M", &[(date, 5)]),
         ("EQ7WE_12M", &[(date, 6)]),
-        ("annualNetIncomeFromContinuingOperations", &[(date, 7)]),
+        ("EQVHZ_12M", &[(date, 7)]),
         ("EQHQA_12M", &[(date, 8)]),
         ("EQC28_12M", &[(date, -9)]),
         ("EQYDI_12M", &[(date, -10)]),
-        ("annualDepreciationAndAmortization", &[(date, 11)]),
         ("EQAFC_12M", &[(date, 12)]),
+        ("EQAKX_12M", &[(date, 13)]),
+        ("EQNHK_12M", &[(date, 14)]),
+        ("EQ2LG_12M", &[(date, 15)]),
     ]);
 
     let rows = annual_income(&server, "INCOME", &body).await;
@@ -481,8 +483,41 @@ async fn income_statement_maps_each_type_to_its_paft_field() {
     assert_eq!(row.normalized_net_income, Some(usd(8)));
     assert_eq!(row.interest_expense, Some(usd(-9)));
     assert_eq!(row.income_tax_expense, Some(usd(-10)));
-    assert_eq!(row.depreciation_and_amortization, Some(usd(11)));
     assert_eq!(row.diluted_average_shares, Some(shares(12)));
+    assert_eq!(row.total_unusual_items, Some(usd(13)));
+    assert_eq!(row.tax_effect_of_unusual_items, Some(usd(14)));
+    assert_eq!(row.stock_based_compensation, Some(usd(15)));
+}
+
+#[tokio::test]
+async fn income_statement_depreciation_is_the_negated_cash_flow_add_back() {
+    let server = MockServer::start();
+    let body = timeseries_body(&[("EQ41Y_12M", &[("2024-09-30", 11)])]);
+
+    let rows = annual_income(&server, "INCOMEDA", &body).await;
+
+    assert_eq!(rows[0].depreciation_and_amortization, Some(usd(-11)));
+}
+
+#[tokio::test]
+async fn income_statement_tax_rate_is_the_ratio_yahoo_sends() {
+    let server = MockServer::start();
+    let body = r#"{
+      "timeseries": {
+        "result": [{
+          "meta": {},
+          "EQ4ZG_12M": [{"asOfDate": "2024-09-30", "currencyCode": "USD", "restatedValue": {"raw": 0.168}}]
+        }],
+        "error": null
+      }
+    }"#;
+
+    let rows = annual_income(&server, "TAXRATE", body).await;
+
+    assert_eq!(
+        rows[0].tax_rate,
+        Some(paft::Decimal::from_str_exact("0.168").unwrap())
+    );
 }
 
 // Yahoo tags share counts with a `currencyCode`. Here the shares come first and say USD while
@@ -687,7 +722,7 @@ async fn cashflow_maps_each_type_to_its_paft_field() {
     let body = timeseries_body(&[
         ("EQ9RO_12M", &[(date, 100)]),
         ("EQUZ0_12M", &[(date, 30)]),
-        ("annualNetIncome", &[(date, 3)]),
+        ("EQ7WE_12M", &[(date, 3)]),
         ("EQ41Y_12M", &[(date, 4)]),
         ("EQQUA_12M", &[(date, -5)]),
         ("EQ2LG_12M", &[(date, 6)]),

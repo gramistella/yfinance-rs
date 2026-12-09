@@ -76,6 +76,36 @@ pub(super) const INCOME_ANNUAL: Case = Case {
         // Morningstar's normalized income (EQHQA) replaces Yahoo's old definition.
         ("2025-12-31", "normalized_net_income", Some("56238420000")),
         ("2024-12-31", "normalized_net_income", Some("53913071000")),
+        // Not in the cache, which predates these fields. JPM has no stock-based compensation
+        // (EQ2LG) rows.
+        ("2025-12-31", "total_unusual_items", Some("-1030000000")),
+        ("2024-12-31", "total_unusual_items", Some("-5851000000")),
+        ("2023-12-31", "total_unusual_items", Some("2282000000")),
+        ("2022-12-31", "total_unusual_items", Some("-648000000")),
+        (
+            "2025-12-31",
+            "tax_effect_of_unusual_items",
+            Some("-220420000"),
+        ),
+        (
+            "2024-12-31",
+            "tax_effect_of_unusual_items",
+            Some("-1293071000"),
+        ),
+        (
+            "2023-12-31",
+            "tax_effect_of_unusual_items",
+            Some("447272000"),
+        ),
+        (
+            "2022-12-31",
+            "tax_effect_of_unusual_items",
+            Some("-119232000"),
+        ),
+        ("2025-12-31", "tax_rate", Some("0.214")),
+        ("2024-12-31", "tax_rate", Some("0.221")),
+        ("2023-12-31", "tax_rate", Some("0.196")),
+        ("2022-12-31", "tax_rate", Some("0.184")),
     ],
     added_rows: &[],
     dropped_periods: &[],
@@ -107,6 +137,15 @@ pub(super) const INCOME_TRAILING: Case = Case {
         ("2026-09-30", "interest_expense", None),
         // Morningstar's normalized income (EQHQA) replaces Yahoo's old definition.
         ("2026-09-30", "normalized_net_income", Some("62258017670")),
+        // Not in the cache, which predates these fields. JPM has no stock-based compensation
+        // (EQ2LG) rows.
+        ("2026-09-30", "total_unusual_items", Some("-4810000000")),
+        (
+            "2026-09-30",
+            "tax_effect_of_unusual_items",
+            Some("-1089017670"),
+        ),
+        ("2026-09-30", "tax_rate", Some("0.226407")),
     ],
     added_rows: &[],
     dropped_periods: &[],

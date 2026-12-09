@@ -3,75 +3,6 @@
     "error": null,
     "result": [
       {
-        "meta": {
-          "symbol": [
-            "PGR"
-          ],
-          "type": [
-            "quarterlyNetIncome"
-          ]
-        },
-        "quarterlyNetIncome": [
-          {
-            "asOfDate": "2025-09-30",
-            "currencyCode": "USD",
-            "dataId": 20091,
-            "periodType": "3M",
-            "reportedValue": {
-              "fmt": "2.62B",
-              "raw": 2615000000.0
-            }
-          },
-          {
-            "asOfDate": "2025-12-31",
-            "currencyCode": "USD",
-            "dataId": 20091,
-            "periodType": "3M",
-            "reportedValue": {
-              "fmt": "2.95B",
-              "raw": 2951000000.0
-            }
-          },
-          {
-            "asOfDate": "2026-03-31",
-            "currencyCode": "USD",
-            "dataId": 20091,
-            "periodType": "3M",
-            "reportedValue": {
-              "fmt": "2.82B",
-              "raw": 2818000000.0
-            }
-          },
-          {
-            "asOfDate": "2026-06-30",
-            "currencyCode": "USD",
-            "dataId": 20091,
-            "periodType": "3M",
-            "reportedValue": {
-              "fmt": "3.31B",
-              "raw": 3311000000.0
-            }
-          },
-          {
-            "asOfDate": "2026-09-30",
-            "currencyCode": "USD",
-            "dataId": 20091,
-            "periodType": "3M",
-            "reportedValue": {
-              "fmt": "2.54B",
-              "raw": 2542000000.0
-            }
-          }
-        ],
-        "timestamp": [
-          1759190400,
-          1767139200,
-          1774915200,
-          1782777600,
-          1790726400
-        ]
-      },
-      {
         "EQ2LG_3M": [
           {
             "asOfDate": "2025-09-30",
@@ -199,6 +130,75 @@
           ],
           "type": [
             "EQ9RO_3M"
+          ]
+        },
+        "timestamp": [
+          1759190400,
+          1767139200,
+          1774915200,
+          1782777600,
+          1790726400
+        ]
+      },
+      {
+        "EQ7WE_3M": [
+          {
+            "asOfDate": "2025-09-30",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ7WE",
+            "periodType": "3M",
+            "restatedValue": {
+              "fmt": "2.62B",
+              "raw": 2615000000.0
+            }
+          },
+          {
+            "asOfDate": "2025-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ7WE",
+            "periodType": "3M",
+            "restatedValue": {
+              "fmt": "2.95B",
+              "raw": 2951000000.0
+            }
+          },
+          {
+            "asOfDate": "2026-03-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ7WE",
+            "periodType": "3M",
+            "restatedValue": {
+              "fmt": "2.82B",
+              "raw": 2818000000.0
+            }
+          },
+          {
+            "asOfDate": "2026-06-30",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ7WE",
+            "periodType": "3M",
+            "restatedValue": {
+              "fmt": "3.31B",
+              "raw": 3311000000.0
+            }
+          },
+          {
+            "asOfDate": "2026-09-30",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ7WE",
+            "periodType": "3M",
+            "restatedValue": {
+              "fmt": "2.54B",
+              "raw": 2542000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "PGR"
+          ],
+          "type": [
+            "EQ7WE_3M"
           ]
         },
         "timestamp": [

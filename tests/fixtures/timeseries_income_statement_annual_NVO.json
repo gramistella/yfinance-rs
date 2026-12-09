@@ -61,6 +61,64 @@
         ]
       },
       {
+        "EQVHZ_12M": [
+          {
+            "asOfDate": "2022-12-31",
+            "currencyCode": "DKK",
+            "dataIdV2": "EQVHZ",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "55.52B",
+              "raw": 55525000000.0
+            }
+          },
+          {
+            "asOfDate": "2023-12-31",
+            "currencyCode": "DKK",
+            "dataIdV2": "EQVHZ",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "83.68B",
+              "raw": 83683000000.0
+            }
+          },
+          {
+            "asOfDate": "2024-12-31",
+            "currencyCode": "DKK",
+            "dataIdV2": "EQVHZ",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "100.99B",
+              "raw": 100988000000.0
+            }
+          },
+          {
+            "asOfDate": "2025-12-31",
+            "currencyCode": "DKK",
+            "dataIdV2": "EQVHZ",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "102.43B",
+              "raw": 102434000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "NVO"
+          ],
+          "type": [
+            "EQVHZ_12M"
+          ]
+        },
+        "timestamp": [
+          1672444800,
+          1703980800,
+          1735603200,
+          1767139200
+        ]
+      },
+      {
         "EQT07_12M": [
           {
             "asOfDate": "2022-12-31",
@@ -109,6 +167,64 @@
           ],
           "type": [
             "EQT07_12M"
+          ]
+        },
+        "timestamp": [
+          1672444800,
+          1703980800,
+          1735603200,
+          1767139200
+        ]
+      },
+      {
+        "EQ4ZG_12M": [
+          {
+            "asOfDate": "2022-12-31",
+            "currencyCode": "DKK",
+            "dataIdV2": "EQ4ZG",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "0.20",
+              "raw": 0.196
+            }
+          },
+          {
+            "asOfDate": "2023-12-31",
+            "currencyCode": "DKK",
+            "dataIdV2": "EQ4ZG",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "0.20",
+              "raw": 0.201
+            }
+          },
+          {
+            "asOfDate": "2024-12-31",
+            "currencyCode": "DKK",
+            "dataIdV2": "EQ4ZG",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "0.21",
+              "raw": 0.206
+            }
+          },
+          {
+            "asOfDate": "2025-12-31",
+            "currencyCode": "DKK",
+            "dataIdV2": "EQ4ZG",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "0.21",
+              "raw": 0.215
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "NVO"
+          ],
+          "type": [
+            "EQ4ZG_12M"
           ]
         },
         "timestamp": [
@@ -177,45 +293,45 @@
         ]
       },
       {
-        "EQHQA_12M": [
+        "EQAKX_12M": [
           {
             "asOfDate": "2022-12-31",
             "currencyCode": "DKK",
-            "dataIdV2": "EQHQA",
+            "dataIdV2": "EQAKX",
             "periodType": "12M",
             "restatedValue": {
-              "fmt": "56.60B",
-              "raw": 56599144000.0
+              "fmt": "1.34B",
+              "raw": 1336000000.0
             }
           },
           {
             "asOfDate": "2023-12-31",
             "currencyCode": "DKK",
-            "dataIdV2": "EQHQA",
+            "dataIdV2": "EQAKX",
             "periodType": "12M",
             "restatedValue": {
-              "fmt": "83.65B",
-              "raw": 83653437000.0
+              "fmt": "-37.00M",
+              "raw": -37000000.0
             }
           },
           {
             "asOfDate": "2024-12-31",
             "currencyCode": "DKK",
-            "dataIdV2": "EQHQA",
+            "dataIdV2": "EQAKX",
             "periodType": "12M",
             "restatedValue": {
-              "fmt": "110.56B",
-              "raw": 110557000000.0
+              "fmt": "10.58B",
+              "raw": 10579000000.0
             }
           },
           {
             "asOfDate": "2025-12-31",
             "currencyCode": "DKK",
-            "dataIdV2": "EQHQA",
+            "dataIdV2": "EQAKX",
             "periodType": "12M",
             "restatedValue": {
-              "fmt": "116.41B",
-              "raw": 116407000000.0
+              "fmt": "7.25B",
+              "raw": 7245000000.0
             }
           }
         ],
@@ -224,7 +340,7 @@
             "NVO"
           ],
           "type": [
-            "EQHQA_12M"
+            "EQAKX_12M"
           ]
         },
         "timestamp": [
@@ -232,6 +348,64 @@
           1703980800,
           1735603200,
           1767139200
+        ]
+      },
+      {
+        "EQ2LG_12M": [
+          {
+            "asOfDate": "2021-12-31",
+            "currencyCode": "DKK",
+            "dataIdV2": "EQ2LG",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "1.04B",
+              "raw": 1040000000.0
+            }
+          },
+          {
+            "asOfDate": "2022-12-31",
+            "currencyCode": "DKK",
+            "dataIdV2": "EQ2LG",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "1.54B",
+              "raw": 1539000000.0
+            }
+          },
+          {
+            "asOfDate": "2023-12-31",
+            "currencyCode": "DKK",
+            "dataIdV2": "EQ2LG",
+            "periodType": "12M",
+            "reportedValue": {
+              "fmt": "2.15B",
+              "raw": 2149000000.0
+            }
+          },
+          {
+            "asOfDate": "2024-12-31",
+            "currencyCode": "DKK",
+            "dataIdV2": "EQ2LG",
+            "periodType": "12M",
+            "reportedValue": {
+              "fmt": "2.29B",
+              "raw": 2289000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "NVO"
+          ],
+          "type": [
+            "EQ2LG_12M"
+          ]
+        },
+        "timestamp": [
+          1640908800,
+          1672444800,
+          1703980800,
+          1735603200
         ]
       },
       {
@@ -351,6 +525,238 @@
         ]
       },
       {
+        "EQIEA_12M": [
+          {
+            "asOfDate": "2022-12-31",
+            "currencyCode": "DKK",
+            "dataIdV2": "EQIEA",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "74.81B",
+              "raw": 74809000000.0
+            }
+          },
+          {
+            "asOfDate": "2023-12-31",
+            "currencyCode": "DKK",
+            "dataIdV2": "EQIEA",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "102.57B",
+              "raw": 102574000000.0
+            }
+          },
+          {
+            "asOfDate": "2024-12-31",
+            "currencyCode": "DKK",
+            "dataIdV2": "EQIEA",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "128.34B",
+              "raw": 128339000000.0
+            }
+          },
+          {
+            "asOfDate": "2025-12-31",
+            "currencyCode": "DKK",
+            "dataIdV2": "EQIEA",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "127.66B",
+              "raw": 127658000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "NVO"
+          ],
+          "type": [
+            "EQIEA_12M"
+          ]
+        },
+        "timestamp": [
+          1672444800,
+          1703980800,
+          1735603200,
+          1767139200
+        ]
+      },
+      {
+        "EQ41Y_12M": [
+          {
+            "asOfDate": "2022-12-31",
+            "currencyCode": "DKK",
+            "dataIdV2": "EQ41Y",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "7.36B",
+              "raw": 7362000000.0
+            }
+          },
+          {
+            "asOfDate": "2023-12-31",
+            "currencyCode": "DKK",
+            "dataIdV2": "EQ41Y",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "9.41B",
+              "raw": 9413000000.0
+            }
+          },
+          {
+            "asOfDate": "2024-12-31",
+            "currencyCode": "DKK",
+            "dataIdV2": "EQ41Y",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "8.54B",
+              "raw": 8545000000.0
+            }
+          },
+          {
+            "asOfDate": "2025-12-31",
+            "currencyCode": "DKK",
+            "dataIdV2": "EQ41Y",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "14.67B",
+              "raw": 14666000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "NVO"
+          ],
+          "type": [
+            "EQ41Y_12M"
+          ]
+        },
+        "timestamp": [
+          1672444800,
+          1703980800,
+          1735603200,
+          1767139200
+        ]
+      },
+      {
+        "EQHQA_12M": [
+          {
+            "asOfDate": "2022-12-31",
+            "currencyCode": "DKK",
+            "dataIdV2": "EQHQA",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "56.60B",
+              "raw": 56599144000.0
+            }
+          },
+          {
+            "asOfDate": "2023-12-31",
+            "currencyCode": "DKK",
+            "dataIdV2": "EQHQA",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "83.65B",
+              "raw": 83653437000.0
+            }
+          },
+          {
+            "asOfDate": "2024-12-31",
+            "currencyCode": "DKK",
+            "dataIdV2": "EQHQA",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "110.56B",
+              "raw": 110557000000.0
+            }
+          },
+          {
+            "asOfDate": "2025-12-31",
+            "currencyCode": "DKK",
+            "dataIdV2": "EQHQA",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "116.41B",
+              "raw": 116407000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "NVO"
+          ],
+          "type": [
+            "EQHQA_12M"
+          ]
+        },
+        "timestamp": [
+          1672444800,
+          1703980800,
+          1735603200,
+          1767139200
+        ]
+      },
+      {
+        "EQQWX_12M": [
+          {
+            "asOfDate": "2022-12-31",
+            "currencyCode": "DKK",
+            "dataIdV2": "EQQWX",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "69.20B",
+              "raw": 69201000000.0
+            }
+          },
+          {
+            "asOfDate": "2023-12-31",
+            "currencyCode": "DKK",
+            "dataIdV2": "EQQWX",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "104.15B",
+              "raw": 104147000000.0
+            }
+          },
+          {
+            "asOfDate": "2024-12-31",
+            "currencyCode": "DKK",
+            "dataIdV2": "EQQWX",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "126.99B",
+              "raw": 126993000000.0
+            }
+          },
+          {
+            "asOfDate": "2025-12-31",
+            "currencyCode": "DKK",
+            "dataIdV2": "EQQWX",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "133.48B",
+              "raw": 133478000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "NVO"
+          ],
+          "type": [
+            "EQQWX_12M"
+          ]
+        },
+        "timestamp": [
+          1672444800,
+          1703980800,
+          1735603200,
+          1767139200
+        ]
+      },
+      {
         "EQ46Q_12M": [
           {
             "asOfDate": "2022-12-31",
@@ -399,64 +805,6 @@
           ],
           "type": [
             "EQ46Q_12M"
-          ]
-        },
-        "timestamp": [
-          1672444800,
-          1703980800,
-          1735603200,
-          1767139200
-        ]
-      },
-      {
-        "annualDepreciationAndAmortization": [
-          {
-            "asOfDate": "2022-12-31",
-            "currencyCode": "DKK",
-            "dataId": 26060,
-            "periodType": "12M",
-            "reportedValue": {
-              "fmt": "7.36B",
-              "raw": 7362000000.0
-            }
-          },
-          {
-            "asOfDate": "2023-12-31",
-            "currencyCode": "DKK",
-            "dataId": 26060,
-            "periodType": "12M",
-            "reportedValue": {
-              "fmt": "9.41B",
-              "raw": 9413000000.0
-            }
-          },
-          {
-            "asOfDate": "2024-12-31",
-            "currencyCode": "DKK",
-            "dataId": 26060,
-            "periodType": "12M",
-            "reportedValue": {
-              "fmt": "8.54B",
-              "raw": 8545000000.0
-            }
-          },
-          {
-            "asOfDate": "2025-12-31",
-            "currencyCode": "DKK",
-            "dataId": 26060,
-            "periodType": "12M",
-            "reportedValue": {
-              "fmt": "14.67B",
-              "raw": 14666000000.0
-            }
-          }
-        ],
-        "meta": {
-          "symbol": [
-            "NVO"
-          ],
-          "type": [
-            "annualDepreciationAndAmortization"
           ]
         },
         "timestamp": [
@@ -525,45 +873,45 @@
         ]
       },
       {
-        "EQIEA_12M": [
+        "EQNHK_12M": [
           {
             "asOfDate": "2022-12-31",
             "currencyCode": "DKK",
-            "dataIdV2": "EQIEA",
+            "dataIdV2": "EQNHK",
             "periodType": "12M",
             "restatedValue": {
-              "fmt": "74.81B",
-              "raw": 74809000000.0
+              "fmt": "261.86M",
+              "raw": 261856000.0
             }
           },
           {
             "asOfDate": "2023-12-31",
             "currencyCode": "DKK",
-            "dataIdV2": "EQIEA",
+            "dataIdV2": "EQNHK",
             "periodType": "12M",
             "restatedValue": {
-              "fmt": "102.57B",
-              "raw": 102574000000.0
+              "fmt": "-7.44M",
+              "raw": -7437000.0
             }
           },
           {
             "asOfDate": "2024-12-31",
             "currencyCode": "DKK",
-            "dataIdV2": "EQIEA",
+            "dataIdV2": "EQNHK",
             "periodType": "12M",
             "restatedValue": {
-              "fmt": "128.34B",
-              "raw": 128339000000.0
+              "fmt": "2.18B",
+              "raw": 2179274000.0
             }
           },
           {
             "asOfDate": "2025-12-31",
             "currencyCode": "DKK",
-            "dataIdV2": "EQIEA",
+            "dataIdV2": "EQNHK",
             "periodType": "12M",
             "restatedValue": {
-              "fmt": "127.66B",
-              "raw": 127658000000.0
+              "fmt": "1.56B",
+              "raw": 1557675000.0
             }
           }
         ],
@@ -572,123 +920,7 @@
             "NVO"
           ],
           "type": [
-            "EQIEA_12M"
-          ]
-        },
-        "timestamp": [
-          1672444800,
-          1703980800,
-          1735603200,
-          1767139200
-        ]
-      },
-      {
-        "annualNetIncomeFromContinuingOperations": [
-          {
-            "asOfDate": "2022-12-31",
-            "currencyCode": "DKK",
-            "dataId": 26080,
-            "periodType": "12M",
-            "reportedValue": {
-              "fmt": "55.52B",
-              "raw": 55525000000.0
-            }
-          },
-          {
-            "asOfDate": "2023-12-31",
-            "currencyCode": "DKK",
-            "dataId": 26080,
-            "periodType": "12M",
-            "reportedValue": {
-              "fmt": "83.68B",
-              "raw": 83683000000.0
-            }
-          },
-          {
-            "asOfDate": "2024-12-31",
-            "currencyCode": "DKK",
-            "dataId": 26080,
-            "periodType": "12M",
-            "reportedValue": {
-              "fmt": "100.99B",
-              "raw": 100988000000.0
-            }
-          },
-          {
-            "asOfDate": "2025-12-31",
-            "currencyCode": "DKK",
-            "dataId": 26080,
-            "periodType": "12M",
-            "reportedValue": {
-              "fmt": "102.43B",
-              "raw": 102434000000.0
-            }
-          }
-        ],
-        "meta": {
-          "symbol": [
-            "NVO"
-          ],
-          "type": [
-            "annualNetIncomeFromContinuingOperations"
-          ]
-        },
-        "timestamp": [
-          1672444800,
-          1703980800,
-          1735603200,
-          1767139200
-        ]
-      },
-      {
-        "annualEBIT": [
-          {
-            "asOfDate": "2022-12-31",
-            "currencyCode": "DKK",
-            "dataId": 20189,
-            "periodType": "12M",
-            "reportedValue": {
-              "fmt": "69.44B",
-              "raw": 69440000000.0
-            }
-          },
-          {
-            "asOfDate": "2023-12-31",
-            "currencyCode": "DKK",
-            "dataId": 20189,
-            "periodType": "12M",
-            "reportedValue": {
-              "fmt": "105.22B",
-              "raw": 105216000000.0
-            }
-          },
-          {
-            "asOfDate": "2024-12-31",
-            "currencyCode": "DKK",
-            "dataId": 20189,
-            "periodType": "12M",
-            "reportedValue": {
-              "fmt": "128.83B",
-              "raw": 128831000000.0
-            }
-          },
-          {
-            "asOfDate": "2025-12-31",
-            "currencyCode": "DKK",
-            "dataId": 20189,
-            "periodType": "12M",
-            "reportedValue": {
-              "fmt": "134.75B",
-              "raw": 134747000000.0
-            }
-          }
-        ],
-        "meta": {
-          "symbol": [
-            "NVO"
-          ],
-          "type": [
-            "annualEBIT"
+            "EQNHK_12M"
           ]
         },
         "timestamp": [

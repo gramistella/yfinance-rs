@@ -3,21 +3,13 @@
     "error": null,
     "result": [
       {
-        "meta": {
-          "symbol": [
-            "GOOG"
-          ],
-          "type": [
-            "quarterlyNetIncome"
-          ]
-        },
-        "quarterlyNetIncome": [
+        "EQ7WE_3M": [
           {
             "asOfDate": "2025-09-30",
             "currencyCode": "USD",
-            "dataId": 20091,
+            "dataIdV2": "EQ7WE",
             "periodType": "3M",
-            "reportedValue": {
+            "restatedValue": {
               "fmt": "34.98B",
               "raw": 34979000000.0
             }
@@ -25,9 +17,9 @@
           {
             "asOfDate": "2025-12-31",
             "currencyCode": "USD",
-            "dataId": 20091,
+            "dataIdV2": "EQ7WE",
             "periodType": "3M",
-            "reportedValue": {
+            "restatedValue": {
               "fmt": "34.45B",
               "raw": 34455000000.0
             }
@@ -35,9 +27,9 @@
           {
             "asOfDate": "2026-03-31",
             "currencyCode": "USD",
-            "dataId": 20091,
+            "dataIdV2": "EQ7WE",
             "periodType": "3M",
-            "reportedValue": {
+            "restatedValue": {
               "fmt": "62.58B",
               "raw": 62578000000.0
             }
@@ -45,9 +37,9 @@
           {
             "asOfDate": "2026-06-30",
             "currencyCode": "USD",
-            "dataId": 20091,
+            "dataIdV2": "EQ7WE",
             "periodType": "3M",
-            "reportedValue": {
+            "restatedValue": {
               "fmt": "112.19B",
               "raw": 112193000000.0
             }
@@ -55,14 +47,22 @@
           {
             "asOfDate": "2026-09-30",
             "currencyCode": "USD",
-            "dataId": 20091,
+            "dataIdV2": "EQ7WE",
             "periodType": "3M",
-            "reportedValue": {
+            "restatedValue": {
               "fmt": "26.47B",
               "raw": 26468000000.0
             }
           }
         ],
+        "meta": {
+          "symbol": [
+            "GOOG"
+          ],
+          "type": [
+            "EQ7WE_3M"
+          ]
+        },
         "timestamp": [
           1759190400,
           1767139200,
