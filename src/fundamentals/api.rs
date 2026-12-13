@@ -841,6 +841,10 @@ fn assign_income_statement_money(
         income::NET_INCOME_FROM_CONTINUING_OPERATIONS => {
             row.net_income_from_continuing_operations = money;
         }
+        income::NET_INCOME_INCLUDING_NONCONTROLLING_INTERESTS => {
+            row.net_income_including_noncontrolling_interests = money;
+        }
+        income::NET_INCOME_COMMON_STOCKHOLDERS => row.net_income_common_stockholders = money,
         income::NORMALIZED_INCOME => row.normalized_net_income = money,
         income::TOTAL_UNUSUAL_ITEMS => row.total_unusual_items = money,
         income::TAX_EFFECT_OF_UNUSUAL_ITEMS => row.tax_effect_of_unusual_items = money,
@@ -993,6 +997,8 @@ fn assign_balance_sheet_money(
         balance::TOTAL_ASSETS => row.total_assets = money,
         balance::TOTAL_LIABILITIES => row.total_liabilities = money,
         balance::STOCKHOLDERS_EQUITY => row.total_equity = money,
+        balance::COMMON_STOCK_EQUITY => row.common_stock_equity = money,
+        balance::MINORITY_INTEREST => row.minority_interest = money,
         balance::CASH => row.cash = money,
         balance::LONG_TERM_DEBT => row.long_term_debt = money,
         balance::CURRENT_DEBT => row.current_debt = money,
@@ -1173,6 +1179,7 @@ fn assign_cashflow_money(row: &mut CashflowRow, series: TimeseriesType, money: O
         cashflow::CAPITAL_EXPENDITURE_CALCULATED => {
             row.capital_expenditures = money.and_then(|money| (&money * -paft::Decimal::ONE).ok());
         }
+        cashflow::PURCHASE_OF_BUSINESS => row.purchase_of_business = money,
         cashflow::NET_INCOME => row.net_income = money,
         cashflow::DEPRECIATION_AND_AMORTIZATION => row.depreciation_and_amortization = money,
         cashflow::CASH_DIVIDENDS_PAID => row.cash_dividends_paid = money,

@@ -293,6 +293,64 @@
         ]
       },
       {
+        "EQUVT_12M": [
+          {
+            "asOfDate": "2022-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQUVT",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "59.97B",
+              "raw": 59972000000.0
+            }
+          },
+          {
+            "asOfDate": "2023-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQUVT",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "73.80B",
+              "raw": 73795000000.0
+            }
+          },
+          {
+            "asOfDate": "2024-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQUVT",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "100.12B",
+              "raw": 100118000000.0
+            }
+          },
+          {
+            "asOfDate": "2025-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQUVT",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "132.17B",
+              "raw": 132170000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "GOOG"
+          ],
+          "type": [
+            "EQUVT_12M"
+          ]
+        },
+        "timestamp": [
+          1672444800,
+          1703980800,
+          1735603200,
+          1767139200
+        ]
+      },
+      {
         "EQNHK_12M": [
           {
             "asOfDate": "2022-12-31",
@@ -573,6 +631,64 @@
           ],
           "type": [
             "EQQWX_12M"
+          ]
+        },
+        "timestamp": [
+          1672444800,
+          1703980800,
+          1735603200,
+          1767139200
+        ]
+      },
+      {
+        "EQGH5_12M": [
+          {
+            "asOfDate": "2022-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQGH5",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "59.97B",
+              "raw": 59972000000.0
+            }
+          },
+          {
+            "asOfDate": "2023-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQGH5",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "73.80B",
+              "raw": 73795000000.0
+            }
+          },
+          {
+            "asOfDate": "2024-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQGH5",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "100.12B",
+              "raw": 100118000000.0
+            }
+          },
+          {
+            "asOfDate": "2025-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQGH5",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "132.17B",
+              "raw": 132170000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "GOOG"
+          ],
+          "type": [
+            "EQGH5_12M"
           ]
         },
         "timestamp": [
@@ -1111,6 +1227,16 @@
           ],
           "type": [
             "EQFK8_12M"
+          ]
+        }
+      },
+      {
+        "meta": {
+          "symbol": [
+            "GOOG"
+          ],
+          "type": [
+            "EQDM0_12M"
           ]
         }
       }

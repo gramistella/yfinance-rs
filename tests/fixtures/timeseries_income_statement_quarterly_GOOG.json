@@ -210,6 +210,75 @@
         ]
       },
       {
+        "EQGH5_3M": [
+          {
+            "asOfDate": "2025-09-30",
+            "currencyCode": "USD",
+            "dataIdV2": "EQGH5",
+            "periodType": "3M",
+            "restatedValue": {
+              "fmt": "34.98B",
+              "raw": 34979000000.0
+            }
+          },
+          {
+            "asOfDate": "2025-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQGH5",
+            "periodType": "3M",
+            "restatedValue": {
+              "fmt": "34.45B",
+              "raw": 34455000000.0
+            }
+          },
+          {
+            "asOfDate": "2026-03-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQGH5",
+            "periodType": "3M",
+            "restatedValue": {
+              "fmt": "62.58B",
+              "raw": 62578000000.0
+            }
+          },
+          {
+            "asOfDate": "2026-06-30",
+            "currencyCode": "USD",
+            "dataIdV2": "EQGH5",
+            "periodType": "3M",
+            "restatedValue": {
+              "fmt": "112.19B",
+              "raw": 112193000000.0
+            }
+          },
+          {
+            "asOfDate": "2026-09-30",
+            "currencyCode": "USD",
+            "dataIdV2": "EQGH5",
+            "periodType": "3M",
+            "restatedValue": {
+              "fmt": "26.47B",
+              "raw": 26468000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "GOOG"
+          ],
+          "type": [
+            "EQGH5_3M"
+          ]
+        },
+        "timestamp": [
+          1759190400,
+          1767139200,
+          1774915200,
+          1782777600,
+          1790726400
+        ]
+      },
+      {
         "EQ2LG_3M": [
           {
             "asOfDate": "2025-09-30",
@@ -544,6 +613,75 @@
           ],
           "type": [
             "EQ4ZG_3M"
+          ]
+        },
+        "timestamp": [
+          1759190400,
+          1767139200,
+          1774915200,
+          1782777600,
+          1790726400
+        ]
+      },
+      {
+        "EQUVT_3M": [
+          {
+            "asOfDate": "2025-09-30",
+            "currencyCode": "USD",
+            "dataIdV2": "EQUVT",
+            "periodType": "3M",
+            "restatedValue": {
+              "fmt": "34.98B",
+              "raw": 34979000000.0
+            }
+          },
+          {
+            "asOfDate": "2025-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQUVT",
+            "periodType": "3M",
+            "restatedValue": {
+              "fmt": "34.45B",
+              "raw": 34455000000.0
+            }
+          },
+          {
+            "asOfDate": "2026-03-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQUVT",
+            "periodType": "3M",
+            "restatedValue": {
+              "fmt": "62.58B",
+              "raw": 62578000000.0
+            }
+          },
+          {
+            "asOfDate": "2026-06-30",
+            "currencyCode": "USD",
+            "dataIdV2": "EQUVT",
+            "periodType": "3M",
+            "restatedValue": {
+              "fmt": "112.11B",
+              "raw": 112107000000.0
+            }
+          },
+          {
+            "asOfDate": "2026-09-30",
+            "currencyCode": "USD",
+            "dataIdV2": "EQUVT",
+            "periodType": "3M",
+            "restatedValue": {
+              "fmt": "26.17B",
+              "raw": 26170000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "GOOG"
+          ],
+          "type": [
+            "EQUVT_3M"
           ]
         },
         "timestamp": [
@@ -1320,6 +1458,16 @@
           ],
           "type": [
             "EQFK8_3M"
+          ]
+        }
+      },
+      {
+        "meta": {
+          "symbol": [
+            "GOOG"
+          ],
+          "type": [
+            "EQDM0_3M"
           ]
         }
       }

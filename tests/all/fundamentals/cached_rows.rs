@@ -4,7 +4,8 @@
 //! `live_cached_rows_statements_for_record`. The fields for the planned analysis sections,
 //! which the cache doesn't have, are checked against the fixtures' raw values in
 //! `planned_fields.rs` instead, and so is the interest expense of banks without cached rows,
-//! in `bank_interest_expense.rs`.
+//! in `bank_interest_expense.rs`. So are the net income, equity and acquisition fields the
+//! cache lacks too, in `net_income_and_equity_fields.rs`.
 
 use std::collections::BTreeMap;
 
@@ -19,6 +20,8 @@ mod bank_interest_expense;
 mod goog;
 #[path = "cached_rows/jpm.rs"]
 mod jpm;
+#[path = "cached_rows/net_income_and_equity_fields.rs"]
+mod net_income_and_equity_fields;
 #[path = "cached_rows/nvo.rs"]
 mod nvo;
 #[path = "cached_rows/pgr.rs"]
@@ -64,7 +67,7 @@ struct Case {
 }
 
 /// The fields for the planned analysis sections, left out of the comparison with the cache.
-const PLANNED_SECTION_FIELDS: [&str; 13] = [
+const PLANNED_SECTION_FIELDS: [&str; 18] = [
     "research_and_development",
     "selling_general_and_administrative",
     "interest_income",
@@ -78,6 +81,11 @@ const PLANNED_SECTION_FIELDS: [&str; 13] = [
     "income_taxes_paid",
     "diluted_adjusted_funds_from_operations",
     "diluted_adjusted_funds_from_operations_per_share",
+    "net_income_including_noncontrolling_interests",
+    "net_income_common_stockholders",
+    "minority_interest",
+    "common_stock_equity",
+    "purchase_of_business",
 ];
 
 /// Income statement expenses that the fork now reads from data IDs. Yahoo sends them

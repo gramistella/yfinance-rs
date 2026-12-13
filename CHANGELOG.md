@@ -40,6 +40,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   `diluted_adjusted_funds_from_operations_per_share` (a `Price`) on the cash
   flow statement. A maturity schedule is `None` when Yahoo sends none of its
   parts. `MaturitySchedule` is re-exported.
+- Statements now fill `net_income_including_noncontrolling_interests`
+  (`NetIncomeAfterExtraordinaryItemsAndDiscontinuedOperations`, EQGH5) and
+  `net_income_common_stockholders` (`NetIncomeAvailableToCommonStockholders`,
+  EQUVT) on the income statement, `common_stock_equity`
+  (`CommonEquityBookValue`, EQ1HC) and `minority_interest`
+  (`NonControllingMinorityInterests`, EQVX1) on the balance sheet, and
+  `purchase_of_business` (`PurchaseAcquisitionOfBusiness`, EQJ61, negative for
+  cash spent) on the cash flow statement, keeping Yahoo's signs.
 
 ### Changed
 
@@ -80,6 +88,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - HSBC income statement fixtures, recorded with JPM's by
   `live_bank_income_statements_for_record`. `bank_interest_expense.rs` checks
   that a bank's `interest_expense` is the recorded `InterestExpenseCostOfRevenue`.
+- DIS, BAC and AVGO statement fixtures and re-recorded GOOG income statements,
+  recorded by `live_net_income_and_equity_statements_for_record`.
+  `net_income_and_equity_fields.rs` checks the five fields above against them.
 
 ## [0.9.1] - 2026-07-11
 

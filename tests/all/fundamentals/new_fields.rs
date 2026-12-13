@@ -185,17 +185,17 @@ async fn annual_statements_request_their_data_ids() {
     let income = mock_exact_types(
         &server,
         symbol,
-        "EQT07_12M,EQ8Y4_12M,EQ46Q_12M,EQIEA_12M,EQQWX_12M,EQ7WE_12M,EQVHZ_12M,EQHQA_12M,EQAKX_12M,EQNHK_12M,EQC28_12M,EQDM0_12M,EQYDI_12M,EQ41Y_12M,EQ2LG_12M,EQWH1_12M,EQYWG_12M,EQTCY_12M,EQFK8_12M,EQAFC_12M,EQ4ZG_12M",
+        "EQT07_12M,EQ8Y4_12M,EQ46Q_12M,EQIEA_12M,EQQWX_12M,EQ7WE_12M,EQVHZ_12M,EQGH5_12M,EQUVT_12M,EQHQA_12M,EQAKX_12M,EQNHK_12M,EQC28_12M,EQDM0_12M,EQYDI_12M,EQ41Y_12M,EQ2LG_12M,EQWH1_12M,EQYWG_12M,EQTCY_12M,EQFK8_12M,EQAFC_12M,EQ4ZG_12M",
     );
     let balance = mock_exact_types(
         &server,
         symbol,
-        "EQYZU_12M,EQRG7_12M,EQTCA_12M,EQWXW_12M,EQW4W_12M,EQJGY_12M,EQIPG_12M,EQRIO_12M,EQCAM_12M,EQGNO_12M,EQVQ9_12M,EQHUP_12M,EQ7Y2_12M,EQF4K_12M,EQNFD_12M,EQ4VM_12M,EQBSX_12M,EQ01L_12M,EQZSD_12M,EQDS8_12M,EQ4YW_12M,EQGV8_12M,EQ5MV_12M,EQOUC_12M,EQDDR_12M,EQHP2_12M,EQH7L_12M,EQMWL_12M,EQ253_12M,EQ7H7_12M,EQA37_12M,EQ15C_12M,EQ07R_12M,EQ5WT_12M,EQH7Q_12M,EQIZJ_12M,EQYA3_12M",
+        "EQYZU_12M,EQRG7_12M,EQTCA_12M,EQ1HC_12M,EQVX1_12M,EQWXW_12M,EQW4W_12M,EQJGY_12M,EQIPG_12M,EQRIO_12M,EQCAM_12M,EQGNO_12M,EQVQ9_12M,EQHUP_12M,EQ7Y2_12M,EQF4K_12M,EQNFD_12M,EQ4VM_12M,EQBSX_12M,EQ01L_12M,EQZSD_12M,EQDS8_12M,EQ4YW_12M,EQGV8_12M,EQ5MV_12M,EQOUC_12M,EQDDR_12M,EQHP2_12M,EQH7L_12M,EQMWL_12M,EQ253_12M,EQ7H7_12M,EQA37_12M,EQ15C_12M,EQ07R_12M,EQ5WT_12M,EQH7Q_12M,EQIZJ_12M,EQYA3_12M",
     );
     let cashflow = mock_exact_types(
         &server,
         symbol,
-        "EQ9RO_12M,EQUZ0_12M,EQ7WE_12M,EQ41Y_12M,EQQUA_12M,EQ2LG_12M,EQB2X_12M,EQXNQ_12M,EQ2GM_12M,EQX6C_12M,EQR84_12M",
+        "EQ9RO_12M,EQUZ0_12M,EQJ61_12M,EQ7WE_12M,EQ41Y_12M,EQQUA_12M,EQ2LG_12M,EQB2X_12M,EQXNQ_12M,EQ2GM_12M,EQX6C_12M,EQR84_12M",
     );
     let ticker = Ticker::new(&timeseries_client(&server), symbol);
 
@@ -474,6 +474,8 @@ async fn income_statement_maps_each_type_to_its_paft_field() {
         ("EQYWG_12M", &[(date, -17)]),
         ("EQTCY_12M", &[(date, 18)]),
         ("EQFK8_12M", &[(date, 19)]),
+        ("EQGH5_12M", &[(date, 20)]),
+        ("EQUVT_12M", &[(date, 21)]),
     ]);
 
     let rows = annual_income(&server, "INCOME", &body).await;
@@ -497,6 +499,11 @@ async fn income_statement_maps_each_type_to_its_paft_field() {
     assert_eq!(row.selling_general_and_administrative, Some(usd(-17)));
     assert_eq!(row.interest_income, Some(usd(18)));
     assert_eq!(row.net_interest_income, Some(usd(19)));
+    assert_eq!(
+        row.net_income_including_noncontrolling_interests,
+        Some(usd(20))
+    );
+    assert_eq!(row.net_income_common_stockholders, Some(usd(21)));
 }
 
 #[tokio::test]
@@ -664,6 +671,8 @@ async fn balance_sheet_maps_each_type_to_its_paft_field() {
         ("EQDS8_12M", &[(date, -19)]),
         ("EQ4YW_12M", &[(date, 20)]),
         ("EQYA3_12M", &[(date, 21)]),
+        ("EQ1HC_12M", &[(date, 22)]),
+        ("EQVX1_12M", &[(date, 23)]),
     ]);
 
     let rows = annual_balance_sheet(&server, "BALANCE", &body).await;
@@ -690,6 +699,8 @@ async fn balance_sheet_maps_each_type_to_its_paft_field() {
     assert_eq!(row.tangible_book_value, Some(usd(-19)));
     assert_eq!(row.invested_capital, Some(usd(20)));
     assert_eq!(row.treasury_shares, Some(21));
+    assert_eq!(row.common_stock_equity, Some(usd(22)));
+    assert_eq!(row.minority_interest, Some(usd(23)));
 }
 
 fn schedule(parts: [Option<i64>; 7]) -> MaturitySchedule {
@@ -868,6 +879,7 @@ async fn cashflow_maps_each_type_to_its_paft_field() {
         ("EQXNQ_12M", &[(date, -8)]),
         ("EQ2GM_12M", &[(date, -9)]),
         ("EQX6C_12M", &[(date, 10)]),
+        ("EQJ61_12M", &[(date, -11)]),
     ]);
 
     let rows = annual_cashflow(&server, "CASHFLOW", &body).await;
@@ -882,6 +894,8 @@ async fn cashflow_maps_each_type_to_its_paft_field() {
     assert_eq!(row.change_in_working_capital, Some(usd(-8)));
     assert_eq!(row.income_taxes_paid, Some(usd(-9)));
     assert_eq!(row.diluted_adjusted_funds_from_operations, Some(usd(10)));
+    // Yahoo sends cash paid for acquisitions as a negative outflow; the fork passes it through.
+    assert_eq!(row.purchase_of_business, Some(usd(-11)));
 }
 
 #[tokio::test]

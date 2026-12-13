@@ -125,3 +125,42 @@ async fn live_bank_income_statements_for_record() {
         t.ttm_income_stmt().await.unwrap();
     }
 }
+
+/// Checks that the statements `net_income_and_equity_fields.rs` reads still parse. With
+/// `YF_RECORD=1` it records them: every statement of DIS (minority interests), BAC (preferred
+/// dividends, common equity) and AVGO (acquisitions), and GOOG's income statements, without
+/// re-recording GOOG's other statements. Yahoo blocks the machine for over half an hour after
+/// a burst of requests, so the requests are spaced out.
+#[tokio::test]
+#[ignore = "exercise live Yahoo Finance API"]
+async fn live_net_income_and_equity_statements_for_record() {
+    if !live_or_record_enabled() {
+        return;
+    }
+
+    let client = YfClient::builder().build().unwrap();
+    let pause = || tokio::time::sleep(std::time::Duration::from_secs(5));
+
+    for symbol in ["DIS", "BAC", "AVGO"] {
+        let t = Ticker::new(&client, symbol);
+        t.balance_sheet(None).await.unwrap();
+        pause().await;
+        t.quarterly_balance_sheet(None).await.unwrap();
+        pause().await;
+        t.cashflow(None).await.unwrap();
+        pause().await;
+        t.quarterly_cashflow(None).await.unwrap();
+        pause().await;
+        t.ttm_cashflow().await.unwrap();
+        pause().await;
+    }
+    for symbol in ["DIS", "BAC", "AVGO", "GOOG"] {
+        let t = Ticker::new(&client, symbol);
+        t.income_stmt(None).await.unwrap();
+        pause().await;
+        t.quarterly_income_stmt(None).await.unwrap();
+        pause().await;
+        t.ttm_income_stmt().await.unwrap();
+        pause().await;
+    }
+}
