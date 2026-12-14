@@ -47,22 +47,6 @@ impl ProjectionContext {
         })
     }
 
-    pub(crate) fn provider_feature_unavailable(
-        &mut self,
-        feature: &'static str,
-        reason: ProjectionIssue,
-    ) -> Result<(), YfError> {
-        self.record(YfWarning::ProviderFeatureUnavailable {
-            endpoint: self.endpoint,
-            feature,
-            reason,
-        })
-    }
-
-    pub(crate) fn unavailable_feature(&mut self, feature: &'static str) -> Result<(), YfError> {
-        self.provider_feature_unavailable(feature, ProjectionIssue::ProviderUnavailable { feature })
-    }
-
     pub(crate) fn extend(&mut self, diagnostics: YfDiagnostics) {
         self.diagnostics.extend(diagnostics);
     }

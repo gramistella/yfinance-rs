@@ -1,13 +1,7 @@
 use crate::core::{
     ProjectionContext, ProjectionIssue, YfError,
-    conversions::string_to_period,
     wire::{RawDate, RawDecimal, RawNum, RawNumU64, WireField},
 };
-use paft::domain::ReportingPeriod;
-
-pub const fn diagnostic_key(key: Option<&str>) -> Option<&str> {
-    key
-}
 
 pub fn nonempty(value: Option<&str>) -> Option<&str> {
     value.map(str::trim).filter(|value| !value.is_empty())
@@ -38,16 +32,6 @@ pub fn optional_projected<T, U>(
 }
 
 pub trait WireProjection<T>: WireField<T> {
-    fn optional_ref_field<'a>(
-        &'a self,
-        ctx: &mut ProjectionContext,
-        path: &'static str,
-        key: Option<&str>,
-        field: &'static str,
-    ) -> Result<Option<&'a T>, YfError> {
-        optional_wire_value(ctx, path, key, field, self)
-    }
-
     fn optional_copied(
         &self,
         ctx: &mut ProjectionContext,
@@ -264,66 +248,4 @@ where
     }
 
     Ok(None)
-}
-
-pub fn parse_optional<T>(
-    value: Option<&str>,
-    parse: impl FnOnce(&str) -> Result<T, YfError>,
-) -> Result<Option<T>, YfError> {
-    nonempty(value).map(parse).transpose()
-}
-
-pub fn optional_parsed<T>(
-    ctx: &mut ProjectionContext,
-    path: &'static str,
-    key: Option<&str>,
-    field: &'static str,
-    value: Option<&str>,
-    parse: impl FnOnce(&str) -> Result<T, YfError>,
-) -> Result<Option<T>, YfError> {
-    optional_projected(ctx, path, key, nonempty(value), |value| {
-        parse(value).map_err(|err| ProjectionIssue::InvalidField {
-            field,
-            details: err.to_string(),
-        })
-    })
-}
-
-pub fn required_parsed<T>(
-    ctx: &mut ProjectionContext,
-    item: &'static str,
-    key: Option<&str>,
-    field: &'static str,
-    value: Option<&str>,
-    parse: impl FnOnce(&str) -> Result<T, YfError>,
-) -> Result<Option<T>, YfError> {
-    let Some(value) = nonempty(value) else {
-        ctx.dropped_item(item, key, ProjectionIssue::MissingRequiredField { field })?;
-        return Ok(None);
-    };
-
-    match parse(value) {
-        Ok(value) => Ok(Some(value)),
-        Err(err) => {
-            ctx.dropped_item(
-                item,
-                key,
-                ProjectionIssue::InvalidField {
-                    field,
-                    details: err.to_string(),
-                },
-            )?;
-            Ok(None)
-        }
-    }
-}
-
-pub fn required_period(
-    ctx: &mut ProjectionContext,
-    item: &'static str,
-    key: Option<&str>,
-    field: &'static str,
-    value: Option<&str>,
-) -> Result<Option<ReportingPeriod>, YfError> {
-    required_parsed(ctx, item, key, field, value, string_to_period)
 }
