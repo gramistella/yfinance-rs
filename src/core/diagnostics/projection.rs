@@ -94,35 +94,6 @@ pub trait WireProjection<T>: WireField<T> {
     {
         Ok(self.optional_copied(ctx, path, key)?.map(map))
     }
-
-    fn optional_copied_and_then<U>(
-        &self,
-        ctx: &mut ProjectionContext,
-        path: &'static str,
-        key: Option<&str>,
-        map: impl FnOnce(T) -> Option<U>,
-    ) -> Result<Option<U>, YfError>
-    where
-        T: Copy,
-    {
-        self.optional_copied_and_then_field(ctx, path, key, path, map)
-    }
-
-    fn optional_copied_and_then_field<U>(
-        &self,
-        ctx: &mut ProjectionContext,
-        path: &'static str,
-        key: Option<&str>,
-        field: &'static str,
-        map: impl FnOnce(T) -> Option<U>,
-    ) -> Result<Option<U>, YfError>
-    where
-        T: Copy,
-    {
-        Ok(self
-            .optional_copied_field(ctx, path, key, field)?
-            .and_then(map))
-    }
 }
 
 impl<T, W> WireProjection<T> for W where W: WireField<T> + ?Sized {}

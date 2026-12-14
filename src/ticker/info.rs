@@ -1,7 +1,7 @@
 use crate::{
-    YfClient, YfError, YfResponse, analysis,
+    YfClient, YfError, analysis,
     core::client::normalize_symbol,
-    core::{CallOptions, ProjectionContext, quotesummary},
+    core::{CallOptions, quotesummary},
     fundamentals,
     profile::Profile,
     ticker::Info,
@@ -32,42 +32,28 @@ pub(super) async fn fetch_info(
     symbol: &str,
     options: &CallOptions,
 ) -> Result<Info, YfError> {
-    Ok(fetch_info_with_diagnostics(client, symbol, options)
-        .await?
-        .into_data())
-}
-
-pub(super) async fn fetch_info_with_diagnostics(
-    client: &YfClient,
-    symbol: &str,
-    options: &CallOptions,
-) -> Result<YfResponse<Info>, YfError> {
     let symbol = normalize_symbol(symbol)?;
-    let mut ctx = ProjectionContext::new("info");
-    let (quote, quote_summary_parts) = fetch_info_parts(client, &symbol, options, &mut ctx).await?;
-    let quote_summary = project_info_quote_summary_parts(&mut ctx, &symbol, quote_summary_parts)?;
+    let (quote, quote_summary_parts) = fetch_info_parts(client, &symbol, options).await?;
+    let quote_summary = project_info_quote_summary_parts(&symbol, quote_summary_parts);
 
-    let key_statistics = quote.to_key_statistics_with_context(&mut ctx)?;
+    let key_statistics = quote.to_key_statistics();
     let key_statistics = match quote_summary.key_statistics {
         Some(quote_summary) => {
             crate::core::quotes::merge_key_statistics(key_statistics, &quote_summary)
         }
         None => key_statistics,
     };
-    let moving_averages = quote.to_moving_averages_with_context(&mut ctx)?;
+    let moving_averages = quote.to_moving_averages();
     let moving_averages = match quote_summary.moving_averages {
         Some(quote_summary) => {
             crate::core::quotes::merge_moving_averages(moving_averages, &quote_summary)
         }
         None => moving_averages,
     };
-    let snapshot = quote.to_snapshot_with_context(&mut ctx)?;
-    let calendar = match quote_summary.calendar {
-        Some(calendar) => Some(calendar),
-        None => quote.calendar_fallback_with_context(&mut ctx)?,
-    };
+    let snapshot = quote.to_snapshot()?;
+    let calendar = quote_summary.calendar.or_else(|| quote.calendar_fallback());
 
-    Ok(ctx.finish(Info {
+    Ok(Info {
         snapshot,
         moving_averages,
         key_statistics,
@@ -75,7 +61,7 @@ pub(super) async fn fetch_info_with_diagnostics(
         calendar,
         price_target: quote_summary.price_target,
         recommendation_summary: quote_summary.recommendation_summary,
-    }))
+    })
 }
 
 struct InfoQuoteSummaryParts {
@@ -96,10 +82,9 @@ struct ProjectedInfoQuoteSummaryParts {
 }
 
 fn project_info_quote_summary_parts(
-    ctx: &mut ProjectionContext,
     symbol: &str,
     quote_summary_parts: Result<InfoQuoteSummaryParts, YfError>,
-) -> Result<ProjectedInfoQuoteSummaryParts, YfError> {
+) -> ProjectedInfoQuoteSummaryParts {
     let parts = match quote_summary_parts {
         Ok(parts) => parts,
         Err(err) => {
@@ -111,15 +96,15 @@ fn project_info_quote_summary_parts(
             );
             #[cfg(not(feature = "tracing"))]
             let _ = (symbol, &err);
-            return Ok(ProjectedInfoQuoteSummaryParts::default());
+            return ProjectedInfoQuoteSummaryParts::default();
         }
     };
 
     let (key_statistics, moving_averages) =
         match log_err_async(parts.key_statistics, "key_statistics", symbol) {
             Some(key_statistics) => {
-                let (key_statistics, moving_averages) = key_statistics
-                    .into_key_statistics_and_moving_averages_with_context(ctx, symbol)?;
+                let (key_statistics, moving_averages) =
+                    key_statistics.into_key_statistics_and_moving_averages();
                 (Some(key_statistics), Some(moving_averages))
             }
             None => (None, None),
@@ -141,21 +126,20 @@ fn project_info_quote_summary_parts(
     };
     let calendar = log_err_async(parts.calendar, "calendar", symbol).flatten();
 
-    Ok(ProjectedInfoQuoteSummaryParts {
+    ProjectedInfoQuoteSummaryParts {
         key_statistics,
         moving_averages,
         profile,
         price_target,
         recommendation_summary,
         calendar,
-    })
+    }
 }
 
 async fn fetch_info_parts(
     client: &YfClient,
     symbol: &str,
     options: &CallOptions,
-    ctx: &mut ProjectionContext,
 ) -> Result<
     (
         crate::core::quotes::V7QuoteNode,
@@ -170,12 +154,7 @@ async fn fetch_info_parts(
     );
 
     let quote_values = quote_res?;
-    let quote_nodes = crate::core::quotes::quote_nodes_from_values_with_context(
-        client,
-        &symbols,
-        quote_values,
-        ctx,
-    )?;
+    let quote_nodes = crate::core::quotes::quote_nodes_from_values(client, &symbols, quote_values);
     let quote = crate::core::quotes::required_quote_node_from_nodes(quote_nodes, symbol)?;
     let quote_summary_res = match quote_summary_body_res {
         Ok(body) => project_info_quote_summary_body(client, symbol, &body, options).await,
