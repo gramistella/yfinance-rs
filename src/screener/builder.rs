@@ -9,8 +9,7 @@ use super::query::{
     Equity, EquityQuery, Etf, EtfQuery, Fund, FundQuery, Predefined, ResultOffset, ScreenerCount,
     ScreenerQuery, SortDirection, SortField, YahooQuoteType,
 };
-use super::response::{ScreenerResponse, parse_screener_body_with_diagnostics};
-use crate::YfResponse;
+use super::response::{ScreenerResponse, parse_screener_body};
 use crate::core::CallOptions;
 use crate::core::client::{CacheEndpoint, CacheMode};
 use crate::{YfClient, YfError};
@@ -261,18 +260,6 @@ impl<U: Send + Sync> ScreenerBuilder<U> {
     /// Returns `YfError` if the network request fails, Yahoo returns an error
     /// status, or the response cannot be parsed.
     pub async fn fetch(&self) -> Result<ScreenerResponse, YfError> {
-        Ok(self.fetch_with_diagnostics().await?.into_data())
-    }
-
-    /// Executes the screener request with projection diagnostics.
-    ///
-    /// # Errors
-    ///
-    /// Returns `YfError` if the network request fails, Yahoo returns an error
-    /// status, or the response cannot be parsed.
-    pub(crate) async fn fetch_with_diagnostics(
-        &self,
-    ) -> Result<YfResponse<ScreenerResponse>, YfError> {
         match self.kind.clone() {
             RequestKind::Predefined(screener) if self.offset.is_none() => {
                 self.fetch_predefined_get(screener).await
@@ -301,7 +288,7 @@ impl<U: Send + Sync> ScreenerBuilder<U> {
     async fn fetch_predefined_get(
         &self,
         screener: PredefinedScreener,
-    ) -> Result<YfResponse<ScreenerResponse>, YfError> {
+    ) -> Result<ScreenerResponse, YfError> {
         let mut url = self.predefined_base.clone();
         append_common_params(&mut url);
         {
@@ -315,12 +302,12 @@ impl<U: Send + Sync> ScreenerBuilder<U> {
         if self.options.cache_mode().reads(CacheEndpoint::Screener)
             && let Some(body) = self.client.cache_get(&url)
         {
-            return parse_screener_body_with_diagnostics(&body);
+            return parse_screener_body(&body);
         }
 
         let cache_url = url.clone();
         let (body, _) = self.get_with_auth_retry(url, screener.id()).await?;
-        let response = parse_screener_body_with_diagnostics(&body)?;
+        let response = parse_screener_body(&body)?;
         if self.options.cache_mode().writes(CacheEndpoint::Screener) {
             self.client
                 .cache_put(CacheEndpoint::Screener, &cache_url, &body, None);
@@ -328,10 +315,7 @@ impl<U: Send + Sync> ScreenerBuilder<U> {
         Ok(response)
     }
 
-    async fn fetch_custom_post(
-        &self,
-        parts: CustomParts,
-    ) -> Result<YfResponse<ScreenerResponse>, YfError> {
+    async fn fetch_custom_post(&self, parts: CustomParts) -> Result<ScreenerResponse, YfError> {
         let mut url = self.screener_base.clone();
         append_common_params(&mut url);
 
@@ -341,7 +325,7 @@ impl<U: Send + Sync> ScreenerBuilder<U> {
         let response = self
             .post_with_auth_retry(url, &body_json, &fixture_key)
             .await?;
-        parse_screener_body_with_diagnostics(&response)
+        parse_screener_body(&response)
     }
 
     fn custom_body(&self, parts: CustomParts) -> Value {

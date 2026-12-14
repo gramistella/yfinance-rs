@@ -3,11 +3,10 @@
 use crate::{
     YfClient, YfError,
     core::{
-        CallOptions, ProjectionContext, ProjectionIssue, YfResponse,
+        CallOptions,
         currency_resolver::CurrencyHints,
-        diagnostics::{WireProjection, optional_projected},
         quotesummary,
-        wire::{BorrowedWireValue, WireField, WireValue},
+        wire::{BorrowedWireValue, WireValue},
     },
 };
 use paft::domain::Isin;
@@ -15,11 +14,11 @@ use serde::Deserialize;
 
 use super::{Address, Company, Fund, Profile, YahooProfileKind, resolve_fund_kind};
 
-pub(crate) async fn load_from_quote_summary_api_with_diagnostics(
+pub(crate) async fn load_from_quote_summary_api(
     client: &YfClient,
     symbol: &str,
     options: &CallOptions,
-) -> Result<YfResponse<Profile>, YfError> {
+) -> Result<Profile, YfError> {
     let body = quotesummary::fetch_body(
         client,
         symbol,
@@ -30,32 +29,28 @@ pub(crate) async fn load_from_quote_summary_api_with_diagnostics(
     .await?;
     let first: V10Result<'_> = quotesummary::parse_module_result(&body)?;
 
-    load_from_quote_summary_result_with_diagnostics(client, symbol, &first)
+    load_from_quote_summary_result(client, symbol, &first)
 }
 
-pub(super) fn load_from_quote_summary_result_with_diagnostics(
+pub(super) fn load_from_quote_summary_result(
     client: &YfClient,
     symbol: &str,
     first: &V10Result<'_>,
-) -> Result<YfResponse<Profile>, YfError> {
-    let mut ctx = ProjectionContext::new("profile");
-    let base = profile_base(&mut ctx, symbol, first)?;
-    let profile = match base.kind {
+) -> Result<Profile, YfError> {
+    let base = profile_base(symbol, first)?;
+    match base.kind {
         YahooProfileKind::Company => {
-            map_company_profile(&mut ctx, client, symbol, first, base.name, base.exchange)?
+            map_company_profile(client, symbol, first, base.name, base.exchange)
         }
         YahooProfileKind::Fund(fund_quote_kind) => map_fund_profile(
-            &mut ctx,
             client,
             symbol,
             first,
             base.name,
             base.exchange,
             fund_quote_kind,
-        )?,
-    };
-
-    Ok(ctx.finish(profile))
+        ),
+    }
 }
 
 struct ProfileBase<'a> {
@@ -64,37 +59,19 @@ struct ProfileBase<'a> {
     exchange: Option<&'a str>,
 }
 
-fn profile_base<'a>(
-    ctx: &mut ProjectionContext,
-    symbol: &str,
-    first: &'a V10Result<'_>,
-) -> Result<ProfileBase<'a>, YfError> {
-    let Some(quote_type) = module_ref(ctx, "quoteType", "quoteType", &first.quote_type)? else {
+fn profile_base<'a>(symbol: &str, first: &'a V10Result<'_>) -> Result<ProfileBase<'a>, YfError> {
+    let Some(quote_type) = first.quote_type.as_ref() else {
         return Err(YfError::MissingData("quoteType missing".into()));
     };
 
     let kind = quote_type
         .quote_type
-        .optional_cloned_field(ctx, "quoteType.quoteType", Some(symbol), "quoteType")?
+        .as_ref()
+        .cloned()
         .ok_or_else(|| YfError::MissingData("quoteType.quoteType missing".into()))?;
-    let long_name = quote_type.long_name.optional_cloned_field(
-        ctx,
-        "quoteType.longName",
-        Some(symbol),
-        "longName",
-    )?;
-    let short_name = quote_type.short_name.optional_cloned_field(
-        ctx,
-        "quoteType.shortName",
-        Some(symbol),
-        "shortName",
-    )?;
-    let exchange = quote_type.exchange.optional_ref_field(
-        ctx,
-        "quoteType.exchange",
-        Some(symbol),
-        "exchange",
-    )?;
+    let long_name = quote_type.long_name.as_ref().cloned();
+    let short_name = quote_type.short_name.as_ref().cloned();
+    let exchange = quote_type.exchange.as_ref();
     let name = long_name
         .or(short_name)
         .unwrap_or_else(|| symbol.to_string());
@@ -107,17 +84,16 @@ fn profile_base<'a>(
 }
 
 fn map_company_profile(
-    ctx: &mut ProjectionContext,
     client: &YfClient,
     symbol: &str,
     first: &V10Result<'_>,
     name: String,
     exchange: Option<&str>,
 ) -> Result<Profile, YfError> {
-    let Some(sp) = module_ref(ctx, "assetProfile", "assetProfile", &first.asset_profile)? else {
+    let Some(sp) = first.asset_profile.as_ref() else {
         return Err(YfError::MissingData("assetProfile missing".into()));
     };
-    let address = map_address(ctx, symbol, sp)?;
+    let address = map_address(sp);
     client.store_currency_hints(
         symbol,
         CurrencyHints::from_profile(
@@ -127,80 +103,32 @@ fn map_company_profile(
         ),
     );
 
-    let isin = sp
-        .isin
-        .optional_cloned_field(ctx, "assetProfile.isin", Some(symbol), "isin")?;
-    let isin = optional_isin(ctx, "assetProfile.isin", symbol, isin)?;
+    let isin = sp.isin.as_ref().cloned();
+    let isin = optional_isin(isin);
 
     Ok(Profile::Company(Company {
         name,
-        sector: sp.sector.optional_cloned_field(
-            ctx,
-            "assetProfile.sector",
-            Some(symbol),
-            "sector",
-        )?,
-        industry: sp.industry.optional_cloned_field(
-            ctx,
-            "assetProfile.industry",
-            Some(symbol),
-            "industry",
-        )?,
-        website: sp.website.optional_cloned_field(
-            ctx,
-            "assetProfile.website",
-            Some(symbol),
-            "website",
-        )?,
-        summary: sp.long_business_summary.optional_cloned_field(
-            ctx,
-            "assetProfile.longBusinessSummary",
-            Some(symbol),
-            "longBusinessSummary",
-        )?,
+        sector: sp.sector.as_ref().cloned(),
+        industry: sp.industry.as_ref().cloned(),
+        website: sp.website.as_ref().cloned(),
+        summary: sp.long_business_summary.as_ref().cloned(),
         address: Some(address),
         isin,
     }))
 }
 
-fn map_address(
-    ctx: &mut ProjectionContext,
-    symbol: &str,
-    sp: &V10AssetProfile,
-) -> Result<Address, YfError> {
-    Ok(Address {
-        street1: sp.address1.optional_cloned_field(
-            ctx,
-            "assetProfile.address1",
-            Some(symbol),
-            "address1",
-        )?,
-        street2: sp.address2.optional_cloned_field(
-            ctx,
-            "assetProfile.address2",
-            Some(symbol),
-            "address2",
-        )?,
-        city: sp
-            .city
-            .optional_cloned_field(ctx, "assetProfile.city", Some(symbol), "city")?,
-        state: sp
-            .state
-            .optional_cloned_field(ctx, "assetProfile.state", Some(symbol), "state")?,
-        country: sp.country.optional_cloned_field(
-            ctx,
-            "assetProfile.country",
-            Some(symbol),
-            "country",
-        )?,
-        zip: sp
-            .zip
-            .optional_cloned_field(ctx, "assetProfile.zip", Some(symbol), "zip")?,
-    })
+fn map_address(sp: &V10AssetProfile) -> Address {
+    Address {
+        street1: sp.address1.as_ref().cloned(),
+        street2: sp.address2.as_ref().cloned(),
+        city: sp.city.as_ref().cloned(),
+        state: sp.state.as_ref().cloned(),
+        country: sp.country.as_ref().cloned(),
+        zip: sp.zip.as_ref().cloned(),
+    }
 }
 
 fn map_fund_profile(
-    ctx: &mut ProjectionContext,
     client: &YfClient,
     symbol: &str,
     first: &V10Result<'_>,
@@ -208,7 +136,7 @@ fn map_fund_profile(
     exchange: Option<&str>,
     fund_quote_kind: super::FundQuoteKind,
 ) -> Result<Profile, YfError> {
-    let Some(fp) = module_ref(ctx, "fundProfile", "fundProfile", &first.fund_profile)? else {
+    let Some(fp) = first.fund_profile.as_ref() else {
         return Err(YfError::MissingData("fundProfile missing".into()));
     };
     client.store_currency_hints(
@@ -216,62 +144,20 @@ fn map_fund_profile(
         CurrencyHints::from_profile(None, exchange, Some(fund_quote_kind.quote_type())),
     );
 
-    let isin = fp
-        .isin
-        .optional_cloned_field(ctx, "fundProfile.isin", Some(symbol), "isin")?;
-    let isin = optional_isin(ctx, "fundProfile.isin", symbol, isin)?;
-    let legal_type = fp.legal_type.optional_cloned_field(
-        ctx,
-        "fundProfile.legalType",
-        Some(symbol),
-        "legalType",
-    )?;
+    let isin = fp.isin.as_ref().cloned();
+    let isin = optional_isin(isin);
+    let legal_type = fp.legal_type.as_ref().cloned();
 
     Ok(Profile::Fund(Fund {
         name,
-        family: fp.family.optional_cloned_field(
-            ctx,
-            "fundProfile.family",
-            Some(symbol),
-            "family",
-        )?,
+        family: fp.family.as_ref().cloned(),
         kind: resolve_fund_kind(legal_type, fund_quote_kind)?,
         isin,
     }))
 }
 
-fn module_ref<'a, T>(
-    ctx: &mut ProjectionContext,
-    feature: &'static str,
-    field: &'static str,
-    value: &'a impl WireField<T>,
-) -> Result<Option<&'a T>, YfError> {
-    if let Some(details) = value.invalid_details() {
-        ctx.provider_feature_unavailable(
-            feature,
-            ProjectionIssue::InvalidField {
-                field,
-                details: details.to_string(),
-            },
-        )?;
-        return Ok(None);
-    }
-
-    Ok(value.as_ref())
-}
-
-fn optional_isin(
-    ctx: &mut ProjectionContext,
-    path: &'static str,
-    symbol: &str,
-    value: Option<String>,
-) -> Result<Option<Isin>, YfError> {
-    optional_projected(ctx, path, Some(symbol), value, |value| {
-        Isin::new(&value).map_err(|err| ProjectionIssue::InvalidField {
-            field: "isin",
-            details: err.to_string(),
-        })
-    })
+fn optional_isin(value: Option<String>) -> Option<Isin> {
+    value.and_then(|value| Isin::new(&value).ok())
 }
 
 /* --------- Minimal serde mapping for the API JSON --------- */
