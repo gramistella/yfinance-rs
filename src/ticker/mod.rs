@@ -375,20 +375,7 @@ impl Ticker {
     ///
     /// This method will return an error if the request fails or the response cannot be parsed.
     pub async fn major_holders(&self) -> Result<Vec<MajorHolder>, YfError> {
-        Ok(self.major_holders_with_diagnostics().await?.into_data())
-    }
-
-    /// Fetches the major holders breakdown with projection diagnostics.
-    ///
-    /// # Errors
-    ///
-    /// This method will return an error if the request fails.
-    pub(crate) async fn major_holders_with_diagnostics(
-        &self,
-    ) -> Result<YfResponse<Vec<MajorHolder>>, YfError> {
-        self.holders_builder()
-            .major_holders_with_diagnostics()
-            .await
+        self.holders_builder().major_holders().await
     }
 
     /// Fetches a list of the top institutional holders.
@@ -397,23 +384,7 @@ impl Ticker {
     ///
     /// This method will return an error if the request fails or the response cannot be parsed.
     pub async fn institutional_holders(&self) -> Result<Vec<InstitutionalHolder>, YfError> {
-        Ok(self
-            .institutional_holders_with_diagnostics()
-            .await?
-            .into_data())
-    }
-
-    /// Fetches institutional holders with projection diagnostics.
-    ///
-    /// # Errors
-    ///
-    /// This method will return an error if the request fails.
-    pub(crate) async fn institutional_holders_with_diagnostics(
-        &self,
-    ) -> Result<YfResponse<Vec<InstitutionalHolder>>, YfError> {
-        self.holders_builder()
-            .institutional_holders_with_diagnostics()
-            .await
+        self.holders_builder().institutional_holders().await
     }
 
     /// Fetches a list of the top mutual fund holders.
@@ -422,23 +393,7 @@ impl Ticker {
     ///
     /// This method will return an error if the request fails or the response cannot be parsed.
     pub async fn mutual_fund_holders(&self) -> Result<Vec<InstitutionalHolder>, YfError> {
-        Ok(self
-            .mutual_fund_holders_with_diagnostics()
-            .await?
-            .into_data())
-    }
-
-    /// Fetches mutual fund holders with projection diagnostics.
-    ///
-    /// # Errors
-    ///
-    /// This method will return an error if the request fails.
-    pub(crate) async fn mutual_fund_holders_with_diagnostics(
-        &self,
-    ) -> Result<YfResponse<Vec<InstitutionalHolder>>, YfError> {
-        self.holders_builder()
-            .mutual_fund_holders_with_diagnostics()
-            .await
+        self.holders_builder().mutual_fund_holders().await
     }
 
     /// Fetches a list of recent insider transactions.
@@ -447,23 +402,7 @@ impl Ticker {
     ///
     /// This method will return an error if the request fails or the response cannot be parsed.
     pub async fn insider_transactions(&self) -> Result<Vec<InsiderTransaction>, YfError> {
-        Ok(self
-            .insider_transactions_with_diagnostics()
-            .await?
-            .into_data())
-    }
-
-    /// Fetches insider transactions with projection diagnostics.
-    ///
-    /// # Errors
-    ///
-    /// This method will return an error if the request fails.
-    pub(crate) async fn insider_transactions_with_diagnostics(
-        &self,
-    ) -> Result<YfResponse<Vec<InsiderTransaction>>, YfError> {
-        self.holders_builder()
-            .insider_transactions_with_diagnostics()
-            .await
+        self.holders_builder().insider_transactions().await
     }
 
     /// Fetches a roster of company insiders and their holdings.
@@ -472,23 +411,7 @@ impl Ticker {
     ///
     /// This method will return an error if the request fails or the response cannot be parsed.
     pub async fn insider_roster_holders(&self) -> Result<Vec<InsiderRosterHolder>, YfError> {
-        Ok(self
-            .insider_roster_holders_with_diagnostics()
-            .await?
-            .into_data())
-    }
-
-    /// Fetches insider roster holders with projection diagnostics.
-    ///
-    /// # Errors
-    ///
-    /// This method will return an error if the request fails.
-    pub(crate) async fn insider_roster_holders_with_diagnostics(
-        &self,
-    ) -> Result<YfResponse<Vec<InsiderRosterHolder>>, YfError> {
-        self.holders_builder()
-            .insider_roster_holders_with_diagnostics()
-            .await
+        self.holders_builder().insider_roster_holders().await
     }
 
     /// Fetches a summary of net insider purchase and sale activity.
@@ -499,23 +422,7 @@ impl Ticker {
     pub async fn net_share_purchase_activity(
         &self,
     ) -> Result<Option<NetSharePurchaseActivity>, YfError> {
-        Ok(self
-            .net_share_purchase_activity_with_diagnostics()
-            .await?
-            .into_data())
-    }
-
-    /// Fetches net insider purchase and sale activity with projection diagnostics.
-    ///
-    /// # Errors
-    ///
-    /// This method will return an error if the request fails.
-    pub(crate) async fn net_share_purchase_activity_with_diagnostics(
-        &self,
-    ) -> Result<YfResponse<Option<NetSharePurchaseActivity>>, YfError> {
-        self.holders_builder()
-            .net_share_purchase_activity_with_diagnostics()
-            .await
+        self.holders_builder().net_share_purchase_activity().await
     }
 
     /* ---------------- Analysis convenience ---------------- */

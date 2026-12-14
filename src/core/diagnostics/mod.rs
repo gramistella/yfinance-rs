@@ -15,15 +15,15 @@ mod warning;
 pub(crate) use context::ProjectionContext;
 pub use issue::ProjectionIssue;
 pub(crate) use monetary::{
-    optional_decimal_f64, optional_fraction_f64, optional_money_decimal_with_currency_issue,
-    optional_money_i64_with_currency_issue, optional_money_u64_with_currency_issue,
-    optional_price_decimal_with_currency_issue, optional_price_f64_with_currency_issue,
+    optional_decimal_f64, optional_money_decimal_with_currency_issue,
+    optional_money_i64_with_currency_issue, optional_price_decimal_with_currency_issue,
+    optional_price_f64_with_currency_issue,
 };
 pub(crate) use numeric::{optional_u32_from_i64, optional_u32_from_raw_f64};
 pub(crate) use projection::{
     WireProjection, WireRaw, diagnostic_key, nonempty, nonempty_string, optional_parsed,
-    optional_projected, parse_optional, required_nonempty_string, required_parsed, required_period,
-    required_timestamp, required_wire_date, required_wire_value,
+    optional_projected, parse_optional, required_parsed, required_period, required_timestamp,
+    required_wire_value,
 };
 pub use response::{YfDiagnostics, YfResponse};
 pub use warning::YfWarning;

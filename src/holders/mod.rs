@@ -7,7 +7,7 @@ pub use model::{
     NetSharePurchaseActivity,
 };
 
-use crate::{YfClient, YfError, YfResponse, core::CallOptions};
+use crate::{YfClient, YfError, core::CallOptions};
 
 /// A builder for fetching holder data for a specific symbol.
 pub struct HoldersBuilder {
@@ -34,17 +34,6 @@ impl HoldersBuilder {
     ///
     /// Returns a `YfError` if the network request fails or the API response cannot be parsed.
     pub async fn major_holders(&self) -> Result<Vec<MajorHolder>, YfError> {
-        Ok(self.major_holders_with_diagnostics().await?.into_data())
-    }
-
-    /// Fetches the major holders breakdown with projection diagnostics.
-    ///
-    /// # Errors
-    ///
-    /// Returns a `YfError` if the request fails.
-    pub(crate) async fn major_holders_with_diagnostics(
-        &self,
-    ) -> Result<YfResponse<Vec<MajorHolder>>, YfError> {
         api::major_holders(&self.client, &self.symbol, &self.options).await
     }
 
@@ -54,20 +43,6 @@ impl HoldersBuilder {
     ///
     /// Returns a `YfError` if the network request fails or the API response cannot be parsed.
     pub async fn institutional_holders(&self) -> Result<Vec<InstitutionalHolder>, YfError> {
-        Ok(self
-            .institutional_holders_with_diagnostics()
-            .await?
-            .into_data())
-    }
-
-    /// Fetches institutional holders with projection diagnostics.
-    ///
-    /// # Errors
-    ///
-    /// Returns a `YfError` if the request fails.
-    pub(crate) async fn institutional_holders_with_diagnostics(
-        &self,
-    ) -> Result<YfResponse<Vec<InstitutionalHolder>>, YfError> {
         api::institutional_holders(&self.client, &self.symbol, &self.options).await
     }
 
@@ -77,20 +52,6 @@ impl HoldersBuilder {
     ///
     /// Returns a `YfError` if the network request fails or the API response cannot be parsed.
     pub async fn mutual_fund_holders(&self) -> Result<Vec<InstitutionalHolder>, YfError> {
-        Ok(self
-            .mutual_fund_holders_with_diagnostics()
-            .await?
-            .into_data())
-    }
-
-    /// Fetches mutual fund holders with projection diagnostics.
-    ///
-    /// # Errors
-    ///
-    /// Returns a `YfError` if the request fails.
-    pub(crate) async fn mutual_fund_holders_with_diagnostics(
-        &self,
-    ) -> Result<YfResponse<Vec<InstitutionalHolder>>, YfError> {
         api::mutual_fund_holders(&self.client, &self.symbol, &self.options).await
     }
 
@@ -100,20 +61,6 @@ impl HoldersBuilder {
     ///
     /// Returns a `YfError` if the network request fails or the API response cannot be parsed.
     pub async fn insider_transactions(&self) -> Result<Vec<InsiderTransaction>, YfError> {
-        Ok(self
-            .insider_transactions_with_diagnostics()
-            .await?
-            .into_data())
-    }
-
-    /// Fetches insider transactions with projection diagnostics.
-    ///
-    /// # Errors
-    ///
-    /// Returns a `YfError` if the request fails.
-    pub(crate) async fn insider_transactions_with_diagnostics(
-        &self,
-    ) -> Result<YfResponse<Vec<InsiderTransaction>>, YfError> {
         api::insider_transactions(&self.client, &self.symbol, &self.options).await
     }
 
@@ -123,20 +70,6 @@ impl HoldersBuilder {
     ///
     /// Returns a `YfError` if the network request fails or the API response cannot be parsed.
     pub async fn insider_roster_holders(&self) -> Result<Vec<InsiderRosterHolder>, YfError> {
-        Ok(self
-            .insider_roster_holders_with_diagnostics()
-            .await?
-            .into_data())
-    }
-
-    /// Fetches insider roster holders with projection diagnostics.
-    ///
-    /// # Errors
-    ///
-    /// Returns a `YfError` if the request fails.
-    pub(crate) async fn insider_roster_holders_with_diagnostics(
-        &self,
-    ) -> Result<YfResponse<Vec<InsiderRosterHolder>>, YfError> {
         api::insider_roster_holders(&self.client, &self.symbol, &self.options).await
     }
 
@@ -148,20 +81,6 @@ impl HoldersBuilder {
     pub async fn net_share_purchase_activity(
         &self,
     ) -> Result<Option<NetSharePurchaseActivity>, YfError> {
-        Ok(self
-            .net_share_purchase_activity_with_diagnostics()
-            .await?
-            .into_data())
-    }
-
-    /// Fetches net insider purchase and sale activity with projection diagnostics.
-    ///
-    /// # Errors
-    ///
-    /// Returns a `YfError` if the request fails.
-    pub(crate) async fn net_share_purchase_activity_with_diagnostics(
-        &self,
-    ) -> Result<YfResponse<Option<NetSharePurchaseActivity>>, YfError> {
         api::net_share_purchase_activity(&self.client, &self.symbol, &self.options).await
     }
 }

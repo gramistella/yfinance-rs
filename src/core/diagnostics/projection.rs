@@ -1,9 +1,9 @@
 use crate::core::{
     ProjectionContext, ProjectionIssue, YfError,
-    conversions::{i64_to_date, i64_to_datetime, string_to_period},
+    conversions::{i64_to_datetime, string_to_period},
     wire::{RawDate, RawDecimal, RawNum, RawNumU64, WireField, from_raw_date},
 };
-use chrono::{DateTime, NaiveDate, Utc};
+use chrono::{DateTime, Utc};
 use paft::domain::ReportingPeriod;
 
 pub const fn diagnostic_key(key: Option<&str>) -> Option<&str> {
@@ -16,29 +16,6 @@ pub fn nonempty(value: Option<&str>) -> Option<&str> {
 
 pub fn nonempty_string(value: Option<String>) -> Option<String> {
     value.filter(|value| !value.trim().is_empty())
-}
-
-pub fn required_nonempty_string(
-    ctx: &mut ProjectionContext,
-    item: &'static str,
-    field: &'static str,
-    value: Option<String>,
-) -> Result<Option<String>, YfError> {
-    let Some(value) = value else {
-        ctx.dropped_item(item, None, ProjectionIssue::MissingRequiredField { field })?;
-        return Ok(None);
-    };
-
-    if value.trim().is_empty() {
-        ctx.dropped_item(
-            item,
-            Some(value.as_str()),
-            ProjectionIssue::MissingRequiredField { field },
-        )?;
-        return Ok(None);
-    }
-
-    Ok(Some(value))
 }
 
 pub fn optional_projected<T, U>(
@@ -387,40 +364,6 @@ pub fn required_timestamp(
     };
 
     match i64_to_datetime(raw) {
-        Ok(value) => Ok(Some(value)),
-        Err(err) => {
-            ctx.dropped_item(
-                item,
-                key,
-                ProjectionIssue::InvalidField {
-                    field,
-                    details: err.to_string(),
-                },
-            )?;
-            Ok(None)
-        }
-    }
-}
-
-pub fn required_wire_date<W>(
-    ctx: &mut ProjectionContext,
-    item: &'static str,
-    key: Option<&str>,
-    field: &'static str,
-    value: &W,
-) -> Result<Option<NaiveDate>, YfError>
-where
-    W: WireField<RawDate> + ?Sized,
-{
-    let Some(value) = required_wire_value(ctx, item, key, field, value)? else {
-        return Ok(None);
-    };
-    let Some(raw) = value.raw else {
-        ctx.dropped_item(item, key, ProjectionIssue::MissingRequiredField { field })?;
-        return Ok(None);
-    };
-
-    match i64_to_date(raw) {
         Ok(value) => Ok(Some(value)),
         Err(err) => {
             ctx.dropped_item(
