@@ -7,7 +7,7 @@ use crate::{
         client::{CacheEndpoint, SymbolEndpoint, normalize_symbol},
         conversions::i64_to_date,
         currency_resolver::{
-            CurrencyHints, CurrencyPurpose, ReportingCurrencyEvidence, ResolvedCurrencyUnit,
+            CurrencyHints, ReportingCurrencyEvidence, ResolvedCurrencyUnit,
             project_currency_resolution,
         },
         diagnostics::{
@@ -222,7 +222,6 @@ where
         let projected_currency = project_currency_resolution(
             &mut ctx,
             &symbol,
-            CurrencyPurpose::Reporting,
             direct_currency.as_deref(),
             client
                 .resolve_reporting_currency(
@@ -1296,7 +1295,6 @@ pub(super) async fn earnings(
         let projected_currency = project_currency_resolution(
             &mut ctx,
             symbol,
-            CurrencyPurpose::Reporting,
             financial_currency.as_deref(),
             client
                 .resolve_reporting_currency(

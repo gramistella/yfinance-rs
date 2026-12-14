@@ -110,8 +110,7 @@ pub fn adjustment_plan_for_series(
     q: &QuoteBlock,
     adj: &[Option<f64>],
     len: usize,
-    ctx: &mut ProjectionContext,
-) -> Result<AdjustmentPlan, YfError> {
+) -> AdjustmentPlan {
     let mut emitted_rows = 0usize;
     let mut provider_adjusted_rows = 0usize;
     let mut row_factors = vec![None; len];
@@ -136,20 +135,14 @@ pub fn adjustment_plan_for_series(
     }
 
     if provider_adjusted_rows == 0 {
-        return Ok(AdjustmentPlan::SplitAdjusted);
+        return AdjustmentPlan::SplitAdjusted;
     }
 
     if provider_adjusted_rows == emitted_rows {
-        return Ok(AdjustmentPlan::ProviderAdjusted { row_factors });
+        return AdjustmentPlan::ProviderAdjusted { row_factors };
     }
 
-    ctx.repaired_data(
-        "candle_adjustment",
-        None,
-        "ignored sparse chart.indicators.adjclose and used split-only adjustment for all candles",
-    )?;
-
-    Ok(AdjustmentPlan::SplitAdjusted)
+    AdjustmentPlan::SplitAdjusted
 }
 
 fn candle_capacity_upper_bound(ts: &[i64], q: &QuoteBlock) -> usize {
@@ -239,10 +232,8 @@ mod tests {
             close: vec![Some(100.0), Some(101.0)],
             volume: vec![Some(1), Some(1)],
         };
-        let mut ctx = ProjectionContext::new("history_chart");
 
-        let plan =
-            adjustment_plan_for_series(&quote, &[Some(50.0), Some(101.0)], 2, &mut ctx).unwrap();
+        let plan = adjustment_plan_for_series(&quote, &[Some(50.0), Some(101.0)], 2);
 
         assert_eq!(
             plan.factor_for_row(0, &[1.0, 1.0]),

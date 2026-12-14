@@ -8,7 +8,7 @@ use crate::core::{CallOptions, ProjectionContext, ProjectionIssue, YfClient, YfE
 use crate::core::{
     client::normalize_symbol,
     currency_resolver::{
-        CorporateActionCurrencyEvidence, CurrencyHints, CurrencyPurpose, ResolvedCurrencyUnit,
+        CorporateActionCurrencyEvidence, CurrencyHints, ResolvedCurrencyUnit,
         TradingCurrencyEvidence, project_currency_resolution,
     },
 };
@@ -247,8 +247,7 @@ impl HistoryBuilder {
                 &fetched.quote,
                 &fetched.adjclose,
                 fetched.ts.len(),
-                &mut ctx,
-            )?;
+            );
             adjustment_basis = adjustment_plan.as_ref().map(AdjustmentPlan::basis);
             assemble_candles(
                 &fetched.ts,
@@ -373,13 +372,8 @@ fn history_adjustment_plan(
     quote: &crate::history::wire::QuoteBlock,
     adjclose: &[Option<f64>],
     len: usize,
-    ctx: &mut ProjectionContext,
-) -> Result<Option<AdjustmentPlan>, YfError> {
-    if auto_adjust {
-        adjustment_plan_for_series(quote, adjclose, len, ctx).map(Some)
-    } else {
-        Ok(None)
-    }
+) -> Option<AdjustmentPlan> {
+    auto_adjust.then(|| adjustment_plan_for_series(quote, adjclose, len))
 }
 
 async fn history_trading_currency(
@@ -392,7 +386,6 @@ async fn history_trading_currency(
     let projected = project_currency_resolution(
         ctx,
         symbol,
-        CurrencyPurpose::Trading,
         chart_currency,
         client
             .resolve_trading_currency(
@@ -443,10 +436,7 @@ async fn action_default_currency(
         )
         .await
     {
-        Ok(currency) => {
-            ctx.currency_resolution(symbol, CurrencyPurpose::CorporateAction, &currency)?;
-            Ok(Some(currency.into_unit()))
-        }
+        Ok(currency) => Ok(Some(currency.into_unit())),
         Err(err) => {
             ctx.omitted_present_field(
                 "chart.meta.currency",

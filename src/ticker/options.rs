@@ -10,7 +10,7 @@ use crate::{
         CallOptions, ProjectionContext,
         client::{CacheEndpoint, SymbolEndpoint, normalize_symbol},
         currency_resolver::{
-            CurrencyHints, CurrencyPurpose, ResolvedCurrencyUnit, TradingCurrencyEvidence,
+            CurrencyHints, ResolvedCurrencyUnit, TradingCurrencyEvidence,
             project_currency_resolution,
         },
         diagnostics::{WireProjection, optional_decimal_f64, required_wire_value},
@@ -111,7 +111,6 @@ pub(crate) async fn option_chain_with_diagnostics(
     let currency = project_currency_resolution(
         &mut ctx,
         &symbol,
-        CurrencyPurpose::Trading,
         currency_from_response.as_deref(),
         client
             .resolve_trading_currency(

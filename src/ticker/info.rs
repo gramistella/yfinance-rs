@@ -10,14 +10,9 @@ use crate::{
 const INFO_QUOTE_SUMMARY_MODULES: &str = "summaryDetail,defaultKeyStatistics,assetProfile,quoteType,fundProfile,financialData,recommendationTrend,calendarEvents";
 
 /// Private helper to handle optional async results, logging errors in debug mode.
-fn log_err_async<T>(
-    ctx: &mut ProjectionContext,
-    res: Result<T, YfError>,
-    name: &'static str,
-    symbol: &str,
-) -> Result<Option<T>, YfError> {
+fn log_err_async<T>(res: Result<T, YfError>, name: &'static str, symbol: &str) -> Option<T> {
     match res {
-        Ok(data) => Ok(Some(data)),
+        Ok(data) => Some(data),
         Err(e) => {
             crate::core::logging::trace_debug!(
                 symbol,
@@ -26,9 +21,8 @@ fn log_err_async<T>(
                 "optional info module fetch failed"
             );
             #[cfg(not(feature = "tracing"))]
-            let _ = symbol;
-            ctx.suppressed_error(name, &e)?;
-            Ok(None)
+            let _ = (name, symbol, &e);
+            None
         }
     }
 }
@@ -40,7 +34,7 @@ fn log_optional_response_async<T>(
     symbol: &str,
     unavailable_features: &[&'static str],
 ) -> Result<Option<T>, YfError> {
-    let Some(response) = log_err_async(ctx, res, name, symbol)? else {
+    let Some(response) = log_err_async(res, name, symbol) else {
         return Ok(None);
     };
     let YfResponse { data, diagnostics } = response;
@@ -153,13 +147,14 @@ fn project_info_quote_summary_parts(
                 error = %err,
                 "optional info module fetch failed"
             );
-            ctx.suppressed_error("quote_summary", &err)?;
+            #[cfg(not(feature = "tracing"))]
+            let _ = (symbol, &err);
             return Ok(ProjectedInfoQuoteSummaryParts::default());
         }
     };
 
     let (key_statistics, moving_averages) =
-        match log_err_async(ctx, parts.key_statistics, "key_statistics", symbol)? {
+        match log_err_async(parts.key_statistics, "key_statistics", symbol) {
             Some(key_statistics) => {
                 let (key_statistics, moving_averages) = key_statistics
                     .into_key_statistics_and_moving_averages_with_context(ctx, symbol)?;
@@ -194,7 +189,8 @@ fn project_info_quote_summary_parts(
                 error = %err,
                 "optional info module fetch failed"
             );
-            ctx.suppressed_error("analysis", &err)?;
+            #[cfg(not(feature = "tracing"))]
+            let _ = (symbol, &err);
             (None, None)
         }
     };

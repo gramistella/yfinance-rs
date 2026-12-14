@@ -5,7 +5,6 @@
 //! data was projected losslessly into strict provider-agnostic models.
 
 mod context;
-mod currency;
 mod issue;
 mod monetary;
 mod numeric;
@@ -14,7 +13,6 @@ mod response;
 mod warning;
 
 pub(crate) use context::ProjectionContext;
-pub use currency::{YfCurrencyInference, YfCurrencyPurpose};
 pub use issue::ProjectionIssue;
 pub(crate) use monetary::{
     optional_decimal_f64, optional_fraction_f64, optional_money_decimal_with_currency_issue,

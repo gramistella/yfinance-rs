@@ -24,8 +24,7 @@ use yfinance_rs::{
     OptionGreeks, OptionSide, Price, PriceAmount, PriceTarget, Profile, QuantityAmount, Quote,
     QuoteUpdate, QuotesBuilder, RecommendationAction, RecommendationGrade, RecommendationRow,
     RecommendationSummary, RetryConfig, ScreenerQuery, SearchResponse, SearchResult, ShareCount,
-    Snapshot, TransactionType, UpgradeDowngradeRow, YahooQuoteType, YfClient, YfCurrencyInference,
-    YfCurrencyPurpose, YfError,
+    Snapshot, TransactionType, UpgradeDowngradeRow, YahooQuoteType, YfClient, YfError,
 };
 #[cfg(feature = "stream")]
 use yfinance_rs::{StreamBuilder, StreamMethod};
@@ -50,18 +49,6 @@ fn assert_invalid_params(err: YfError, expected: &str) {
         ),
         other => panic!("expected InvalidParams, got {other:?}"),
     }
-}
-
-#[test]
-fn public_currency_diagnostics_expose_purpose_and_inference() {
-    assert_eq!(
-        YfCurrencyPurpose::AnalystEstimate.to_string(),
-        "analyst-estimate"
-    );
-    assert_eq!(
-        YfCurrencyInference::ProfileCountryHeuristic.to_string(),
-        "profile-country heuristic"
-    );
 }
 
 #[test]

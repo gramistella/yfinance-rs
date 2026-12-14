@@ -7,7 +7,7 @@ use crate::{
             string_to_recommendation_grade,
         },
         currency_resolver::{
-            AnalystEstimateCurrencyEvidence, CurrencyHints, CurrencyPurpose, ResolvedCurrencyUnit,
+            AnalystEstimateCurrencyEvidence, CurrencyHints, ResolvedCurrencyUnit,
             project_currency_resolution,
         },
         diagnostics::{
@@ -608,7 +608,6 @@ async fn map_analyst_price_target(
         let projected_currency = project_currency_resolution(
             &mut ctx,
             symbol,
-            CurrencyPurpose::AnalystEstimate,
             None,
             client
                 .resolve_analyst_price_target_currency(symbol, override_currency, options)
@@ -735,7 +734,6 @@ impl AnalystCurrencyResolver<'_> {
         let projected = project_currency_resolution(
             ctx,
             self.symbol,
-            CurrencyPurpose::AnalystEstimate,
             direct_code,
             self.client
                 .resolve_analyst_estimate_currency(

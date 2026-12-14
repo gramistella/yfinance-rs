@@ -31,13 +31,6 @@ pub fn optional_u32_from_raw_f64(
     }
 
     let rounded = value.round();
-    if value.fract() != 0.0 {
-        ctx.coerced_present_field(
-            path,
-            key,
-            format!("rounded non-integer count {value} to {rounded}"),
-        )?;
-    }
 
     // This cast is safe because value was checked to be finite and within u32 bounds;
     // rounded cannot leave those bounds for values in that closed interval.

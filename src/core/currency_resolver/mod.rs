@@ -17,8 +17,7 @@ pub use evidence::{
 pub use hints::CurrencyHints;
 pub use policy::project_currency_resolution;
 pub use types::{
-    CurrencyCacheKey, CurrencyCacheKind, CurrencyInference, CurrencyPurpose,
-    CurrencyResolutionMode, CurrencyResolutionSpec, DirectCurrencyCache, DirectCurrencyField,
-    ResolvedCurrency,
+    CurrencyCacheKey, CurrencyCacheKind, CurrencyPurpose, CurrencyResolutionMode,
+    CurrencyResolutionSpec, DirectCurrencyCache, DirectCurrencyField, ResolvedCurrency,
 };
 pub use unit::ResolvedCurrencyUnit;

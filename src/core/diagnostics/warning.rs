@@ -1,6 +1,6 @@
 use std::fmt;
 
-use super::{ProjectionIssue, YfCurrencyInference, YfCurrencyPurpose};
+use super::ProjectionIssue;
 
 /// A warning emitted by the Yahoo projection layer.
 #[non_exhaustive]
@@ -28,17 +28,6 @@ pub enum YfWarning {
         /// Why the field was omitted.
         reason: ProjectionIssue,
     },
-    /// A provider field was present and represented only after a lossy coercion.
-    CoercedPresentField {
-        /// Stable endpoint or mapper name.
-        endpoint: &'static str,
-        /// Stable field path within the provider payload.
-        path: &'static str,
-        /// Provider key, timestamp, symbol, or row identifier when available.
-        key: Option<String>,
-        /// Description of the coercion.
-        coercion: String,
-    },
     /// A requested provider module or feature was unavailable.
     ProviderFeatureUnavailable {
         /// Stable endpoint or mapper name.
@@ -47,37 +36,6 @@ pub enum YfWarning {
         feature: &'static str,
         /// Why the feature was unavailable.
         reason: ProjectionIssue,
-    },
-    /// A provider value was repaired before being returned.
-    RepairedData {
-        /// Stable endpoint or mapper name.
-        endpoint: &'static str,
-        /// Stable item kind.
-        item: &'static str,
-        /// Provider key, timestamp, symbol, or row identifier when available.
-        key: Option<String>,
-        /// Description of the repair.
-        repair: &'static str,
-    },
-    /// Currency was inferred from a heuristic because Yahoo did not provide a usable currency field.
-    CurrencyInferred {
-        /// Stable endpoint or mapper name.
-        endpoint: &'static str,
-        /// Symbol whose currency was resolved.
-        symbol: String,
-        /// Currency purpose.
-        purpose: YfCurrencyPurpose,
-        /// Heuristic used to infer the currency.
-        inference: YfCurrencyInference,
-    },
-    /// An aggregate endpoint suppressed a subcall error and returned partial data.
-    SuppressedError {
-        /// Stable endpoint or mapper name.
-        endpoint: &'static str,
-        /// Subcall or operation that failed.
-        operation: &'static str,
-        /// Error text.
-        error: String,
     },
 }
 
@@ -104,16 +62,6 @@ impl fmt::Display for YfWarning {
                 "{endpoint}: omitted present field {path}{}: {reason}",
                 fmt_key(key.as_deref())
             ),
-            Self::CoercedPresentField {
-                endpoint,
-                path,
-                key,
-                coercion,
-            } => write!(
-                f,
-                "{endpoint}: coerced present field {path}{}: {coercion}",
-                fmt_key(key.as_deref())
-            ),
             Self::ProviderFeatureUnavailable {
                 endpoint,
                 feature,
@@ -122,30 +70,6 @@ impl fmt::Display for YfWarning {
                 f,
                 "{endpoint}: provider feature {feature} unavailable: {reason}"
             ),
-            Self::RepairedData {
-                endpoint,
-                item,
-                key,
-                repair,
-            } => write!(
-                f,
-                "{endpoint}: repaired {item}{}: {repair}",
-                fmt_key(key.as_deref())
-            ),
-            Self::CurrencyInferred {
-                endpoint,
-                symbol,
-                purpose,
-                inference,
-            } => write!(
-                f,
-                "{endpoint}: inferred {purpose} currency for {symbol} from {inference} (no usable provider currency)"
-            ),
-            Self::SuppressedError {
-                endpoint,
-                operation,
-                error,
-            } => write!(f, "{endpoint}: suppressed {operation} error: {error}"),
         }
     }
 }
@@ -175,29 +99,7 @@ impl YfWarning {
                 key: Some(prefixed_key(prefix, key)),
                 reason,
             },
-            Self::CoercedPresentField {
-                endpoint,
-                path,
-                key,
-                coercion,
-            } => Self::CoercedPresentField {
-                endpoint,
-                path,
-                key: Some(prefixed_key(prefix, key)),
-                coercion,
-            },
-            Self::RepairedData {
-                endpoint,
-                item,
-                key,
-                repair,
-            } => Self::RepairedData {
-                endpoint,
-                item,
-                key: Some(prefixed_key(prefix, key)),
-                repair,
-            },
-            other => other,
+            other @ Self::ProviderFeatureUnavailable { .. } => other,
         }
     }
 }

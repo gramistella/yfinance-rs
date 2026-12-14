@@ -214,7 +214,7 @@ impl DownloadBuilder {
             resp.price_basis = self.back_adjust_price_basis(resp.price_basis);
             self.apply_rounding_if_enabled(&mut resp.candles, price_hint, currency_unit.as_ref());
 
-            let instrument = resolve_download_instrument(instrument, &sym, ctx)?;
+            let instrument = resolve_download_instrument(instrument, &sym)?;
 
             entries.push(DownloadEntry {
                 instrument,
@@ -446,17 +446,10 @@ fn rounded_price(
 fn resolve_download_instrument(
     instrument: Option<Instrument>,
     symbol: &str,
-    ctx: &mut ProjectionContext,
 ) -> Result<Instrument, YfError> {
     if let Some(instrument) = instrument {
         return Ok(instrument);
     }
-
-    ctx.repaired_data(
-        "download_entry",
-        Some(symbol),
-        "used untyped Yahoo download instrument because chart.meta.instrumentType was missing",
-    )?;
 
     Instrument::from_symbol(symbol, untyped_download_asset_kind()).map_err(|err| {
         YfError::InvalidParams(format!("invalid download symbol fallback {symbol}: {err}"))

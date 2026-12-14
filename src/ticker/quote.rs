@@ -5,14 +5,9 @@ use paft::fundamentals::statistics::KeyStatistics;
 
 use super::FastInfo;
 
-fn log_err<T>(
-    ctx: &mut ProjectionContext,
-    res: Result<T, YfError>,
-    name: &'static str,
-    symbol: &str,
-) -> Result<Option<T>, YfError> {
+fn log_err<T>(res: Result<T, YfError>, name: &'static str, symbol: &str) -> Option<T> {
     match res {
-        Ok(data) => Ok(Some(data)),
+        Ok(data) => Some(data),
         Err(e) => {
             crate::core::logging::trace_debug!(
                 symbol,
@@ -22,8 +17,7 @@ fn log_err<T>(
             );
             #[cfg(not(feature = "tracing"))]
             let _ = (name, symbol, &e);
-            ctx.suppressed_error(name, &e)?;
-            Ok(None)
+            None
         }
     }
 }
@@ -113,12 +107,7 @@ pub(crate) async fn fetch_key_statistics_with_diagnostics(
         Some(result) => result.to_key_statistics_with_context(&mut ctx)?,
         None => KeyStatistics::default(),
     };
-    let stats = match log_err(
-        &mut ctx,
-        quote_summary_res,
-        "quote_summary_key_statistics",
-        symbol,
-    )? {
+    let stats = match log_err(quote_summary_res, "quote_summary_key_statistics", symbol) {
         Some(quote_summary) => {
             let quote_summary = quote_summary.into_key_statistics_with_context(&mut ctx, symbol)?;
             quotes::merge_key_statistics(stats, &quote_summary)

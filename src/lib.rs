@@ -169,8 +169,7 @@ pub mod ticker;
 // Core types that are provider-specific
 pub use core::{
     Backoff, CacheEndpoint, CacheMode, HistoryRequest, HistoryService, ProjectionIssue,
-    RetryConfig, YfClient, YfClientBuilder, YfCurrencyInference, YfCurrencyPurpose, YfDiagnostics,
-    YfError, YfResponse, YfWarning,
+    RetryConfig, YfClient, YfClientBuilder, YfDiagnostics, YfError, YfResponse, YfWarning,
 };
 
 /// `DataFrame` conversion traits re-exported from `paft`.

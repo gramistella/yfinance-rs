@@ -10,7 +10,7 @@ use crate::core::{
     CallOptions, ProjectionContext, ProjectionIssue, YfClient, YfError, YfResponse,
     conversions::{string_to_insider_position, string_to_transaction_type},
     currency_resolver::{
-        CurrencyPurpose, ResolvedCurrencyUnit, TradingCurrencyEvidence, project_currency_resolution,
+        ResolvedCurrencyUnit, TradingCurrencyEvidence, project_currency_resolution,
     },
     diagnostics::{
         WireProjection, nonempty_string, optional_decimal_f64, optional_fraction_f64,
@@ -284,7 +284,6 @@ async fn optional_holder_value_currency(
     let projected = project_currency_resolution(
         ctx,
         symbol,
-        CurrencyPurpose::Trading,
         None,
         resolve_trading_currency(client, symbol, options).await,
     )?;
