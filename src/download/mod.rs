@@ -4,8 +4,8 @@ use crate::{
     core::client::normalize_symbols,
     core::conversions::f64_from_price_amount,
     core::{
-        CallOptions, Candle, Interval, ProjectionContext, ProjectionIssue, Range, YfClient,
-        YfError, YfResponse, currency_resolver::ResolvedCurrencyUnit,
+        CallOptions, Candle, Interval, Range, YfClient, YfError,
+        currency_resolver::ResolvedCurrencyUnit,
     },
     history::{HistoryBuilder, YahooHistoryResponse},
 };
@@ -17,7 +17,7 @@ use paft::market::responses::{
 use paft::money::PriceAmount;
 type DateRange = (chrono::DateTime<chrono::Utc>, chrono::DateTime<chrono::Utc>);
 type MaybeDateRange = Option<DateRange>;
-type DownloadFetchSuccess = (usize, String, YfResponse<YahooHistoryResponse>);
+type DownloadFetchSuccess = (usize, String, YahooHistoryResponse);
 type DownloadFetchFailure = (usize, String, YfError);
 type DownloadFetchResult = Result<DownloadFetchSuccess, DownloadFetchFailure>;
 const MAX_DECIMAL_SCALE: u32 = 28;
@@ -197,18 +197,16 @@ impl DownloadBuilder {
 
     fn process_joined_results(
         &self,
-        joined: Vec<(String, YfResponse<YahooHistoryResponse>)>,
-        ctx: &mut ProjectionContext,
+        joined: Vec<(String, YahooHistoryResponse)>,
     ) -> Result<DownloadResponse, YfError> {
         let mut entries: Vec<DownloadEntry> = Vec::with_capacity(joined.len());
         for (sym, response) in joined {
-            ctx.extend(response.diagnostics.with_key_prefix(&sym));
             let YahooHistoryResponse {
                 response: mut resp,
                 price_hint,
                 currency_unit,
                 instrument,
-            } = response.data;
+            } = response;
             // apply transforms to candles
             self.apply_back_adjust(&mut resp.candles);
             resp.price_basis = self.back_adjust_price_basis(resp.price_basis);
@@ -359,23 +357,10 @@ impl DownloadBuilder {
     /// Returns an error if parameters are invalid. A symbol whose fetch fails is left out of the
     /// response while successful symbols are still included.
     pub async fn run(&self) -> Result<DownloadResponse, YfError> {
-        Ok(self.run_with_diagnostics().await?.into_data())
-    }
-
-    /// Executes the download and returns projection diagnostics.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error if parameters are invalid. A symbol whose fetch fails is left out of the
-    /// response while successful symbols are still included.
-    pub(crate) async fn run_with_diagnostics(
-        &self,
-    ) -> Result<YfResponse<DownloadResponse>, YfError> {
         if self.symbols.is_empty() {
             return Err(YfError::InvalidParams("no symbols specified".into()));
         }
         let symbols = normalize_symbols(self.symbols.iter().map(String::as_str))?;
-        let mut ctx = ProjectionContext::new("download");
 
         let need_adjust_in_fetch = self.adjustment.fetches_adjusted_history();
         let period_dt = self.precompute_period_dt()?;
@@ -385,7 +370,7 @@ impl DownloadBuilder {
                 let hb = self.build_history_for_symbol(&sym, period_dt, need_adjust_in_fetch);
 
                 async move {
-                    match hb.fetch_full_yahoo_with_diagnostics().await {
+                    match hb.fetch_full_yahoo().await {
                         Ok(full) => Ok((index, sym, full)),
                         Err(err) => Err((index, sym, err)),
                     }
@@ -395,34 +380,17 @@ impl DownloadBuilder {
             .collect()
             .await;
 
-        let mut joined = Vec::with_capacity(results.len());
-        let mut failed = Vec::new();
-        for result in results {
-            match result {
-                Ok(success) => joined.push(success),
-                Err(failure) => failed.push(failure),
-            }
-        }
-
-        failed.sort_unstable_by_key(|(index, _, _)| *index);
-        for (_, sym, err) in failed {
-            ctx.dropped_item(
-                "download_entry",
-                Some(sym.as_str()),
-                ProjectionIssue::ProviderError {
-                    message: format!("history fetch failed: {err}"),
-                },
-            )?;
-        }
+        // A symbol whose fetch failed is left out of the response.
+        let mut joined: Vec<DownloadFetchSuccess> =
+            results.into_iter().filter_map(Result::ok).collect();
 
         joined.sort_unstable_by_key(|(index, _, _)| *index);
-        let joined: Vec<(String, YfResponse<YahooHistoryResponse>)> = joined
+        let joined = joined
             .into_iter()
             .map(|(_, sym, full)| (sym, full))
             .collect();
 
-        let response = self.process_joined_results(joined, &mut ctx)?;
-        Ok(ctx.finish(response))
+        self.process_joined_results(joined)
     }
 }
 

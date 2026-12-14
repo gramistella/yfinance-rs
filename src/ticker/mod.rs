@@ -18,7 +18,7 @@ use crate::profile::Profile;
 use crate::{
     EsgBuilder,
     core::client::RetryConfig,
-    core::{CacheMode, CallOptions, YfClient, YfError, YfResponse},
+    core::{CacheMode, CallOptions, YfClient, YfError},
     esg::EsgSummary,
     holders::HoldersBuilder,
     news::NewsBuilder,
@@ -215,30 +215,6 @@ impl Ticker {
         interval: Option<Interval>,
         prepost: bool,
     ) -> Result<Vec<Candle>, crate::core::YfError> {
-        Ok(self
-            .history_with_diagnostics(range, interval, prepost)
-            .await?
-            .into_data())
-    }
-
-    /// Fetches historical price candles with projection diagnostics.
-    ///
-    /// Prices are automatically adjusted for splits and dividends. For more control, use [`Self::history_builder`].
-    ///
-    /// # Arguments
-    /// * `range` - The relative time range for the data (e.g., `1y`, `6mo`). Defaults to `6mo` if `None`.
-    /// * `interval` - The time interval for each candle (e.g., `1d`, `1wk`). Defaults to `1d` if `None`.
-    /// * `prepost` - Whether to include pre-market and post-market data for intraday intervals.
-    ///
-    /// # Errors
-    ///
-    /// This method will return an error if the request fails, or the response cannot be parsed.
-    pub(crate) async fn history_with_diagnostics(
-        &self,
-        range: Option<Range>,
-        interval: Option<Interval>,
-        prepost: bool,
-    ) -> Result<YfResponse<Vec<Candle>>, YfError> {
         let mut hb = self.history_builder();
         if let Some(r) = range {
             hb = hb.range(r);
@@ -246,8 +222,11 @@ impl Ticker {
         if let Some(i) = interval {
             hb = hb.interval(i);
         }
-        hb = hb.auto_adjust(true).prepost(prepost).actions(true);
-        hb.fetch_with_diagnostics().await
+        hb.auto_adjust(true)
+            .prepost(prepost)
+            .actions(true)
+            .fetch()
+            .await
     }
 
     /// Fetches all corporate actions (dividends, splits, and capital gains) for the given range.
@@ -259,32 +238,16 @@ impl Ticker {
     /// This method will return an error if the request fails or the response cannot be parsed.
     #[cfg_attr(feature = "tracing", tracing::instrument(skip(self), err, fields(symbol = %self.symbol)))]
     pub async fn actions(&self, range: Option<Range>) -> Result<Vec<Action>, YfError> {
-        Ok(self.actions_with_diagnostics(range).await?.into_data())
-    }
-
-    /// Fetches all corporate actions with projection diagnostics.
-    ///
-    /// Defaults to the maximum available range if `None`.
-    ///
-    /// # Errors
-    ///
-    /// This method will return an error if the request fails, or the response cannot be parsed.
-    pub(crate) async fn actions_with_diagnostics(
-        &self,
-        range: Option<Range>,
-    ) -> Result<YfResponse<Vec<Action>>, YfError> {
         let mut hb = self.history_builder();
         hb = hb.range(range.unwrap_or(Range::Max));
-        Ok(hb
+        let mut actions = hb
             .auto_adjust(true)
             .actions(true)
-            .fetch_full_with_diagnostics()
+            .fetch_full()
             .await?
-            .map(|resp| {
-                let mut actions = resp.actions;
-                actions.sort_by_key(action_sort_key);
-                actions
-            }))
+            .actions;
+        actions.sort_by_key(action_sort_key);
+        Ok(actions)
     }
 
     /// Fetches the metadata associated with the ticker's historical data, such as timezone.
@@ -297,29 +260,11 @@ impl Ticker {
         &self,
         range: Option<Range>,
     ) -> Result<Option<HistoryMeta>, crate::core::YfError> {
-        Ok(self
-            .get_history_metadata_with_diagnostics(range)
-            .await?
-            .into_data())
-    }
-
-    /// Fetches the ticker's historical metadata with projection diagnostics.
-    ///
-    /// # Errors
-    ///
-    /// This method will return an error if the request fails, or the response cannot be parsed.
-    pub(crate) async fn get_history_metadata_with_diagnostics(
-        &self,
-        range: Option<Range>,
-    ) -> Result<YfResponse<Option<HistoryMeta>>, YfError> {
         let mut hb = self.history_builder();
         if let Some(r) = range {
             hb = hb.range(r);
         }
-        Ok(hb
-            .fetch_full_with_diagnostics()
-            .await?
-            .map(|resp| resp.meta))
+        Ok(hb.fetch_full().await?.meta)
     }
 
     /// Fetches the ISIN for the ticker by searching on markets.businessinsider.com.

@@ -13,7 +13,7 @@ use crate::core::{
         string_to_transaction_type,
     },
     currency_resolver::{ResolvedCurrencyUnit, TradingCurrencyEvidence},
-    diagnostics::{nonempty, nonempty_string, wire_raw},
+    projection::{nonempty, nonempty_string, wire_raw},
     quotesummary,
     wire::{RawDate, WireField},
 };

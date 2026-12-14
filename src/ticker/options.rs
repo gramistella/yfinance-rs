@@ -1,19 +1,16 @@
-use std::borrow::Cow;
-
 use serde::Deserialize;
 use serde_json::Value;
 use url::Url;
 
 use crate::{
-    ProjectionIssue, YfClient, YfError, YfResponse,
+    YfClient, YfError,
     core::{
-        CallOptions, ProjectionContext,
+        CallOptions,
         client::{CacheEndpoint, SymbolEndpoint, normalize_symbol},
+        conversions::decimal_from_f64,
         currency_resolver::{
-            CurrencyHints, ResolvedCurrencyUnit, TradingCurrencyEvidence,
-            project_currency_resolution,
+            CurrencyHints, ResolvedCurrency, ResolvedCurrencyUnit, TradingCurrencyEvidence,
         },
-        diagnostics::{WireProjection, optional_decimal_f64, required_wire_value},
         net,
         wire::{JsonU64, WireValue},
         yahoo_vocab::{first_parsed_yahoo_exchange, parse_yahoo_quote_type},
@@ -21,11 +18,10 @@ use crate::{
 };
 
 use super::model::{OptionChain, OptionContract};
-use chrono::{NaiveDate, TimeZone, Utc};
+use chrono::{TimeZone, Utc};
 use paft::NonNegativeDecimal;
 use paft::domain::{AssetKind, Instrument};
 use paft::market::options::{OptionContractKey, OptionSide};
-use paft::money::PriceAmount;
 
 /* ---------------- Public: expirations + chain ---------------- */
 
@@ -49,20 +45,7 @@ pub async fn option_chain(
     date: Option<i64>,
     options: &CallOptions,
 ) -> Result<OptionChain, YfError> {
-    Ok(option_chain_with_diagnostics(client, symbol, date, options)
-        .await?
-        .into_data())
-}
-
-#[allow(clippy::too_many_lines)]
-pub(crate) async fn option_chain_with_diagnostics(
-    client: &YfClient,
-    symbol: &str,
-    date: Option<i64>,
-    options: &CallOptions,
-) -> Result<YfResponse<OptionChain>, YfError> {
     let symbol = normalize_symbol(symbol)?;
-    let mut ctx = ProjectionContext::new("options");
     let (body, used_url) = fetch_options_raw(client, &symbol, date, options).await?;
     let env: OptEnvelope = serde_json::from_str(&body).map_err(YfError::json)?;
 
@@ -85,44 +68,30 @@ pub(crate) async fn option_chain_with_diagnostics(
     let raw_underlying_quote_type = quote_type_from_result(&first);
 
     let Some(od) = first.options.and_then(|mut v| v.pop()) else {
-        return Ok(ctx.finish(OptionChain {
-            contracts: vec![],
-            provider: (),
-        }));
+        return Ok(empty_chain());
     };
 
-    let expiration = od
-        .expiration_date
-        .optional_copied(&mut ctx, "expirationDate", Some(symbol.as_str()))?
-        .or_else(|| {
-            used_url.query().and_then(|q| {
-                q.split('&')
-                    .find_map(|kv| kv.strip_prefix("date=").and_then(|v| v.parse::<i64>().ok()))
-            })
-        });
+    let expiration = od.expiration_date.as_ref().copied().or_else(|| {
+        used_url.query().and_then(|q| {
+            q.split('&')
+                .find_map(|kv| kv.strip_prefix("date=").and_then(|v| v.parse::<i64>().ok()))
+        })
+    });
 
     if !option_date_has_contracts(&od) {
-        return Ok(ctx.finish(OptionChain {
-            contracts: vec![],
-            provider: (),
-        }));
+        return Ok(empty_chain());
     }
 
-    let currency = project_currency_resolution(
-        &mut ctx,
-        &symbol,
-        currency_from_response.as_deref(),
-        client
-            .resolve_trading_currency(
-                &symbol,
-                None,
-                TradingCurrencyEvidence::OptionsQuote(currency_from_response.as_deref()),
-                options,
-            )
-            .await,
-    )?;
-    let currency_issue = currency.issue().cloned();
-    let currency = currency.into_unit();
+    let currency = client
+        .resolve_trading_currency(
+            &symbol,
+            None,
+            TradingCurrencyEvidence::OptionsQuote(currency_from_response.as_deref()),
+            options,
+        )
+        .await
+        .ok()
+        .map(ResolvedCurrency::into_unit);
     let underlying = underlying_instrument(
         client,
         &symbol,
@@ -132,30 +101,24 @@ pub(crate) async fn option_chain_with_diagnostics(
     let projection = OptionProjectionContext {
         expiration,
         currency: currency.as_ref(),
-        currency_issue: currency_issue.as_ref(),
         underlying: &underlying,
     };
 
     let mut contracts = Vec::new();
-    project_option_side(
-        &mut ctx,
-        od.calls,
-        OptionSide::Call,
-        projection,
-        &mut contracts,
-    )?;
-    project_option_side(
-        &mut ctx,
-        od.puts,
-        OptionSide::Put,
-        projection,
-        &mut contracts,
-    )?;
+    project_option_side(od.calls, OptionSide::Call, projection, &mut contracts);
+    project_option_side(od.puts, OptionSide::Put, projection, &mut contracts);
 
-    Ok(ctx.finish(OptionChain {
+    Ok(OptionChain {
         contracts,
         provider: (),
-    }))
+    })
+}
+
+const fn empty_chain() -> OptionChain {
+    OptionChain {
+        contracts: Vec::new(),
+        provider: (),
+    }
 }
 
 fn underlying_instrument(
@@ -184,343 +147,84 @@ fn underlying_instrument(
 struct OptionProjectionContext<'a> {
     expiration: Option<i64>,
     currency: Option<&'a ResolvedCurrencyUnit>,
-    currency_issue: Option<&'a ProjectionIssue>,
     underlying: &'a Instrument,
 }
 
 fn project_option_side(
-    ctx: &mut ProjectionContext,
     side: Option<Vec<Value>>,
     option_side: OptionSide,
     projection: OptionProjectionContext<'_>,
     out: &mut Vec<OptionContract>,
-) -> Result<(), YfError> {
-    for (idx, contract) in side.unwrap_or_default().into_iter().enumerate() {
-        let contract = match OptContractNode::deserialize(&contract) {
-            Ok(contract) => contract,
-            Err(err) => {
-                let key = option_contract_diag_key_from_value(
-                    &contract,
-                    option_side,
-                    projection.expiration,
-                    idx,
-                );
-                ctx.dropped_item(
-                    "option_contract",
-                    Some(&key),
-                    ProjectionIssue::InvalidField {
-                        field: "contract",
-                        details: err.to_string(),
-                    },
-                )?;
-                continue;
-            }
-        };
-        if let Some(contract) = project_option_contract(ctx, &contract, option_side, projection)? {
-            out.push(contract);
-        }
-    }
-
-    Ok(())
+) {
+    out.extend(side.unwrap_or_default().into_iter().filter_map(|contract| {
+        let contract = OptContractNode::deserialize(&contract).ok()?;
+        project_option_contract(&contract, option_side, projection)
+    }));
 }
 
-#[allow(clippy::too_many_lines)]
 fn project_option_contract(
-    ctx: &mut ProjectionContext,
     contract: &OptContractNode,
     option_side: OptionSide,
     projection: OptionProjectionContext<'_>,
-) -> Result<Option<OptionContract>, YfError> {
-    let key_for_diag = option_contract_diag_key(contract, option_side, projection.expiration);
-    let contract_expiration =
-        contract
-            .expiration
-            .optional_copied(ctx, "expiration", key_for_diag.as_deref())?;
-    let Some(exp_ts) = contract_expiration.or(projection.expiration) else {
-        ctx.dropped_item(
-            "option_contract",
-            key_for_diag.as_deref(),
-            ProjectionIssue::MissingRequiredField {
-                field: "expiration",
-            },
-        )?;
-        return Ok(None);
-    };
-    let Some(exp_dt) = Utc.timestamp_opt(exp_ts, 0).single() else {
-        ctx.dropped_item(
-            "option_contract",
-            key_for_diag.as_deref(),
-            ProjectionIssue::InvalidField {
-                field: "expiration",
-                details: format!("invalid unix timestamp {exp_ts}"),
-            },
-        )?;
-        return Ok(None);
-    };
-    let Some(strike_raw) = required_wire_value(
-        ctx,
-        "option_contract",
-        key_for_diag.as_deref(),
-        "strike",
-        &contract.strike,
-    )?
-    .copied() else {
-        return Ok(None);
-    };
-    let Some(currency) = projection.currency else {
-        ctx.dropped_item(
-            "option_contract",
-            key_for_diag.as_deref(),
-            projection
-                .currency_issue
-                .cloned()
-                .unwrap_or(ProjectionIssue::CurrencyUnresolved),
-        )?;
-        return Ok(None);
-    };
-    let Some(strike) = currency.price_from_f64(strike_raw) else {
-        ctx.dropped_item(
-            "option_contract",
-            key_for_diag.as_deref(),
-            ProjectionIssue::ConversionFailed {
-                target: "option strike",
-            },
-        )?;
-        return Ok(None);
-    };
+) -> Option<OptionContract> {
+    let exp_ts = contract
+        .expiration
+        .as_ref()
+        .copied()
+        .or(projection.expiration)?;
+    let exp_dt = Utc.timestamp_opt(exp_ts, 0).single()?;
+    let strike_raw = contract.strike.as_ref().copied()?;
+    let currency = projection.currency?;
+    let strike = currency.price_from_f64(strike_raw)?;
 
-    let exp_date: NaiveDate = exp_dt.date_naive();
-    let mut key =
-        OptionContractKey::new(projection.underlying.clone(), option_side, strike, exp_date);
-    let key_for_diag = option_contract_diag_key(contract, option_side, Some(exp_ts));
-    if let Some(contract_instrument) =
-        optional_contract_instrument(ctx, key_for_diag.as_deref(), contract)?
+    let mut key = OptionContractKey::new(
+        projection.underlying.clone(),
+        option_side,
+        strike,
+        exp_dt.date_naive(),
+    );
+    if let Some(contract_instrument) = contract
+        .contract_symbol
+        .as_ref()
+        .and_then(|symbol| Instrument::from_symbol(symbol, AssetKind::Option).ok())
     {
         key = key.with_contract_instrument(contract_instrument);
     }
-    let last_price =
-        contract
-            .last_price
-            .optional_copied(ctx, "lastPrice", key_for_diag.as_deref())?;
-    let bid = contract
-        .bid
-        .optional_copied(ctx, "bid", key_for_diag.as_deref())?;
-    let ask = contract
-        .ask
-        .optional_copied(ctx, "ask", key_for_diag.as_deref())?;
-    let volume = contract.volume.optional_copied_map(
-        ctx,
-        "volume",
-        key_for_diag.as_deref(),
-        JsonU64::into_u64,
-    )?;
-    let open_interest = contract.open_interest.optional_copied_map(
-        ctx,
-        "openInterest",
-        key_for_diag.as_deref(),
-        JsonU64::into_u64,
-    )?;
-    let implied_volatility = contract.implied_volatility.optional_copied(
-        ctx,
-        "impliedVolatility",
-        key_for_diag.as_deref(),
-    )?;
-    let in_the_money =
-        contract
-            .in_the_money
-            .optional_copied(ctx, "inTheMoney", key_for_diag.as_deref())?;
-    let last_trade_date =
-        contract
-            .last_trade_date
-            .optional_copied(ctx, "lastTradeDate", key_for_diag.as_deref())?;
+    let option_price = |value: &WireValue<f64>| {
+        value
+            .as_ref()
+            .copied()
+            .and_then(|value| currency.price_amount_from_f64(value))
+    };
 
-    Ok(Some(OptionContract {
+    Some(OptionContract {
         key,
         currency: currency.currency().clone(),
-        price: optional_option_price(
-            ctx,
-            "lastPrice",
-            key_for_diag.as_deref(),
-            currency,
-            last_price,
-            "option last price",
-        )?,
-        bid: optional_option_price(
-            ctx,
-            "bid",
-            key_for_diag.as_deref(),
-            currency,
-            bid,
-            "option bid",
-        )?,
-        ask: optional_option_price(
-            ctx,
-            "ask",
-            key_for_diag.as_deref(),
-            currency,
-            ask,
-            "option ask",
-        )?,
-        volume,
-        open_interest,
-        implied_volatility: optional_non_negative_decimal_f64(
-            ctx,
-            "impliedVolatility",
-            key_for_diag.as_deref(),
-            implied_volatility,
-            "option implied volatility",
-        )?,
-        in_the_money,
+        price: option_price(&contract.last_price),
+        bid: option_price(&contract.bid),
+        ask: option_price(&contract.ask),
+        volume: contract.volume.as_ref().copied().map(JsonU64::into_u64),
+        open_interest: contract
+            .open_interest
+            .as_ref()
+            .copied()
+            .map(JsonU64::into_u64),
+        implied_volatility: contract
+            .implied_volatility
+            .as_ref()
+            .copied()
+            .and_then(decimal_from_f64)
+            .and_then(|decimal| NonNegativeDecimal::new(decimal).ok()),
+        in_the_money: contract.in_the_money.as_ref().copied(),
         expiration_at: Some(exp_dt),
-        last_trade_at: optional_option_timestamp(
-            ctx,
-            "lastTradeDate",
-            key_for_diag.as_deref(),
-            last_trade_date,
-        )?,
+        last_trade_at: contract
+            .last_trade_date
+            .as_ref()
+            .copied()
+            .and_then(|value| Utc.timestamp_opt(value, 0).single()),
         greeks: None,
         provider: (),
-    }))
-}
-
-fn optional_contract_instrument(
-    ctx: &mut ProjectionContext,
-    key: Option<&str>,
-    contract: &OptContractNode,
-) -> Result<Option<Instrument>, YfError> {
-    let Some(symbol) = contract
-        .contract_symbol
-        .optional_cloned(ctx, "contractSymbol", key)?
-    else {
-        return Ok(None);
-    };
-    match Instrument::from_symbol(&symbol, AssetKind::Option) {
-        Ok(instrument) => Ok(Some(instrument)),
-        Err(err) => {
-            ctx.omitted_present_field(
-                "contractSymbol",
-                key,
-                ProjectionIssue::InvalidField {
-                    field: "contractSymbol",
-                    details: err.to_string(),
-                },
-            )?;
-            Ok(None)
-        }
-    }
-}
-
-fn optional_option_price(
-    ctx: &mut ProjectionContext,
-    path: &'static str,
-    key: Option<&str>,
-    currency: &ResolvedCurrencyUnit,
-    value: Option<f64>,
-    target: &'static str,
-) -> Result<Option<PriceAmount>, YfError> {
-    let Some(value) = value else {
-        return Ok(None);
-    };
-    let Some(price) = currency.price_amount_from_f64(value) else {
-        ctx.omitted_present_field(path, key, ProjectionIssue::ConversionFailed { target })?;
-        return Ok(None);
-    };
-    Ok(Some(price))
-}
-
-fn optional_non_negative_decimal_f64(
-    ctx: &mut ProjectionContext,
-    path: &'static str,
-    key: Option<&str>,
-    value: Option<f64>,
-    target: &'static str,
-) -> Result<Option<NonNegativeDecimal>, YfError> {
-    let Some(decimal) = optional_decimal_f64(ctx, path, key, value, target)? else {
-        return Ok(None);
-    };
-    if let Ok(value) = NonNegativeDecimal::new(decimal) {
-        Ok(Some(value))
-    } else {
-        ctx.omitted_present_field(path, key, ProjectionIssue::ConversionFailed { target })?;
-        Ok(None)
-    }
-}
-
-fn optional_option_timestamp(
-    ctx: &mut ProjectionContext,
-    path: &'static str,
-    key: Option<&str>,
-    value: Option<i64>,
-) -> Result<Option<chrono::DateTime<Utc>>, YfError> {
-    let Some(value) = value else {
-        return Ok(None);
-    };
-    let Some(timestamp) = Utc.timestamp_opt(value, 0).single() else {
-        ctx.omitted_present_field(
-            path,
-            key,
-            ProjectionIssue::InvalidField {
-                field: path,
-                details: format!("invalid unix timestamp {value}"),
-            },
-        )?;
-        return Ok(None);
-    };
-    Ok(Some(timestamp))
-}
-
-fn option_contract_diag_key(
-    contract: &OptContractNode,
-    option_side: OptionSide,
-    expiration: Option<i64>,
-) -> Option<Cow<'_, str>> {
-    contract
-        .contract_symbol
-        .as_str()
-        .map(Cow::Borrowed)
-        .or_else(|| {
-            let side = match option_side {
-                OptionSide::Call => "call",
-                OptionSide::Put => "put",
-            };
-            Some(Cow::Owned(format!(
-                "{side}:{}@{}",
-                contract
-                    .strike
-                    .as_ref()
-                    .map_or_else(|| "?".to_string(), ToString::to_string),
-                contract
-                    .expiration
-                    .as_ref()
-                    .copied()
-                    .or(expiration)
-                    .map_or_else(|| "?".to_string(), |expiration| expiration.to_string())
-            )))
-        })
-}
-
-fn option_contract_diag_key_from_value(
-    contract: &Value,
-    option_side: OptionSide,
-    expiration: Option<i64>,
-    idx: usize,
-) -> String {
-    if let Some(symbol) = contract
-        .get("contractSymbol")
-        .and_then(serde_json::Value::as_str)
-        .map(str::trim)
-        .filter(|symbol| !symbol.is_empty())
-    {
-        return symbol.to_string();
-    }
-
-    let side = match option_side {
-        OptionSide::Call => "call",
-        OptionSide::Put => "put",
-    };
-    let expiration =
-        expiration.map_or_else(|| "?".to_string(), |expiration| expiration.to_string());
-    format!("{side}[{idx}]@{expiration}")
+    })
 }
 
 fn underlying_instrument_from_result(node: &OptResultNode) -> Option<Instrument> {

@@ -1,7 +1,4 @@
-use crate::core::{
-    ProjectionContext, ProjectionIssue, YfError, conversions::i64_to_date,
-    currency_resolver::ResolvedCurrencyUnit,
-};
+use crate::core::{conversions::i64_to_date, currency_resolver::ResolvedCurrencyUnit};
 use crate::history::wire::Events;
 use paft::Decimal;
 use paft::market::action::Action;
@@ -36,191 +33,73 @@ impl SplitRatio {
     }
 }
 
-#[allow(clippy::too_many_lines)]
 pub fn extract_actions(
     events: Option<&Events>,
     default_currency: Option<&ResolvedCurrencyUnit>,
-    ctx: &mut ProjectionContext,
-) -> Result<ExtractedActions, YfError> {
+) -> ExtractedActions {
     let mut out: Vec<Action> = Vec::new();
     let mut split_events: Vec<(i64, SplitRatio)> = Vec::new();
 
     let Some(ev) = events else {
-        return Ok((out, split_events));
+        return (out, split_events);
     };
 
-    if let Some(divs) = ev.dividends.as_ref() {
-        for (k, d) in divs {
-            let Some(ts) = event_timestamp(k, d.date) else {
-                ctx.dropped_item(
-                    "dividend",
-                    Some(k.as_str()),
-                    ProjectionIssue::MissingRequiredField { field: "date" },
-                )?;
-                continue;
-            };
-            let date = match i64_to_date(ts) {
-                Ok(date) => date,
-                Err(err) => {
-                    ctx.dropped_item(
-                        "dividend",
-                        Some(k.as_str()),
-                        ProjectionIssue::InvalidField {
-                            field: "date",
-                            details: err.to_string(),
-                        },
-                    )?;
-                    continue;
-                }
-            };
-            let Some(amount) = d.amount else {
-                ctx.dropped_item(
-                    "dividend",
-                    Some(k.as_str()),
-                    ProjectionIssue::MissingRequiredField { field: "amount" },
-                )?;
-                continue;
-            };
-            let currency = match event_currency(d.currency.as_deref(), default_currency) {
-                Ok(Some(currency)) => currency,
-                Ok(None) => {
-                    ctx.dropped_item(
-                        "dividend",
-                        Some(k.as_str()),
-                        ProjectionIssue::CurrencyUnresolved,
-                    )?;
-                    continue;
-                }
-                Err(reason) => {
-                    ctx.dropped_item("dividend", Some(k.as_str()), reason)?;
-                    continue;
-                }
-            };
-            let Some(amount) = currency.price_from_f64(amount) else {
-                ctx.dropped_item(
-                    "dividend",
-                    Some(k.as_str()),
-                    ProjectionIssue::ConversionFailed {
-                        target: "dividend amount",
-                    },
-                )?;
-                continue;
-            };
-            out.push(Action::Dividend { date, amount });
-        }
+    for (k, d) in ev.dividends.iter().flatten() {
+        let Some((date, amount)) =
+            priced_event(k, d.date, d.amount, d.currency.as_deref(), default_currency)
+        else {
+            continue;
+        };
+        out.push(Action::Dividend { date, amount });
     }
 
-    if let Some(gains) = ev.capital_gains.as_ref() {
-        for (k, g) in gains {
-            let Some(ts) = event_timestamp(k, g.date) else {
-                ctx.dropped_item(
-                    "capital_gain",
-                    Some(k.as_str()),
-                    ProjectionIssue::MissingRequiredField { field: "date" },
-                )?;
-                continue;
-            };
-            let date = match i64_to_date(ts) {
-                Ok(date) => date,
-                Err(err) => {
-                    ctx.dropped_item(
-                        "capital_gain",
-                        Some(k.as_str()),
-                        ProjectionIssue::InvalidField {
-                            field: "date",
-                            details: err.to_string(),
-                        },
-                    )?;
-                    continue;
-                }
-            };
-            let Some(amount) = g.amount else {
-                ctx.dropped_item(
-                    "capital_gain",
-                    Some(k.as_str()),
-                    ProjectionIssue::MissingRequiredField { field: "amount" },
-                )?;
-                continue;
-            };
-            let currency = match event_currency(g.currency.as_deref(), default_currency) {
-                Ok(Some(currency)) => currency,
-                Ok(None) => {
-                    ctx.dropped_item(
-                        "capital_gain",
-                        Some(k.as_str()),
-                        ProjectionIssue::CurrencyUnresolved,
-                    )?;
-                    continue;
-                }
-                Err(reason) => {
-                    ctx.dropped_item("capital_gain", Some(k.as_str()), reason)?;
-                    continue;
-                }
-            };
-            let Some(gain) = currency.price_from_f64(amount) else {
-                ctx.dropped_item(
-                    "capital_gain",
-                    Some(k.as_str()),
-                    ProjectionIssue::ConversionFailed {
-                        target: "capital gain amount",
-                    },
-                )?;
-                continue;
-            };
-            out.push(Action::CapitalGain { date, gain });
-        }
+    for (k, g) in ev.capital_gains.iter().flatten() {
+        let Some((date, gain)) =
+            priced_event(k, g.date, g.amount, g.currency.as_deref(), default_currency)
+        else {
+            continue;
+        };
+        out.push(Action::CapitalGain { date, gain });
     }
 
-    if let Some(splits) = ev.splits.as_ref() {
-        for (k, s) in splits {
-            let Some(ts) = event_timestamp(k, s.date) else {
-                ctx.dropped_item(
-                    "split",
-                    Some(k.as_str()),
-                    ProjectionIssue::MissingRequiredField { field: "date" },
-                )?;
-                continue;
-            };
-            let date = match i64_to_date(ts) {
-                Ok(date) => date,
-                Err(err) => {
-                    ctx.dropped_item(
-                        "split",
-                        Some(k.as_str()),
-                        ProjectionIssue::InvalidField {
-                            field: "date",
-                            details: err.to_string(),
-                        },
-                    )?;
-                    continue;
-                }
-            };
-            let Some(split_ratio) = normalize_split_event(s) else {
-                ctx.dropped_item(
-                    "split",
-                    Some(k.as_str()),
-                    ProjectionIssue::InvalidField {
-                        field: "splitRatio",
-                        details: "missing, zero, negative, non-finite, or too large".into(),
-                    },
-                )?;
-                continue;
-            };
+    for (k, s) in ev.splits.iter().flatten() {
+        let Some(ts) = event_timestamp(k, s.date) else {
+            continue;
+        };
+        let Ok(date) = i64_to_date(ts) else {
+            continue;
+        };
+        let Some(split_ratio) = normalize_split_event(s) else {
+            continue;
+        };
 
-            out.push(Action::Split {
-                date,
-                numerator: split_ratio.numerator(),
-                denominator: split_ratio.denominator(),
-            });
+        out.push(Action::Split {
+            date,
+            numerator: split_ratio.numerator(),
+            denominator: split_ratio.denominator(),
+        });
 
-            split_events.push((ts, split_ratio));
-        }
+        split_events.push((ts, split_ratio));
     }
 
     out.sort_by_key(action_sort_key);
     split_events.sort_by_key(|(ts, _)| *ts);
 
-    Ok((out, split_events))
+    (out, split_events)
+}
+
+/// The date and priced amount of a dividend or capital gain, or `None` when the event has no
+/// usable date, amount or currency.
+fn priced_event(
+    key: &str,
+    date: Option<i64>,
+    amount: Option<f64>,
+    code: Option<&str>,
+    default_currency: Option<&ResolvedCurrencyUnit>,
+) -> Option<(chrono::NaiveDate, paft::money::Price)> {
+    let date = i64_to_date(event_timestamp(key, date)?).ok()?;
+    let currency = event_currency(code, default_currency)?;
+    Some((date, currency.price_from_f64(amount?)?))
 }
 
 const fn action_sort_key(action: &Action) -> (bool, chrono::NaiveDate) {
@@ -235,16 +114,11 @@ const fn action_sort_key(action: &Action) -> (bool, chrono::NaiveDate) {
 fn event_currency(
     code: Option<&str>,
     default_currency: Option<&ResolvedCurrencyUnit>,
-) -> Result<Option<ResolvedCurrencyUnit>, ProjectionIssue> {
-    let Some(code) = code.map(str::trim).filter(|code| !code.is_empty()) else {
-        return Ok(default_currency.cloned());
-    };
-
-    ResolvedCurrencyUnit::from_code(code)
-        .map(Some)
-        .ok_or_else(|| ProjectionIssue::InvalidCurrency {
-            code: code.to_string(),
-        })
+) -> Option<ResolvedCurrencyUnit> {
+    match code.map(str::trim).filter(|code| !code.is_empty()) {
+        Some(code) => ResolvedCurrencyUnit::from_code(code),
+        None => default_currency.cloned(),
+    }
 }
 
 fn event_timestamp(key: &str, date: Option<i64>) -> Option<i64> {

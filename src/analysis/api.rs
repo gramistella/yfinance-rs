@@ -9,7 +9,7 @@ use crate::{
         currency_resolver::{
             AnalystEstimateCurrencyEvidence, CurrencyHints, ResolvedCurrency, ResolvedCurrencyUnit,
         },
-        diagnostics::{nonempty, wire_raw},
+        projection::{nonempty, wire_raw},
         wire::{BorrowedWireValue, RawNum, WireValue},
     },
 };

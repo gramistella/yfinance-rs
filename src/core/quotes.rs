@@ -13,9 +13,10 @@ use crate::{
         client::{CacheEndpoint, normalize_symbols},
         conversions::{decimal_from_f64, i64_to_date, i64_to_datetime, quantity_from_u64},
         currency_resolver::{CurrencyHints, ResolvedCurrencyUnit},
-        diagnostics::wire_raw,
         models::{FastInfo, MovingAverages},
-        net, quotesummary,
+        net,
+        projection::wire_raw,
+        quotesummary,
         wire::{
             JsonDecimal, JsonU64, RawDate, RawDecimal, RawNum, RawNumU64, WireField, WireValue,
         },

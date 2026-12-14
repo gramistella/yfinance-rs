@@ -306,6 +306,7 @@ impl ResolvedCurrency {
         self
     }
 
+    #[cfg(test)]
     pub(super) fn invalid_evidence(&self) -> &[InvalidCurrencyEvidence] {
         &self.invalid_evidence
     }

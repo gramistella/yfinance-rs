@@ -3,14 +3,13 @@ use super::{
     CurrencyHints, DirectCurrencyField, ReportingCurrencyEvidence, ResolvedCurrency,
     ResolvedCurrencyUnit, TradingCurrencyEvidence,
     hints::CurrencyHintField,
-    project_currency_resolution,
     types::{
         CurrencyAcquisition, CurrencyEnrichmentSource, CurrencyEvidence, CurrencyInference,
         ProviderCurrencySource, TrustedCurrencyEvidence,
     },
 };
 use crate::core::{
-    CallOptions, ProjectionContext, ProjectionIssue, YfClient, YfWarning,
+    CallOptions, YfClient,
     client::{Backoff, CacheMode, RetryConfig},
 };
 use httpmock::{Method::GET, MockServer};
@@ -475,47 +474,6 @@ async fn invalid_reporting_quote_hint_falls_back_to_quote_summary_hint() {
             .collect::<Vec<_>>(),
         vec![("financialCurrency", "!!!")]
     );
-
-    let mut ctx = ProjectionContext::new("currency_test");
-    let projected = project_currency_resolution(&mut ctx, "BAD", None, Ok(resolved))
-        .expect("best-effort projection should keep valid fallback currency");
-    assert!(projected.into_unit().is_some());
-
-    let response = ctx.finish(());
-    assert!(response.diagnostics.warnings.iter().any(|warning| {
-        matches!(
-            warning,
-            YfWarning::OmittedPresentField {
-                endpoint: "currency_test",
-                path: "financialCurrency",
-                key: Some(key),
-                reason: ProjectionIssue::InvalidCurrency { code },
-            } if key == "BAD" && code == "!!!"
-        )
-    }));
-}
-
-#[tokio::test]
-async fn invalid_direct_currency_projects_as_omitted_data() {
-    let mut ctx = ProjectionContext::new("currency_test");
-
-    let projected = project_currency_resolution(
-        &mut ctx,
-        "TEST",
-        Some("!!!"),
-        Err(crate::core::YfError::InvalidData(
-            "invalid reporting currency code for TEST from financialCurrency: !!!".to_string(),
-        )),
-    )
-    .expect("best-effort projection should not hard fail invalid direct provider code");
-
-    assert_eq!(
-        projected.issue(),
-        Some(&ProjectionIssue::InvalidCurrency {
-            code: "!!!".to_string()
-        })
-    );
-    assert!(projected.into_unit().is_none());
 }
 
 #[tokio::test]
