@@ -4,152 +4,51 @@ use serde::Deserialize;
 use serde_json::Value;
 use url::Url;
 
+use crate::core::CallOptions;
 use crate::core::client::CacheEndpoint;
-use crate::core::diagnostics::{WireProjection, required_wire_value};
 use crate::core::wire::WireValue;
 use crate::core::yahoo_vocab::{parse_yahoo_exchange, parse_yahoo_quote_type};
-use crate::core::{CallOptions, ProjectionContext};
-use crate::{ProjectionIssue, YfClient, YfError, YfResponse};
+use crate::{YfClient, YfError};
 
-#[allow(clippy::too_many_lines)]
-fn parse_search_body(body: &str, ctx: &mut ProjectionContext) -> Result<SearchResponse, YfError> {
+fn parse_search_body(body: &str) -> Result<SearchResponse, YfError> {
     let env: V1SearchEnvelope = serde_json::from_str(body).map_err(YfError::json)?;
 
     let quotes = env
         .quotes
         .ok_or_else(|| YfError::MissingData("search quotes missing".into()))?;
-    let mut results = Vec::new();
-    for (idx, q) in quotes.into_iter().enumerate() {
-        let raw_key = Some(search_quote_diag_key(&q, idx));
-        let q = match serde_json::from_value::<V1SearchQuote>(q) {
-            Ok(q) => q,
-            Err(err) => {
-                ctx.dropped_item(
-                    "search_result",
-                    raw_key.as_deref(),
-                    ProjectionIssue::InvalidField {
-                        field: "quote",
-                        details: err.to_string(),
-                    },
-                )?;
-                continue;
-            }
-        };
-        let key = q
-            .symbol
-            .as_ref()
-            .map(|symbol| symbol.trim().to_string())
-            .or(raw_key);
-        let Some(sym) =
-            required_wire_value(ctx, "search_result", key.as_deref(), "symbol", &q.symbol)?
-                .map(|sym| sym.trim().to_string())
-        else {
-            continue;
-        };
-        if sym.is_empty() {
-            ctx.dropped_item(
-                "search_result",
-                key.as_deref(),
-                ProjectionIssue::MissingRequiredField { field: "symbol" },
-            )?;
-            continue;
-        }
-        let shortname =
-            q.shortname
-                .optional_cloned(ctx, "quotes[].shortname", Some(sym.as_str()))?;
-        let longname = q
-            .longname
-            .optional_cloned(ctx, "quotes[].longname", Some(sym.as_str()))?;
-        let quote_type =
-            q.quote_type
-                .optional_cloned(ctx, "quotes[].quoteType", Some(sym.as_str()))?;
-        let exchange = q
-            .exchange
-            .optional_cloned(ctx, "quotes[].exchange", Some(sym.as_str()))?;
-        let exchange_opt = match exchange
-            .as_deref()
-            .map(str::trim)
-            .filter(|exchange| !exchange.is_empty())
-        {
-            Some(exchange) => match parse_yahoo_exchange(exchange) {
-                Ok(exchange) => Some(exchange),
-                Err(err) => {
-                    ctx.omitted_present_field(
-                        "quotes[].exchange",
-                        Some(sym.as_str()),
-                        ProjectionIssue::InvalidField {
-                            field: "exchange",
-                            details: err.to_string(),
-                        },
-                    )?;
-                    None
-                }
-            },
-            None => None,
-        };
-        let kind = match quote_type
-            .as_deref()
-            .map(parse_yahoo_quote_type)
-            .transpose()
-        {
-            Ok(Some(kind)) => kind,
-            Ok(None) => {
-                ctx.dropped_item(
-                    "search_result",
-                    Some(sym.as_str()),
-                    ProjectionIssue::MissingRequiredField { field: "quoteType" },
-                )?;
-                continue;
-            }
-            Err(err) => {
-                ctx.dropped_item(
-                    "search_result",
-                    Some(sym.as_str()),
-                    ProjectionIssue::InvalidField {
-                        field: "quoteType",
-                        details: err.to_string(),
-                    },
-                )?;
-                continue;
-            }
-        };
-
-        let instrument = match exchange_opt {
-            Some(exchange) => Instrument::from_symbol_and_exchange(&sym, exchange, kind),
-            None => Instrument::from_symbol(&sym, kind),
-        };
-        let Ok(instrument) = instrument else {
-            ctx.dropped_item(
-                "search_result",
-                Some(sym.as_str()),
-                ProjectionIssue::InvalidField {
-                    field: "symbol",
-                    details: "invalid instrument symbol".into(),
-                },
-            )?;
-            continue;
-        };
-
-        results.push(SearchResult {
-            instrument,
-            name: longname.or(shortname),
-            provider: (),
-        });
-    }
 
     Ok(SearchResponse {
-        results,
+        results: quotes.into_iter().filter_map(parse_search_quote).collect(),
         provider: (),
     })
 }
 
-fn search_quote_diag_key(value: &Value, idx: usize) -> String {
-    value
-        .get("symbol")
-        .and_then(serde_json::Value::as_str)
-        .map(str::trim)
-        .filter(|symbol| !symbol.is_empty())
-        .map_or_else(|| format!("quotes[{idx}]"), ToString::to_string)
+/// Projects one quote into a result, or `None` when the symbol or quote type is unusable.
+fn parse_search_quote(value: Value) -> Option<SearchResult> {
+    let q = serde_json::from_value::<V1SearchQuote>(value).ok()?;
+    let sym = q.symbol.as_ref()?.trim();
+    if sym.is_empty() {
+        return None;
+    }
+
+    let exchange = q
+        .exchange
+        .as_ref()
+        .map(|exchange| exchange.trim())
+        .filter(|exchange| !exchange.is_empty())
+        .and_then(|exchange| parse_yahoo_exchange(exchange).ok());
+    let kind = parse_yahoo_quote_type(q.quote_type.as_ref()?).ok()?;
+    let instrument = match exchange {
+        Some(exchange) => Instrument::from_symbol_and_exchange(sym, exchange, kind),
+        None => Instrument::from_symbol(sym, kind),
+    }
+    .ok()?;
+
+    Some(SearchResult {
+        instrument,
+        name: q.longname.as_ref().or(q.shortname.as_ref()).cloned(),
+        provider: (),
+    })
 }
 
 /* ---------------- Public API ---------------- */
@@ -245,19 +144,7 @@ impl SearchBuilder {
     /// fails, the API returns a non-successful status code, or the response body
     /// cannot be parsed as a valid search result.
     pub async fn fetch(&self) -> Result<SearchResponse, crate::core::YfError> {
-        Ok(self.fetch_with_diagnostics().await?.into_data())
-    }
-
-    /// Executes the search request with projection diagnostics.
-    ///
-    /// # Errors
-    ///
-    /// This method will return an error if the query is empty, the request fails, or the response cannot be parsed.
-    pub(crate) async fn fetch_with_diagnostics(
-        &self,
-    ) -> Result<YfResponse<SearchResponse>, YfError> {
         let query = self.validate_query()?;
-        let mut ctx = ProjectionContext::new("search");
         let mut url = self.base.clone();
         Self::append_query_params(
             &mut url,
@@ -290,8 +177,7 @@ impl SearchBuilder {
         )
         .await?;
 
-        let data = parse_search_body(&body, &mut ctx)?;
-        Ok(ctx.finish(data))
+        parse_search_body(&body)
     }
 
     fn validate_query(&self) -> Result<&str, YfError> {

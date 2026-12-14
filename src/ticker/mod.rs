@@ -199,18 +199,7 @@ impl Ticker {
     ///
     /// This method will return an error if the request fails, or the response cannot be parsed.
     pub async fn news(&self) -> Result<Vec<NewsArticle>, YfError> {
-        Ok(self.news_with_diagnostics().await?.into_data())
-    }
-
-    /// Fetches the latest news articles with projection diagnostics.
-    ///
-    /// # Errors
-    ///
-    /// This method will return an error if the request fails.
-    pub(crate) async fn news_with_diagnostics(
-        &self,
-    ) -> Result<YfResponse<Vec<NewsArticle>>, YfError> {
-        self.news_builder().fetch_with_diagnostics().await
+        self.news_builder().fetch().await
     }
 
     /* ---------------- History helpers ---------------- */
