@@ -616,26 +616,8 @@ impl Ticker {
         &self,
         override_currency: Option<Currency>,
     ) -> Result<Vec<IncomeStatementRow>, YfError> {
-        Ok(self
-            .income_stmt_with_diagnostics(override_currency)
-            .await?
-            .into_data())
-    }
-
-    /// Fetches the annual income statement with projection diagnostics.
-    ///
-    /// Provide `Some(currency)` to override the auto-resolved reporting currency for this call;
-    /// pass `None` to enrich currency metadata from Yahoo and infer only when needed.
-    ///
-    /// # Errors
-    ///
-    /// This method will return an error if the request fails.
-    pub(crate) async fn income_stmt_with_diagnostics(
-        &self,
-        override_currency: Option<Currency>,
-    ) -> Result<YfResponse<Vec<IncomeStatementRow>>, YfError> {
         self.fundamentals_builder()
-            .income_statement_with_diagnostics(false, override_currency)
+            .income_statement(false, override_currency)
             .await
     }
 
@@ -651,26 +633,8 @@ impl Ticker {
         &self,
         override_currency: Option<Currency>,
     ) -> Result<Vec<IncomeStatementRow>, YfError> {
-        Ok(self
-            .quarterly_income_stmt_with_diagnostics(override_currency)
-            .await?
-            .into_data())
-    }
-
-    /// Fetches the quarterly income statement with projection diagnostics.
-    ///
-    /// Provide `Some(currency)` to override the auto-resolved reporting currency for this call;
-    /// pass `None` to enrich currency metadata from Yahoo and infer only when needed.
-    ///
-    /// # Errors
-    ///
-    /// This method will return an error if the request fails.
-    pub(crate) async fn quarterly_income_stmt_with_diagnostics(
-        &self,
-        override_currency: Option<Currency>,
-    ) -> Result<YfResponse<Vec<IncomeStatementRow>>, YfError> {
         self.fundamentals_builder()
-            .income_statement_with_diagnostics(true, override_currency)
+            .income_statement(true, override_currency)
             .await
     }
 
@@ -685,9 +649,8 @@ impl Ticker {
     pub async fn ttm_income_stmt(&self) -> Result<Option<IncomeStatementRow>, YfError> {
         let rows = self
             .fundamentals_builder()
-            .income_statement_for_period_with_diagnostics(StatementPeriod::Trailing, None)
-            .await?
-            .into_data();
+            .income_statement_for_period(StatementPeriod::Trailing, None)
+            .await?;
         // Rows come newest first.
         Ok(rows.into_iter().next())
     }
@@ -704,26 +667,8 @@ impl Ticker {
         &self,
         override_currency: Option<Currency>,
     ) -> Result<Vec<BalanceSheetRow>, YfError> {
-        Ok(self
-            .balance_sheet_with_diagnostics(override_currency)
-            .await?
-            .into_data())
-    }
-
-    /// Fetches the annual balance sheet with projection diagnostics.
-    ///
-    /// Provide `Some(currency)` to override the auto-resolved reporting currency for this call;
-    /// pass `None` to enrich currency metadata from Yahoo and infer only when needed.
-    ///
-    /// # Errors
-    ///
-    /// This method will return an error if the request fails.
-    pub(crate) async fn balance_sheet_with_diagnostics(
-        &self,
-        override_currency: Option<Currency>,
-    ) -> Result<YfResponse<Vec<BalanceSheetRow>>, YfError> {
         self.fundamentals_builder()
-            .balance_sheet_with_diagnostics(false, override_currency)
+            .balance_sheet(false, override_currency)
             .await
     }
 
@@ -739,26 +684,8 @@ impl Ticker {
         &self,
         override_currency: Option<Currency>,
     ) -> Result<Vec<BalanceSheetRow>, YfError> {
-        Ok(self
-            .quarterly_balance_sheet_with_diagnostics(override_currency)
-            .await?
-            .into_data())
-    }
-
-    /// Fetches the quarterly balance sheet with projection diagnostics.
-    ///
-    /// Provide `Some(currency)` to override the auto-resolved reporting currency for this call;
-    /// pass `None` to enrich currency metadata from Yahoo and infer only when needed.
-    ///
-    /// # Errors
-    ///
-    /// This method will return an error if the request fails.
-    pub(crate) async fn quarterly_balance_sheet_with_diagnostics(
-        &self,
-        override_currency: Option<Currency>,
-    ) -> Result<YfResponse<Vec<BalanceSheetRow>>, YfError> {
         self.fundamentals_builder()
-            .balance_sheet_with_diagnostics(true, override_currency)
+            .balance_sheet(true, override_currency)
             .await
     }
 
@@ -774,26 +701,8 @@ impl Ticker {
         &self,
         override_currency: Option<Currency>,
     ) -> Result<Vec<CashflowRow>, YfError> {
-        Ok(self
-            .cashflow_with_diagnostics(override_currency)
-            .await?
-            .into_data())
-    }
-
-    /// Fetches the annual cash flow statement with projection diagnostics.
-    ///
-    /// Provide `Some(currency)` to override the auto-resolved reporting currency for this call;
-    /// pass `None` to enrich currency metadata from Yahoo and infer only when needed.
-    ///
-    /// # Errors
-    ///
-    /// This method will return an error if the request fails.
-    pub(crate) async fn cashflow_with_diagnostics(
-        &self,
-        override_currency: Option<Currency>,
-    ) -> Result<YfResponse<Vec<CashflowRow>>, YfError> {
         self.fundamentals_builder()
-            .cashflow_with_diagnostics(false, override_currency)
+            .cashflow(false, override_currency)
             .await
     }
 
@@ -809,26 +718,8 @@ impl Ticker {
         &self,
         override_currency: Option<Currency>,
     ) -> Result<Vec<CashflowRow>, YfError> {
-        Ok(self
-            .quarterly_cashflow_with_diagnostics(override_currency)
-            .await?
-            .into_data())
-    }
-
-    /// Fetches the quarterly cash flow statement with projection diagnostics.
-    ///
-    /// Provide `Some(currency)` to override the auto-resolved reporting currency for this call;
-    /// pass `None` to enrich currency metadata from Yahoo and infer only when needed.
-    ///
-    /// # Errors
-    ///
-    /// This method will return an error if the request fails.
-    pub(crate) async fn quarterly_cashflow_with_diagnostics(
-        &self,
-        override_currency: Option<Currency>,
-    ) -> Result<YfResponse<Vec<CashflowRow>>, YfError> {
         self.fundamentals_builder()
-            .cashflow_with_diagnostics(true, override_currency)
+            .cashflow(true, override_currency)
             .await
     }
 
@@ -843,9 +734,8 @@ impl Ticker {
     pub async fn ttm_cashflow(&self) -> Result<Option<CashflowRow>, YfError> {
         let rows = self
             .fundamentals_builder()
-            .cashflow_for_period_with_diagnostics(StatementPeriod::Trailing, None)
-            .await?
-            .into_data();
+            .cashflow_for_period(StatementPeriod::Trailing, None)
+            .await?;
         // Rows come newest first.
         Ok(rows.into_iter().next())
     }
@@ -859,26 +749,8 @@ impl Ticker {
     ///
     /// This method will return an error if the request fails or the response cannot be parsed.
     pub async fn earnings(&self, override_currency: Option<Currency>) -> Result<Earnings, YfError> {
-        Ok(self
-            .earnings_with_diagnostics(override_currency)
-            .await?
-            .into_data())
-    }
-
-    /// Fetches earnings history and estimates with projection diagnostics.
-    ///
-    /// Provide `Some(currency)` to override the auto-resolved reporting currency for this call;
-    /// pass `None` to enrich currency metadata from Yahoo and infer only when needed.
-    ///
-    /// # Errors
-    ///
-    /// This method will return an error if the request fails.
-    pub(crate) async fn earnings_with_diagnostics(
-        &self,
-        override_currency: Option<Currency>,
-    ) -> Result<YfResponse<Earnings>, YfError> {
         self.fundamentals_builder()
-            .earnings_with_diagnostics(override_currency)
+            .earnings(override_currency)
             .await
     }
 
@@ -888,18 +760,7 @@ impl Ticker {
     ///
     /// This method will return an error if the request fails or the response cannot be parsed.
     pub async fn calendar(&self) -> Result<Calendar, YfError> {
-        Ok(self.calendar_with_diagnostics().await?.into_data())
-    }
-
-    /// Fetches corporate calendar events with projection diagnostics.
-    ///
-    /// # Errors
-    ///
-    /// This method will return an error if the request fails.
-    pub(crate) async fn calendar_with_diagnostics(&self) -> Result<YfResponse<Calendar>, YfError> {
-        self.fundamentals_builder()
-            .calendar_with_diagnostics()
-            .await
+        self.fundamentals_builder().calendar().await
     }
 
     /// Fetches historical annual shares outstanding.
@@ -912,24 +773,7 @@ impl Ticker {
     ///
     /// This method will return an error if the request fails or the response cannot be parsed.
     pub async fn shares(&self) -> Result<Vec<ShareCount>, YfError> {
-        Ok(self.shares_with_diagnostics().await?.into_data())
-    }
-
-    /// Fetches historical annual shares outstanding with projection diagnostics.
-    ///
-    /// This convenience method uses Yahoo's rolling 548-day share-count window, matching
-    /// Python yfinance's `get_shares_full(start=None, end=None)`. Use
-    /// [`Self::shares_between_with_diagnostics`] to request an explicit wider window.
-    ///
-    /// # Errors
-    ///
-    /// This method will return an error if the request fails.
-    pub(crate) async fn shares_with_diagnostics(
-        &self,
-    ) -> Result<YfResponse<Vec<ShareCount>>, YfError> {
-        self.fundamentals_builder()
-            .shares_with_diagnostics(false)
-            .await
+        self.fundamentals_builder().shares(false).await
     }
 
     /// Fetches historical annual shares outstanding within an explicit UTC time window.
@@ -943,24 +787,8 @@ impl Ticker {
         start: DateTime<Utc>,
         end: DateTime<Utc>,
     ) -> Result<Vec<ShareCount>, YfError> {
-        Ok(self
-            .shares_between_with_diagnostics(start, end)
-            .await?
-            .into_data())
-    }
-
-    /// Fetches historical annual shares outstanding within an explicit UTC time window with diagnostics.
-    ///
-    /// # Errors
-    ///
-    /// This method will return an error if the date range is invalid, the request fails, or the response cannot be parsed.
-    pub(crate) async fn shares_between_with_diagnostics(
-        &self,
-        start: DateTime<Utc>,
-        end: DateTime<Utc>,
-    ) -> Result<YfResponse<Vec<ShareCount>>, YfError> {
         self.fundamentals_builder()
-            .shares_between_with_diagnostics(false, start, end)
+            .shares_between(false, start, end)
             .await
     }
 
@@ -974,24 +802,7 @@ impl Ticker {
     ///
     /// This method will return an error if the request fails or the response cannot be parsed.
     pub async fn quarterly_shares(&self) -> Result<Vec<ShareCount>, YfError> {
-        Ok(self.quarterly_shares_with_diagnostics().await?.into_data())
-    }
-
-    /// Fetches historical quarterly shares outstanding with projection diagnostics.
-    ///
-    /// This convenience method uses Yahoo's rolling 548-day share-count window, matching
-    /// Python yfinance's `get_shares_full(start=None, end=None)`. Use
-    /// [`Self::quarterly_shares_between_with_diagnostics`] to request an explicit wider window.
-    ///
-    /// # Errors
-    ///
-    /// This method will return an error if the request fails.
-    pub(crate) async fn quarterly_shares_with_diagnostics(
-        &self,
-    ) -> Result<YfResponse<Vec<ShareCount>>, YfError> {
-        self.fundamentals_builder()
-            .shares_with_diagnostics(true)
-            .await
+        self.fundamentals_builder().shares(true).await
     }
 
     /// Fetches historical quarterly shares outstanding within an explicit UTC time window.
@@ -1005,24 +816,8 @@ impl Ticker {
         start: DateTime<Utc>,
         end: DateTime<Utc>,
     ) -> Result<Vec<ShareCount>, YfError> {
-        Ok(self
-            .quarterly_shares_between_with_diagnostics(start, end)
-            .await?
-            .into_data())
-    }
-
-    /// Fetches historical quarterly shares outstanding within an explicit UTC time window with diagnostics.
-    ///
-    /// # Errors
-    ///
-    /// This method will return an error if the date range is invalid, the request fails, or the response cannot be parsed.
-    pub(crate) async fn quarterly_shares_between_with_diagnostics(
-        &self,
-        start: DateTime<Utc>,
-        end: DateTime<Utc>,
-    ) -> Result<YfResponse<Vec<ShareCount>>, YfError> {
         self.fundamentals_builder()
-            .shares_between_with_diagnostics(true, start, end)
+            .shares_between(true, start, end)
             .await
     }
 }

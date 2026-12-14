@@ -3,7 +3,7 @@ mod raw;
 mod value;
 
 pub use number::{JsonDecimal, JsonU64, decimal_from_json_value};
-pub use raw::{RawDate, RawDecimal, RawNum, RawNumU64, from_raw_date};
+pub use raw::{RawDate, RawDecimal, RawNum, RawNumU64};
 pub use value::{BorrowedWireValue, BufferedWireValue, WireField, WireValue};
 
 #[cfg(test)]

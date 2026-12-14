@@ -3,18 +3,13 @@ use std::collections::BTreeMap;
 
 use crate::{
     core::{
-        CallOptions, ProjectionContext, ProjectionIssue, YfClient, YfError, YfResponse,
+        CallOptions, YfClient, YfError,
         client::{CacheEndpoint, SymbolEndpoint, normalize_symbol},
-        conversions::i64_to_date,
+        conversions::{i64_to_date, i64_to_datetime, string_to_period},
         currency_resolver::{
-            CurrencyHints, ReportingCurrencyEvidence, ResolvedCurrencyUnit,
-            project_currency_resolution,
+            CurrencyHints, ReportingCurrencyEvidence, ResolvedCurrency, ResolvedCurrencyUnit,
         },
-        diagnostics::{
-            WireProjection, WireRaw, optional_money_decimal_with_currency_issue,
-            optional_price_decimal_with_currency_issue, optional_price_f64_with_currency_issue,
-            required_parsed, required_period, required_timestamp,
-        },
+        diagnostics::{WireRaw, nonempty, wire_raw},
         wire::{BorrowedWireValue, RawDate, RawDecimal, RawNumU64, WireField, WireValue},
     },
     fundamentals::wire::{TimeseriesData, TimeseriesEnvelope},
@@ -36,73 +31,29 @@ const STATEMENT_LOOKBACK_DAYS: i64 = 365 * 5;
 // Matches Python yfinance's get_shares_full(start=None, end=None) default.
 const SHARE_COUNT_LOOKBACK_DAYS: i64 = 548;
 
-fn module_ref<'a, T>(
-    ctx: &mut ProjectionContext,
-    feature: &'static str,
-    field: &'static str,
-    value: &'a impl WireField<T>,
-) -> Result<Option<&'a T>, YfError> {
-    if let Some(details) = value.invalid_details() {
-        ctx.provider_feature_unavailable(
-            feature,
-            ProjectionIssue::InvalidField {
-                field,
-                details: details.to_string(),
-            },
-        )?;
-        return Ok(None);
-    }
-
-    Ok(value.as_ref())
+/// The module's node, or `None` when Yahoo sent no usable module.
+fn module_ref<T>(value: &impl WireField<T>) -> Option<&T> {
+    value.as_ref()
 }
 
-fn required_i64_from_wire(
-    ctx: &mut ProjectionContext,
-    item: &'static str,
-    key: Option<&str>,
-    field: &'static str,
-    value: &WireValue<i64>,
-) -> Result<Option<i64>, YfError> {
-    match value {
-        WireValue::Valid(value) => Ok(Some(*value)),
-        WireValue::Missing => {
-            ctx.dropped_item(item, key, ProjectionIssue::MissingRequiredField { field })?;
-            Ok(None)
-        }
-        WireValue::Invalid(details) => {
-            ctx.dropped_item(
-                item,
-                key,
-                ProjectionIssue::InvalidField {
-                    field,
-                    details: details.to_string(),
-                },
-            )?;
-            Ok(None)
-        }
-    }
+fn period_from_wire(value: &WireValue<String>) -> Option<ReportingPeriod> {
+    string_to_period(nonempty(value.as_ref().map(String::as_str))?).ok()
 }
 
-fn required_period_from_wire(
-    ctx: &mut ProjectionContext,
-    item: &'static str,
-    key: Option<&str>,
-    field: &'static str,
-    value: &WireValue<String>,
-) -> Result<Option<ReportingPeriod>, YfError> {
-    if let Some(details) = value.invalid_details() {
-        ctx.dropped_item(
-            item,
-            key,
-            ProjectionIssue::InvalidField {
-                field,
-                details: details.to_string(),
-            },
-        )?;
-        return Ok(None);
-    }
+/// The money amount of `value` in `unit`, or `None` when there is no value or no unit.
+fn money_in(unit: Option<&ResolvedCurrencyUnit>, value: Option<paft::Decimal>) -> Option<Money> {
+    unit?.money_from_decimal(value?).ok()
+}
 
-    required_period(ctx, item, key, field, value.as_ref().map(String::as_str))
+fn price_in_from_decimal(
+    unit: Option<&ResolvedCurrencyUnit>,
+    value: Option<paft::Decimal>,
+) -> Option<Price> {
+    unit?.price_from_decimal(value?)
+}
+
+fn price_in_from_f64(unit: Option<&ResolvedCurrencyUnit>, value: Option<f64>) -> Option<Price> {
+    unit?.price_from_f64(value?)
 }
 
 /// One observation of a statement timeseries.
@@ -125,24 +76,14 @@ impl<T: Copy + WireRaw> TimeseriesObservation<'_, T> {
     /// The observation's value: `restatedValue`, as Yahoo's own page shows it, or
     /// `reportedValue` when the restated value is absent or null. Old types send only
     /// `reportedValue`. Zero is a value, and a missing value stays missing.
-    fn value(&self, ctx: &mut ProjectionContext, key: &str) -> Result<Option<T::Raw>, YfError> {
-        if let Some(value) = self.restated_value.optional_raw_field(
-            ctx,
-            "timeseries.restatedValue",
-            Some(key),
-            "restatedValue",
-        )? {
-            return Ok(Some(value));
+    fn value(&self) -> Option<T::Raw> {
+        if let Some(value) = wire_raw(&self.restated_value) {
+            return Some(value);
         }
         if self.restated_value.invalid_details().is_some() {
-            return Ok(None);
+            return None;
         }
-        self.reported_value.optional_raw_field(
-            ctx,
-            "timeseries.reportedValue",
-            Some(key),
-            "reportedValue",
-        )
+        wire_raw(&self.reported_value)
     }
 }
 
@@ -159,22 +100,19 @@ struct TimeseriesRequest<'a> {
 
 struct TimeseriesItem<'a, T> {
     series: TimeseriesType,
-    key: &'a str,
     values_json: &'a serde_json::value::RawValue,
     rows_map: &'a mut BTreeMap<NaiveDate, T>,
     currency: Option<&'a ResolvedCurrencyUnit>,
-    currency_issue: Option<&'a ProjectionIssue>,
     expected_currency_code: Option<&'a str>,
     ignore_value_currency_codes: bool,
-    ctx: &'a mut ProjectionContext,
 }
 
 async fn fetch_timeseries_data<T, F>(
     request: TimeseriesRequest<'_>,
     mut process_item: F,
-) -> Result<YfResponse<Vec<T>>, YfError>
+) -> Result<Vec<T>, YfError>
 where
-    F: for<'a> FnMut(TimeseriesItem<'a, T>) -> Result<(), YfError>,
+    F: for<'a> FnMut(TimeseriesItem<'a, T>),
 {
     let TimeseriesRequest {
         client,
@@ -188,7 +126,6 @@ where
     } = request;
     let symbol = normalize_symbol(symbol)?;
 
-    let mut ctx = ProjectionContext::new(endpoint_name);
     let has_currency_override = override_currency.is_some();
     let type_names: Vec<(TimeseriesType, String)> = types
         .iter()
@@ -213,29 +150,24 @@ where
     let result_vec = timeseries_results(envelope)?;
 
     if result_vec.is_empty() {
-        return Ok(ctx.finish(vec![]));
+        return Ok(vec![]);
     }
 
     let (direct_currency, needs_currency) =
         timeseries_currency_evidence(&result_vec, &monetary_names);
-    let (currency, currency_issue) = if needs_currency {
-        let projected_currency = project_currency_resolution(
-            &mut ctx,
-            &symbol,
-            direct_currency.as_deref(),
-            client
-                .resolve_reporting_currency(
-                    &symbol,
-                    override_currency,
-                    ReportingCurrencyEvidence::TimeseriesCurrencyCode(direct_currency.as_deref()),
-                    options,
-                )
-                .await,
-        )?;
-        let currency_issue = projected_currency.issue().cloned();
-        (projected_currency.into_unit(), currency_issue)
+    let currency = if needs_currency {
+        client
+            .resolve_reporting_currency(
+                &symbol,
+                override_currency,
+                ReportingCurrencyEvidence::TimeseriesCurrencyCode(direct_currency.as_deref()),
+                options,
+            )
+            .await
+            .ok()
+            .map(ResolvedCurrency::into_unit)
     } else {
-        (None, None)
+        None
     };
 
     let mut rows_map = BTreeMap::<NaiveDate, T>::new();
@@ -245,11 +177,6 @@ where
             continue;
         }
         if item.values.is_empty() {
-            ctx.dropped_item(
-                "timeseries_item",
-                None,
-                ProjectionIssue::MissingRequiredField { field: "values" },
-            )?;
             continue;
         }
 
@@ -259,19 +186,16 @@ where
             };
             process_item(TimeseriesItem {
                 series: *series,
-                key: &key,
                 values_json,
                 rows_map: &mut rows_map,
                 currency: currency.as_ref(),
-                currency_issue: currency_issue.as_ref(),
                 expected_currency_code: direct_currency.as_deref(),
                 ignore_value_currency_codes: has_currency_override,
-                ctx: &mut ctx,
-            })?;
+            });
         }
     }
 
-    Ok(ctx.finish(rows_map.into_values().rev().collect()))
+    Ok(rows_map.into_values().rev().collect())
 }
 
 fn item_is_empty_metadata(item: &TimeseriesData<'_>) -> bool {
@@ -506,84 +430,47 @@ struct TimeseriesValueProbe<'a> {
     raw: Option<&'a serde_json::value::RawValue>,
 }
 
+/// Parses each value of one timeseries item. A value that doesn't parse is `None`, and an
+/// item that isn't a list of values gives `None`.
 fn parse_timeseries_values<'de, T>(
-    ctx: &mut ProjectionContext,
-    key: &str,
     values_json: &'de serde_json::value::RawValue,
-) -> Result<Option<Vec<Option<T>>>, YfError>
+) -> Option<Vec<Option<T>>>
 where
     T: serde::Deserialize<'de>,
 {
     let values =
-        match serde_json::from_str::<Vec<&'de serde_json::value::RawValue>>(values_json.get()) {
-            Ok(values) => values,
-            Err(err) => {
-                ctx.dropped_item(
-                    "timeseries_item",
-                    Some(key),
-                    ProjectionIssue::InvalidField {
-                        field: "values",
-                        details: err.to_string(),
-                    },
-                )?;
-                return Ok(None);
-            }
-        };
+        serde_json::from_str::<Vec<&'de serde_json::value::RawValue>>(values_json.get()).ok()?;
 
-    let mut parsed = Vec::with_capacity(values.len());
-    for (idx, value) in values.into_iter().enumerate() {
-        match serde_json::from_str(value.get()) {
-            Ok(value) => parsed.push(Some(value)),
-            Err(err) => {
-                parsed.push(None);
-                let value_key = format!("{key}[{idx}]");
-                ctx.dropped_item(
-                    "timeseries_value",
-                    Some(&value_key),
-                    ProjectionIssue::InvalidField {
-                        field: "values",
-                        details: err.to_string(),
-                    },
-                )?;
-            }
-        }
-    }
-
-    Ok(Some(parsed))
+    Some(
+        values
+            .into_iter()
+            .map(|value| serde_json::from_str(value.get()).ok())
+            .collect(),
+    )
 }
 
-fn timeseries_value_currency_issue(
+/// Whether an observation's currency code rules its value out: the code isn't a currency, or
+/// it differs from the code the statement's other values carry.
+fn timeseries_value_currency_conflicts(
     currency_code: Option<&str>,
     expected_code: Option<&str>,
     ignore_value_currency_codes: bool,
-) -> Option<ProjectionIssue> {
+) -> bool {
     if ignore_value_currency_codes {
-        return None;
+        return false;
     }
 
-    let code = currency_code
-        .map(str::trim)
-        .filter(|code| !code.is_empty())?;
-
-    let Some(unit) = ResolvedCurrencyUnit::from_code(code) else {
-        return Some(ProjectionIssue::InvalidCurrency {
-            code: code.to_string(),
-        });
+    let Some(code) = nonempty(currency_code) else {
+        return false;
     };
 
-    if let Some(expected) = expected_code
-        .map(str::trim)
-        .filter(|expected| !expected.is_empty())
-        && let Some(expected_unit) = ResolvedCurrencyUnit::from_code(expected)
-        && expected_unit != unit
-    {
-        return Some(ProjectionIssue::InvalidField {
-            field: "currencyCode",
-            details: format!("conflicting timeseries currencyCode values: {expected} and {code}"),
-        });
-    }
+    let Some(unit) = ResolvedCurrencyUnit::from_code(code) else {
+        return true;
+    };
 
-    None
+    nonempty(expected_code)
+        .and_then(ResolvedCurrencyUnit::from_code)
+        .is_some_and(|expected_unit| expected_unit != unit)
 }
 
 fn parse_as_of_date(text: &str) -> Result<(NaiveDate, ReportingPeriod), YfError> {
@@ -596,77 +483,45 @@ fn parse_as_of_date(text: &str) -> Result<(NaiveDate, ReportingPeriod), YfError>
 
 /// Reads each observation of one timeseries item and calls `assign` with the row for the
 /// observation's `asOfDate`, the observation and its value. The row is created on the first
-/// value for its date, so observations without a value create no row.
+/// value for its date, so observations without a value or a valid date create no row.
 fn for_each_observation_value<'v, T, R>(
-    ctx: &mut ProjectionContext,
-    key: &str,
     values_json: &'v serde_json::value::RawValue,
     rows_map: &mut BTreeMap<NaiveDate, R>,
     create_row: fn(ReportingPeriod) -> R,
-    mut assign: impl FnMut(
-        &mut ProjectionContext,
-        &mut R,
-        &TimeseriesObservation<'v, T>,
-        T::Raw,
-        &str,
-    ) -> Result<(), YfError>,
-) -> Result<(), YfError>
-where
+    mut assign: impl FnMut(&mut R, &TimeseriesObservation<'v, T>, T::Raw),
+) where
     T: Copy + WireRaw,
     WireValue<T>: serde::Deserialize<'v>,
 {
-    let Some(observations) =
-        parse_timeseries_values::<TimeseriesObservation<'v, T>>(ctx, key, values_json)?
+    let Some(observations) = parse_timeseries_values::<TimeseriesObservation<'v, T>>(values_json)
     else {
-        return Ok(());
+        return;
     };
 
     for observation in observations.iter().flatten() {
-        let Some((date, period)) = required_parsed(
-            ctx,
-            "timeseries_value",
-            Some(key),
-            "asOfDate",
-            observation.as_of_date,
-            parse_as_of_date,
-        )?
+        let Some((date, period)) =
+            nonempty(observation.as_of_date).and_then(|text| parse_as_of_date(text).ok())
         else {
             continue;
         };
-        let row_key = format!("{key}@{date}");
-        let Some(value) = observation.value(ctx, &row_key)? else {
+        let Some(value) = observation.value() else {
             continue;
         };
         let row = rows_map.entry(date).or_insert_with(|| create_row(period));
-        assign(ctx, row, observation, value, &row_key)?;
+        assign(row, observation, value);
     }
-
-    Ok(())
 }
 
 /// Converts a statement value to an amount in the statement's currency, such as `Money` or a
 /// per-share `Price`.
-type CurrencyConversion<V> = fn(
-    &mut ProjectionContext,
-    &'static str,
-    Option<&str>,
-    Option<&ResolvedCurrencyUnit>,
-    Option<&ProjectionIssue>,
-    Option<paft::Decimal>,
-    &'static str,
-) -> Result<Option<V>, YfError>;
+type CurrencyConversion<V> = fn(Option<&ResolvedCurrencyUnit>, Option<paft::Decimal>) -> Option<V>;
 
 fn process_statement_money_values<T>(
     item: TimeseriesItem<'_, T>,
     create_row: fn(ReportingPeriod) -> T,
     assign_money: fn(&mut T, TimeseriesType, Option<Money>),
-) -> Result<(), YfError> {
-    process_statement_currency_values(
-        item,
-        create_row,
-        optional_money_decimal_with_currency_issue,
-        assign_money,
-    )
+) {
+    process_statement_currency_values(item, create_row, money_in, assign_money);
 }
 
 fn process_statement_currency_values<T, V>(
@@ -674,49 +529,34 @@ fn process_statement_currency_values<T, V>(
     create_row: fn(ReportingPeriod) -> T,
     convert: CurrencyConversion<V>,
     assign_amount: fn(&mut T, TimeseriesType, Option<V>),
-) -> Result<(), YfError> {
+) {
     let TimeseriesItem {
         series,
-        key,
         values_json,
         rows_map,
         currency,
-        currency_issue,
         expected_currency_code,
         ignore_value_currency_codes,
-        ctx,
+        ..
     } = item;
 
     for_each_observation_value::<RawDecimal, T>(
-        ctx,
-        key,
         values_json,
         rows_map,
         create_row,
-        |ctx, row, observation, value, row_key| {
-            let amount = match timeseries_value_currency_issue(
+        |row, observation, value| {
+            let amount = if timeseries_value_currency_conflicts(
                 observation.currency_code,
                 expected_currency_code,
                 ignore_value_currency_codes,
             ) {
-                Some(issue) => {
-                    ctx.omitted_present_field("timeseries.value", Some(row_key), issue)?;
-                    None
-                }
-                None => convert(
-                    ctx,
-                    "timeseries.value",
-                    Some(row_key),
-                    currency,
-                    currency_issue,
-                    Some(value),
-                    "statement monetary value",
-                )?,
+                None
+            } else {
+                convert(currency, Some(value))
             };
             assign_amount(row, series, amount);
-            Ok(())
         },
-    )
+    );
 }
 
 /// Assigns each observation's value as it is, for values that aren't money.
@@ -724,70 +564,42 @@ fn process_statement_values<'v, W, T>(
     item: TimeseriesItem<'v, T>,
     create_row: fn(ReportingPeriod) -> T,
     assign_value: fn(&mut T, TimeseriesType, Option<W::Raw>),
-) -> Result<(), YfError>
-where
+) where
     W: Copy + WireRaw,
     WireValue<W>: serde::Deserialize<'v>,
 {
     let TimeseriesItem {
         series,
-        key,
         values_json,
         rows_map,
-        ctx,
         ..
     } = item;
 
-    for_each_observation_value::<W, T>(
-        ctx,
-        key,
-        values_json,
-        rows_map,
-        create_row,
-        |_, row, _, value, _| {
-            assign_value(row, series, Some(value));
-            Ok(())
-        },
-    )
+    for_each_observation_value::<W, T>(values_json, rows_map, create_row, |row, _, value| {
+        assign_value(row, series, Some(value));
+    });
 }
 
 fn process_statement_quantity_values<T>(
     item: TimeseriesItem<'_, T>,
     create_row: fn(ReportingPeriod) -> T,
     assign_quantity: fn(&mut T, TimeseriesType, Option<QuantityAmount>),
-) -> Result<(), YfError> {
+) {
     let TimeseriesItem {
         series,
-        key,
         values_json,
         rows_map,
-        ctx,
         ..
     } = item;
 
     for_each_observation_value::<RawDecimal, T>(
-        ctx,
-        key,
         values_json,
         rows_map,
         create_row,
-        |ctx, row, _, value, row_key| {
-            let quantity = if let Ok(quantity) = QuantityAmount::from_decimal(value) {
-                Some(quantity)
-            } else {
-                ctx.omitted_present_field(
-                    "timeseries.value",
-                    Some(row_key),
-                    ProjectionIssue::ConversionFailed {
-                        target: "QuantityAmount",
-                    },
-                )?;
-                None
-            };
-            assign_quantity(row, series, quantity);
-            Ok(())
+        |row, _, value| {
+            assign_quantity(row, series, QuantityAmount::from_decimal(value).ok());
         },
-    )
+    );
 }
 
 const fn empty_income_statement_row(period: ReportingPeriod) -> IncomeStatementRow {
@@ -897,9 +709,7 @@ fn assign_income_statement_ratio(
     }
 }
 
-fn process_income_statement_item(
-    item: TimeseriesItem<'_, IncomeStatementRow>,
-) -> Result<(), YfError> {
+fn process_income_statement_item(item: TimeseriesItem<'_, IncomeStatementRow>) {
     if item.series == income::DILUTED_AVERAGE_SHARES {
         process_statement_quantity_values(
             item,
@@ -927,7 +737,7 @@ pub(super) async fn income_statement(
     period: StatementPeriod,
     override_currency: Option<Currency>,
     options: &CallOptions,
-) -> Result<YfResponse<Vec<IncomeStatementRow>>, YfError> {
+) -> Result<Vec<IncomeStatementRow>, YfError> {
     let types = [
         &income::MONETARY[..],
         &[income::DILUTED_AVERAGE_SHARES, income::TAX_RATE],
@@ -1096,7 +906,7 @@ fn assign_balance_sheet_shares(
     }
 }
 
-fn process_balance_sheet_item(item: TimeseriesItem<'_, BalanceSheetRow>) -> Result<(), YfError> {
+fn process_balance_sheet_item(item: TimeseriesItem<'_, BalanceSheetRow>) {
     if balance::SHARE_COUNTS.contains(&item.series) {
         process_statement_values::<RawNumU64, _>(
             item,
@@ -1114,7 +924,7 @@ pub(super) async fn balance_sheet(
     period: StatementPeriod,
     override_currency: Option<Currency>,
     options: &CallOptions,
-) -> Result<YfResponse<Vec<BalanceSheetRow>>, YfError> {
+) -> Result<Vec<BalanceSheetRow>, YfError> {
     let types = [
         &balance::MONETARY[..],
         &balance::DEBT_MATURITIES,
@@ -1196,12 +1006,12 @@ fn assign_cashflow_price(row: &mut CashflowRow, series: TimeseriesType, price: O
     }
 }
 
-fn process_cashflow_item(item: TimeseriesItem<'_, CashflowRow>) -> Result<(), YfError> {
+fn process_cashflow_item(item: TimeseriesItem<'_, CashflowRow>) {
     if item.series == cashflow::DILUTED_AFFO_PER_SHARE {
         process_statement_currency_values(
             item,
             empty_cashflow_row,
-            optional_price_decimal_with_currency_issue,
+            price_in_from_decimal,
             assign_cashflow_price,
         )
     } else {
@@ -1215,9 +1025,9 @@ pub(super) async fn cashflow(
     period: StatementPeriod,
     override_currency: Option<Currency>,
     options: &CallOptions,
-) -> Result<YfResponse<Vec<CashflowRow>>, YfError> {
+) -> Result<Vec<CashflowRow>, YfError> {
     let types = [&cashflow::MONETARY[..], &[cashflow::DILUTED_AFFO_PER_SHARE]].concat();
-    let mut result = fetch_timeseries_data(
+    let mut rows = fetch_timeseries_data(
         TimeseriesRequest {
             client,
             symbol,
@@ -1234,13 +1044,13 @@ pub(super) async fn cashflow(
 
     // Free cash flow is operating cash flow minus capital expenditure, which reproduces the
     // figure Yahoo sent before its move to Morningstar. Capex is already negative here.
-    for row in &mut result.data {
+    for row in &mut rows {
         if let (Some(ocf), Some(capex)) = (&row.operating_cashflow, &row.capital_expenditures) {
             row.free_cash_flow = (ocf + capex).ok();
         }
     }
 
-    Ok(result)
+    Ok(rows)
 }
 
 fn earnings_has_monetary_values(earnings: &crate::fundamentals::wire::EarningsNode<'_>) -> bool {
@@ -1267,397 +1077,150 @@ fn earnings_has_monetary_values(earnings: &crate::fundamentals::wire::EarningsNo
     })
 }
 
-#[allow(clippy::too_many_lines)]
 pub(super) async fn earnings(
     client: &YfClient,
     symbol: &str,
     override_currency: Option<Currency>,
     options: &CallOptions,
-) -> Result<YfResponse<Earnings>, YfError> {
-    let mut ctx = ProjectionContext::new("earnings");
+) -> Result<Earnings, YfError> {
     let body = fetch_modules_body(client, symbol, "earnings", options).await?;
     let root = parse_modules(&body)?;
-    let Some(e) = module_ref(&mut ctx, "earnings", "earnings", &root.earnings)? else {
-        ctx.unavailable_feature("earnings")?;
-        return Ok(ctx.finish(Earnings::default()));
+    let Some(e) = module_ref(&root.earnings) else {
+        return Ok(Earnings::default());
     };
-    let financial_currency = e.financial_currency.optional_cloned_field(
-        &mut ctx,
-        "earnings.financialCurrency",
-        Some(symbol),
-        "financialCurrency",
-    )?;
+    let financial_currency = e.financial_currency.as_ref().cloned();
     client.store_currency_hints(
         symbol,
         CurrencyHints::from_quote_summary_financial(financial_currency.as_deref()),
     );
-    let (currency, currency_issue) = if earnings_has_monetary_values(e) {
-        let projected_currency = project_currency_resolution(
-            &mut ctx,
-            symbol,
-            financial_currency.as_deref(),
-            client
-                .resolve_reporting_currency(
-                    symbol,
-                    override_currency,
-                    ReportingCurrencyEvidence::FinancialCurrency(financial_currency.as_deref()),
-                    options,
-                )
-                .await,
-        )?;
-        let currency_issue = projected_currency.issue().cloned();
-        (projected_currency.into_unit(), currency_issue)
+    let currency = if earnings_has_monetary_values(e) {
+        client
+            .resolve_reporting_currency(
+                symbol,
+                override_currency,
+                ReportingCurrencyEvidence::FinancialCurrency(financial_currency.as_deref()),
+                options,
+            )
+            .await
+            .ok()
+            .map(ResolvedCurrency::into_unit)
     } else {
-        (None, None)
+        None
     };
+    let currency = currency.as_ref();
 
-    let financials_chart = e.financials_chart.optional_ref_field(
-        &mut ctx,
-        "earnings.financialsChart",
-        None,
-        "financialsChart",
-    )?;
-    let earnings_chart = e.earnings_chart.optional_ref_field(
-        &mut ctx,
-        "earnings.earningsChart",
-        None,
-        "earningsChart",
-    )?;
+    let financials_chart = e.financials_chart.as_ref();
+    let earnings_chart = e.earnings_chart.as_ref();
 
-    let mut yearly = Vec::new();
-    if let Some(financials_chart) = financials_chart
-        && let Some(rows) = financials_chart.yearly.optional_ref_field(
-            &mut ctx,
-            "earnings.financialsChart.yearly",
-            None,
-            "yearly",
-        )?
-    {
-        for y in rows {
-            let Some(date) =
-                required_i64_from_wire(&mut ctx, "earnings_year", None, "date", &y.date)?
-            else {
-                continue;
-            };
-            let Ok(year) = i32::try_from(date) else {
-                let key = date.to_string();
-                ctx.dropped_item(
-                    "earnings_year",
-                    Some(&key),
-                    ProjectionIssue::InvalidField {
-                        field: "date",
-                        details: "year outside i32 range".into(),
-                    },
-                )?;
-                continue;
-            };
-            let mut row = match EarningsYear::new(year) {
-                Ok(row) => row,
-                Err(err) => {
-                    let key = year.to_string();
-                    ctx.dropped_item(
-                        "earnings_year",
-                        Some(&key),
-                        ProjectionIssue::InvalidField {
-                            field: "date",
-                            details: err.to_string(),
-                        },
-                    )?;
-                    continue;
-                }
-            };
-            let year_key = Some(year.to_string());
-            let revenue = y
-                .revenue
-                .optional_copied_field(
-                    &mut ctx,
-                    "financialsChart.yearly[].revenue",
-                    year_key.as_deref(),
-                    "revenue",
-                )?
-                .and_then(|raw| raw.raw);
-            let earnings = y
-                .earnings
-                .optional_copied_field(
-                    &mut ctx,
-                    "financialsChart.yearly[].earnings",
-                    year_key.as_deref(),
-                    "earnings",
-                )?
-                .and_then(|raw| raw.raw);
-            row.revenue = optional_money_decimal_with_currency_issue(
-                &mut ctx,
-                "financialsChart.yearly[].revenue",
-                year_key.as_deref(),
-                currency.as_ref(),
-                currency_issue.as_ref(),
-                revenue,
-                "earnings monetary value",
-            )?;
-            row.earnings = optional_money_decimal_with_currency_issue(
-                &mut ctx,
-                "financialsChart.yearly[].earnings",
-                year_key.as_deref(),
-                currency.as_ref(),
-                currency_issue.as_ref(),
-                earnings,
-                "earnings monetary value",
-            )?;
-            yearly.push(row);
-        }
-    }
+    let yearly = financials_chart
+        .and_then(|chart| chart.yearly.as_ref())
+        .map(|rows| {
+            rows.iter()
+                .filter_map(|y| {
+                    let year = i32::try_from(y.date.as_ref().copied()?).ok()?;
+                    let mut row = EarningsYear::new(year).ok()?;
+                    row.revenue = money_in(currency, wire_raw(&y.revenue));
+                    row.earnings = money_in(currency, wire_raw(&y.earnings));
+                    Some(row)
+                })
+                .collect()
+        })
+        .unwrap_or_default();
 
-    let mut quarterly = Vec::new();
-    if let Some(financials_chart) = financials_chart
-        && let Some(rows) = financials_chart.quarterly.optional_ref_field(
-            &mut ctx,
-            "earnings.financialsChart.quarterly",
-            None,
-            "quarterly",
-        )?
-    {
-        for q in rows {
-            let Some(period) = required_period_from_wire(
-                &mut ctx,
-                "earnings_quarter",
-                q.date.as_ref().map(String::as_str),
-                "date",
-                &q.date,
-            )?
-            else {
-                continue;
-            };
-            let period_key = q.date.as_ref().cloned();
-            let revenue = q
-                .revenue
-                .optional_copied_field(
-                    &mut ctx,
-                    "financialsChart.quarterly[].revenue",
-                    period_key.as_deref(),
-                    "revenue",
-                )?
-                .and_then(|raw| raw.raw);
-            let earnings = q
-                .earnings
-                .optional_copied_field(
-                    &mut ctx,
-                    "financialsChart.quarterly[].earnings",
-                    period_key.as_deref(),
-                    "earnings",
-                )?
-                .and_then(|raw| raw.raw);
-            quarterly.push(EarningsQuarter {
-                period,
-                revenue: optional_money_decimal_with_currency_issue(
-                    &mut ctx,
-                    "financialsChart.quarterly[].revenue",
-                    period_key.as_deref(),
-                    currency.as_ref(),
-                    currency_issue.as_ref(),
-                    revenue,
-                    "earnings monetary value",
-                )?,
-                earnings: optional_money_decimal_with_currency_issue(
-                    &mut ctx,
-                    "financialsChart.quarterly[].earnings",
-                    period_key.as_deref(),
-                    currency.as_ref(),
-                    currency_issue.as_ref(),
-                    earnings,
-                    "earnings monetary value",
-                )?,
-            });
-        }
-    }
+    let quarterly = financials_chart
+        .and_then(|chart| chart.quarterly.as_ref())
+        .map(|rows| {
+            rows.iter()
+                .filter_map(|q| {
+                    Some(EarningsQuarter {
+                        period: period_from_wire(&q.date)?,
+                        revenue: money_in(currency, wire_raw(&q.revenue)),
+                        earnings: money_in(currency, wire_raw(&q.earnings)),
+                    })
+                })
+                .collect()
+        })
+        .unwrap_or_default();
 
-    let mut quarterly_eps = Vec::new();
-    if let Some(earnings_chart) = earnings_chart
-        && let Some(rows) = earnings_chart.quarterly.optional_ref_field(
-            &mut ctx,
-            "earnings.earningsChart.quarterly",
-            None,
-            "quarterly",
-        )?
-    {
-        for q in rows {
-            let Some(period) = required_period_from_wire(
-                &mut ctx,
-                "earnings_quarter_eps",
-                q.date.as_ref().map(String::as_str),
-                "date",
-                &q.date,
-            )?
-            else {
-                continue;
-            };
-            let period_key = q.date.as_ref().cloned();
-            let actual = q
-                .actual
-                .optional_copied_field(
-                    &mut ctx,
-                    "earningsChart.quarterly[].actual",
-                    period_key.as_deref(),
-                    "actual",
-                )?
-                .and_then(|raw| raw.raw);
-            let estimate = q
-                .estimate
-                .optional_copied_field(
-                    &mut ctx,
-                    "earningsChart.quarterly[].estimate",
-                    period_key.as_deref(),
-                    "estimate",
-                )?
-                .and_then(|raw| raw.raw);
-            quarterly_eps.push(EarningsQuarterEps {
-                period,
-                actual: optional_price_f64_with_currency_issue(
-                    &mut ctx,
-                    "earningsChart.quarterly[].actual",
-                    period_key.as_deref(),
-                    currency.as_ref(),
-                    currency_issue.as_ref(),
-                    actual,
-                    "earnings price value",
-                )?,
-                estimate: optional_price_f64_with_currency_issue(
-                    &mut ctx,
-                    "earningsChart.quarterly[].estimate",
-                    period_key.as_deref(),
-                    currency.as_ref(),
-                    currency_issue.as_ref(),
-                    estimate,
-                    "earnings price value",
-                )?,
-            });
-        }
-    }
+    let quarterly_eps = earnings_chart
+        .and_then(|chart| chart.quarterly.as_ref())
+        .map(|rows| {
+            rows.iter()
+                .filter_map(|q| {
+                    Some(EarningsQuarterEps {
+                        period: period_from_wire(&q.date)?,
+                        actual: price_in_from_f64(currency, wire_raw(&q.actual)),
+                        estimate: price_in_from_f64(currency, wire_raw(&q.estimate)),
+                    })
+                })
+                .collect()
+        })
+        .unwrap_or_default();
 
-    Ok(ctx.finish(Earnings {
+    Ok(Earnings {
         yearly,
         quarterly,
         quarterly_eps,
-    }))
+    })
 }
 
 pub(super) async fn calendar(
     client: &YfClient,
     symbol: &str,
     options: &CallOptions,
-) -> Result<YfResponse<super::Calendar>, YfError> {
+) -> Result<super::Calendar, YfError> {
     let body = fetch_modules_body(client, symbol, "calendarEvents", options).await?;
     let root = parse_modules(&body)?;
-    map_calendar(&root)
+    Ok(map_calendar(&root).unwrap_or_else(empty_calendar))
 }
 
+/// The calendar of a quote summary result, or `None` when Yahoo sent no usable
+/// `calendarEvents` module.
 pub(super) fn calendar_from_quote_summary_raw(
     raw: &serde_json::value::RawValue,
-) -> Result<YfResponse<super::Calendar>, YfError> {
+) -> Result<Option<super::Calendar>, YfError> {
     let root: super::wire::V10Result<'_> =
         serde_json::from_str(raw.get()).map_err(YfError::json)?;
-    map_calendar(&root)
+    Ok(map_calendar(&root))
 }
 
-fn map_calendar(root: &super::wire::V10Result<'_>) -> Result<YfResponse<super::Calendar>, YfError> {
-    let mut ctx = ProjectionContext::new("calendar");
-    let Some(calendar_events) = module_ref(
-        &mut ctx,
-        "calendarEvents",
-        "calendarEvents",
-        &root.calendar_events,
-    )?
-    else {
-        ctx.unavailable_feature("calendarEvents")?;
-        return Ok(ctx.finish(super::Calendar {
-            earnings_dates: Vec::new(),
-            ex_dividend_date: None,
-            dividend_payment_date: None,
-        }));
-    };
+const fn empty_calendar() -> super::Calendar {
+    super::Calendar {
+        earnings_dates: Vec::new(),
+        ex_dividend_date: None,
+        dividend_payment_date: None,
+    }
+}
 
-    let earnings_dates = calendar_earnings_dates(&mut ctx, &calendar_events.earnings)?;
-    let ex_dividend_date = optional_calendar_date(
-        &mut ctx,
-        "calendarEvents.exDividendDate",
-        "exDividendDate",
-        &calendar_events.ex_dividend_date,
-    )?;
-    let dividend_payment_date = optional_calendar_date(
-        &mut ctx,
-        "calendarEvents.dividendDate",
-        "dividendDate",
-        &calendar_events.dividend_date,
-    )?;
+fn map_calendar(root: &super::wire::V10Result<'_>) -> Option<super::Calendar> {
+    let calendar_events = module_ref(&root.calendar_events)?;
 
-    Ok(ctx.finish(super::Calendar {
+    let earnings_dates = calendar_earnings_dates(&calendar_events.earnings);
+    Some(super::Calendar {
         earnings_dates,
-        ex_dividend_date,
-        dividend_payment_date,
-    }))
+        ex_dividend_date: calendar_date(&calendar_events.ex_dividend_date),
+        dividend_payment_date: calendar_date(&calendar_events.dividend_date),
+    })
 }
 
 fn calendar_earnings_dates(
-    ctx: &mut ProjectionContext,
     earnings: &BorrowedWireValue<'_, super::wire::CalendarEarningsNode<'_>>,
-) -> Result<Vec<DateTime<Utc>>, YfError> {
-    let mut out = Vec::new();
-    let Some(earnings) =
-        earnings.optional_ref_field(ctx, "calendarEvents.earnings", None, "earnings")?
+) -> Vec<DateTime<Utc>> {
+    let Some(dates) = earnings
+        .as_ref()
+        .and_then(|earnings| earnings.earnings_date.as_ref())
     else {
-        return Ok(out);
-    };
-    let Some(dates) = earnings.earnings_date.optional_ref_field(
-        ctx,
-        "calendarEvents.earnings.earningsDate",
-        None,
-        "earningsDate",
-    )?
-    else {
-        return Ok(out);
+        return Vec::new();
     };
 
-    for (idx, date) in dates.iter().enumerate() {
-        let key = Some(idx.to_string());
-        if let Some(date) = required_timestamp(
-            ctx,
-            "calendar_earnings_date",
-            key.as_deref(),
-            "earningsDate",
-            Some(*date),
-        )? {
-            out.push(date);
-        }
-    }
-    Ok(out)
+    dates
+        .iter()
+        .filter_map(|date| i64_to_datetime(date.raw?).ok())
+        .collect()
 }
 
-fn optional_calendar_date(
-    ctx: &mut ProjectionContext,
-    path: &'static str,
-    field: &'static str,
-    value: &WireValue<RawDate>,
-) -> Result<Option<NaiveDate>, YfError> {
-    let Some(value) = value.optional_ref_field(ctx, path, None, field)? else {
-        return Ok(None);
-    };
-    let Some(raw) = value.raw else {
-        ctx.omitted_present_field(path, None, ProjectionIssue::MissingRequiredField { field })?;
-        return Ok(None);
-    };
-    match i64_to_date(raw) {
-        Ok(date) => Ok(Some(date)),
-        Err(err) => {
-            ctx.omitted_present_field(
-                path,
-                None,
-                ProjectionIssue::InvalidField {
-                    field,
-                    details: err.to_string(),
-                },
-            )?;
-            Ok(None)
-        }
-    }
+fn calendar_date(value: &WireValue<RawDate>) -> Option<NaiveDate> {
+    i64_to_date(wire_raw(value)?).ok()
 }
 
 pub(super) async fn shares(
@@ -1667,9 +1230,8 @@ pub(super) async fn shares(
     end: Option<chrono::DateTime<Utc>>,
     quarterly: bool,
     options: &CallOptions,
-) -> Result<YfResponse<Vec<ShareCount>>, YfError> {
+) -> Result<Vec<ShareCount>, YfError> {
     let symbol = normalize_symbol(symbol)?;
-    let mut ctx = ProjectionContext::new("shares");
     let (start_ts, end_ts) = shares_window(start, end)?;
     let period = StatementPeriod::from_quarterly(quarterly);
     let type_key = balance::COMMON_SHARES_OUTSTANDING.name(period);
@@ -1693,19 +1255,14 @@ pub(super) async fn shares(
             continue;
         };
         for_each_observation_value::<RawNumU64, _>(
-            &mut ctx,
-            &type_key,
             values_json,
             &mut counts_by_date,
             |_| None,
-            |_, count, _, shares, _| {
-                *count = Some(shares);
-                Ok(())
-            },
-        )?;
+            |count, _, shares| *count = Some(shares),
+        );
     }
 
-    let counts = counts_by_date
+    Ok(counts_by_date
         .into_iter()
         .filter_map(|(date, shares)| {
             Some(ShareCount {
@@ -1713,8 +1270,7 @@ pub(super) async fn shares(
                 shares: shares?,
             })
         })
-        .collect();
-    Ok(ctx.finish(counts))
+        .collect())
 }
 
 #[cfg(test)]

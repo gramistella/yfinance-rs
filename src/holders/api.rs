@@ -13,7 +13,7 @@ use crate::core::{
         string_to_transaction_type,
     },
     currency_resolver::{ResolvedCurrencyUnit, TradingCurrencyEvidence},
-    diagnostics::{WireRaw, nonempty, nonempty_string},
+    diagnostics::{nonempty, nonempty_string, wire_raw},
     quotesummary,
     wire::{RawDate, WireField},
 };
@@ -34,11 +34,6 @@ async fn fetch_holders_modules(
     options: &CallOptions,
 ) -> Result<V10Result, YfError> {
     quotesummary::fetch_module_result(client, symbol, modules, "holders", options).await
-}
-
-/// The raw number of a wire field, or `None` when it is absent or malformed.
-fn wire_raw<T: Copy + WireRaw>(value: &impl WireField<T>) -> Option<T::Raw> {
-    value.as_ref().copied().and_then(WireRaw::raw)
 }
 
 fn wire_fraction(value: &impl WireField<crate::core::wire::RawNum<f64>>) -> Option<Fraction> {

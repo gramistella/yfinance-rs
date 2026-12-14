@@ -1,9 +1,8 @@
 use crate::core::{
     ProjectionContext, ProjectionIssue, YfError,
-    conversions::{i64_to_datetime, string_to_period},
-    wire::{RawDate, RawDecimal, RawNum, RawNumU64, WireField, from_raw_date},
+    conversions::string_to_period,
+    wire::{RawDate, RawDecimal, RawNum, RawNumU64, WireField},
 };
-use chrono::{DateTime, Utc};
 use paft::domain::ReportingPeriod;
 
 pub const fn diagnostic_key(key: Option<&str>) -> Option<&str> {
@@ -140,19 +139,6 @@ pub trait WireProjection<T>: WireField<T> {
             .optional_copied_field(ctx, path, key, field)?
             .and_then(map))
     }
-
-    fn optional_raw_field(
-        &self,
-        ctx: &mut ProjectionContext,
-        path: &'static str,
-        key: Option<&str>,
-        field: &'static str,
-    ) -> Result<Option<T::Raw>, YfError>
-    where
-        T: Copy + WireRaw,
-    {
-        optional_wire_raw(ctx, path, key, field, self)
-    }
 }
 
 impl<T, W> WireProjection<T> for W where W: WireField<T> + ?Sized {}
@@ -195,6 +181,11 @@ impl WireRaw for RawNumU64 {
     }
 }
 
+/// The raw number of a wire field, or `None` when it is absent or malformed.
+pub fn wire_raw<T: Copy + WireRaw>(value: &impl WireField<T>) -> Option<T::Raw> {
+    value.as_ref().copied().and_then(WireRaw::raw)
+}
+
 pub fn optional_wire_value<'a, T, W>(
     ctx: &mut ProjectionContext,
     path: &'static str,
@@ -230,20 +221,6 @@ where
     W: WireField<T> + ?Sized,
 {
     Ok(optional_wire_value(ctx, path, key, field, value)?.copied())
-}
-
-pub fn optional_wire_raw<T, W>(
-    ctx: &mut ProjectionContext,
-    path: &'static str,
-    key: Option<&str>,
-    field: &'static str,
-    value: &W,
-) -> Result<Option<T::Raw>, YfError>
-where
-    T: Copy + WireRaw,
-    W: WireField<T> + ?Sized,
-{
-    Ok(optional_wire_copied(ctx, path, key, field, value)?.and_then(WireRaw::raw))
 }
 
 pub fn optional_wire_cloned<T: Clone, W>(
@@ -349,32 +326,4 @@ pub fn required_period(
     value: Option<&str>,
 ) -> Result<Option<ReportingPeriod>, YfError> {
     required_parsed(ctx, item, key, field, value, string_to_period)
-}
-
-pub fn required_timestamp(
-    ctx: &mut ProjectionContext,
-    item: &'static str,
-    key: Option<&str>,
-    field: &'static str,
-    value: Option<RawDate>,
-) -> Result<Option<DateTime<Utc>>, YfError> {
-    let Some(raw) = from_raw_date(value) else {
-        ctx.dropped_item(item, key, ProjectionIssue::MissingRequiredField { field })?;
-        return Ok(None);
-    };
-
-    match i64_to_datetime(raw) {
-        Ok(value) => Ok(Some(value)),
-        Err(err) => {
-            ctx.dropped_item(
-                item,
-                key,
-                ProjectionIssue::InvalidField {
-                    field,
-                    details: err.to_string(),
-                },
-            )?;
-            Ok(None)
-        }
-    }
 }

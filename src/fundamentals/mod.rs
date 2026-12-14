@@ -10,7 +10,7 @@ pub use model::{
     EarningsYear, IncomeStatementRow, MaturitySchedule, ShareCount,
 };
 
-use crate::core::{CallOptions, YfClient, YfError, YfResponse};
+use crate::core::{CallOptions, YfClient, YfError};
 use chrono::{DateTime, Utc};
 use paft::money::Currency;
 
@@ -83,34 +83,18 @@ impl FundamentalsBuilder {
         quarterly: bool,
         override_currency: Option<Currency>,
     ) -> Result<Vec<IncomeStatementRow>, YfError> {
-        Ok(self
-            .income_statement_with_diagnostics(quarterly, override_currency)
-            .await?
-            .into_data())
-    }
-
-    /// Fetches the income statement with projection diagnostics.
-    ///
-    /// # Errors
-    ///
-    /// Returns a `YfError` if the request fails.
-    pub(crate) async fn income_statement_with_diagnostics(
-        &self,
-        quarterly: bool,
-        override_currency: Option<Currency>,
-    ) -> Result<YfResponse<Vec<IncomeStatementRow>>, YfError> {
-        self.income_statement_for_period_with_diagnostics(
+        self.income_statement_for_period(
             StatementPeriod::from_quarterly(quarterly),
             override_currency,
         )
         .await
     }
 
-    pub(crate) async fn income_statement_for_period_with_diagnostics(
+    pub(crate) async fn income_statement_for_period(
         &self,
         period: StatementPeriod,
         override_currency: Option<Currency>,
-    ) -> Result<YfResponse<Vec<IncomeStatementRow>>, YfError> {
+    ) -> Result<Vec<IncomeStatementRow>, YfError> {
         api::income_statement(
             &self.client,
             &self.symbol,
@@ -135,22 +119,6 @@ impl FundamentalsBuilder {
         quarterly: bool,
         override_currency: Option<Currency>,
     ) -> Result<Vec<BalanceSheetRow>, YfError> {
-        Ok(self
-            .balance_sheet_with_diagnostics(quarterly, override_currency)
-            .await?
-            .into_data())
-    }
-
-    /// Fetches the balance sheet with projection diagnostics.
-    ///
-    /// # Errors
-    ///
-    /// Returns a `YfError` if the request fails.
-    pub(crate) async fn balance_sheet_with_diagnostics(
-        &self,
-        quarterly: bool,
-        override_currency: Option<Currency>,
-    ) -> Result<YfResponse<Vec<BalanceSheetRow>>, YfError> {
         api::balance_sheet(
             &self.client,
             &self.symbol,
@@ -175,34 +143,18 @@ impl FundamentalsBuilder {
         quarterly: bool,
         override_currency: Option<Currency>,
     ) -> Result<Vec<CashflowRow>, YfError> {
-        Ok(self
-            .cashflow_with_diagnostics(quarterly, override_currency)
-            .await?
-            .into_data())
-    }
-
-    /// Fetches the cash flow statement with projection diagnostics.
-    ///
-    /// # Errors
-    ///
-    /// Returns a `YfError` if the request fails.
-    pub(crate) async fn cashflow_with_diagnostics(
-        &self,
-        quarterly: bool,
-        override_currency: Option<Currency>,
-    ) -> Result<YfResponse<Vec<CashflowRow>>, YfError> {
-        self.cashflow_for_period_with_diagnostics(
+        self.cashflow_for_period(
             StatementPeriod::from_quarterly(quarterly),
             override_currency,
         )
         .await
     }
 
-    pub(crate) async fn cashflow_for_period_with_diagnostics(
+    pub(crate) async fn cashflow_for_period(
         &self,
         period: StatementPeriod,
         override_currency: Option<Currency>,
-    ) -> Result<YfResponse<Vec<CashflowRow>>, YfError> {
+    ) -> Result<Vec<CashflowRow>, YfError> {
         api::cashflow(
             &self.client,
             &self.symbol,
@@ -219,21 +171,6 @@ impl FundamentalsBuilder {
     ///
     /// Returns a `YfError` if the network request fails or the API response cannot be parsed.
     pub async fn earnings(&self, override_currency: Option<Currency>) -> Result<Earnings, YfError> {
-        Ok(self
-            .earnings_with_diagnostics(override_currency)
-            .await?
-            .into_data())
-    }
-
-    /// Fetches earnings history and estimates with projection diagnostics.
-    ///
-    /// # Errors
-    ///
-    /// Returns a `YfError` if the request fails.
-    pub(crate) async fn earnings_with_diagnostics(
-        &self,
-        override_currency: Option<Currency>,
-    ) -> Result<YfResponse<Earnings>, YfError> {
         api::earnings(&self.client, &self.symbol, override_currency, &self.options).await
     }
 
@@ -243,15 +180,6 @@ impl FundamentalsBuilder {
     ///
     /// Returns a `YfError` if the network request fails or the API response cannot be parsed.
     pub async fn calendar(&self) -> Result<Calendar, YfError> {
-        Ok(self.calendar_with_diagnostics().await?.into_data())
-    }
-
-    /// Fetches corporate calendar events with projection diagnostics.
-    ///
-    /// # Errors
-    ///
-    /// Returns a `YfError` if the request fails.
-    pub(crate) async fn calendar_with_diagnostics(&self) -> Result<YfResponse<Calendar>, YfError> {
         api::calendar(&self.client, &self.symbol, &self.options).await
     }
 
@@ -266,23 +194,7 @@ impl FundamentalsBuilder {
     ///
     /// Returns a `YfError` if the network request fails or the API response cannot be parsed.
     pub async fn shares(&self, quarterly: bool) -> Result<Vec<ShareCount>, YfError> {
-        Ok(self.shares_with_diagnostics(quarterly).await?.into_data())
-    }
-
-    /// Fetches historical shares outstanding with projection diagnostics.
-    ///
-    /// The default request uses Yahoo's rolling 548-day share-count window. Use
-    /// [`Self::shares_between_with_diagnostics`] to request an explicit wider window.
-    ///
-    /// # Errors
-    ///
-    /// Returns a `YfError` if the request fails.
-    pub(crate) async fn shares_with_diagnostics(
-        &self,
-        quarterly: bool,
-    ) -> Result<YfResponse<Vec<ShareCount>>, YfError> {
-        self.shares_window_with_diagnostics(quarterly, None, None)
-            .await
+        self.shares_window(quarterly, None, None).await
     }
 
     /// Fetches historical shares outstanding within an explicit UTC time window.
@@ -299,35 +211,15 @@ impl FundamentalsBuilder {
         start: DateTime<Utc>,
         end: DateTime<Utc>,
     ) -> Result<Vec<ShareCount>, YfError> {
-        Ok(self
-            .shares_between_with_diagnostics(quarterly, start, end)
-            .await?
-            .into_data())
+        self.shares_window(quarterly, Some(start), Some(end)).await
     }
 
-    /// Fetches historical shares outstanding within an explicit UTC time window with diagnostics.
-    ///
-    /// If `quarterly` is true, fetches quarterly data, otherwise annual data is fetched.
-    ///
-    /// # Errors
-    ///
-    /// Returns a `YfError` if the date range is invalid, the request fails, or the response cannot be parsed.
-    pub(crate) async fn shares_between_with_diagnostics(
-        &self,
-        quarterly: bool,
-        start: DateTime<Utc>,
-        end: DateTime<Utc>,
-    ) -> Result<YfResponse<Vec<ShareCount>>, YfError> {
-        self.shares_window_with_diagnostics(quarterly, Some(start), Some(end))
-            .await
-    }
-
-    async fn shares_window_with_diagnostics(
+    async fn shares_window(
         &self,
         quarterly: bool,
         start: Option<DateTime<Utc>>,
         end: Option<DateTime<Utc>>,
-    ) -> Result<YfResponse<Vec<ShareCount>>, YfError> {
+    ) -> Result<Vec<ShareCount>, YfError> {
         api::shares(
             &self.client,
             &self.symbol,
@@ -342,6 +234,6 @@ impl FundamentalsBuilder {
 
 pub(crate) fn calendar_from_quote_summary_raw(
     raw: &serde_json::value::RawValue,
-) -> Result<YfResponse<Calendar>, YfError> {
+) -> Result<Option<Calendar>, YfError> {
     api::calendar_from_quote_summary_raw(raw)
 }

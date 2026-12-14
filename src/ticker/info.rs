@@ -120,7 +120,7 @@ struct InfoQuoteSummaryParts {
     key_statistics: Result<crate::core::quotes::QuoteSummaryKeyStatistics, YfError>,
     profile: Result<Profile, YfError>,
     analysis: Result<analysis::InfoAnalysisParts, YfError>,
-    calendar: Result<YfResponse<paft::fundamentals::statements::Calendar>, YfError>,
+    calendar: Result<Option<paft::fundamentals::statements::Calendar>, YfError>,
 }
 
 #[derive(Default)]
@@ -193,8 +193,7 @@ fn project_info_quote_summary_parts(
             (None, None)
         }
     };
-    let calendar =
-        log_optional_response_async(ctx, parts.calendar, "calendar", symbol, &["calendarEvents"])?;
+    let calendar = log_err_async(parts.calendar, "calendar", symbol).flatten();
 
     Ok(ProjectedInfoQuoteSummaryParts {
         key_statistics,
