@@ -252,13 +252,12 @@ impl SearchBuilder {
     ///
     /// # Errors
     ///
-    /// This method will return an error if the query is empty, the request fails,
-    /// or strict data-quality mode rejects a projection issue.
+    /// This method will return an error if the query is empty, the request fails, or the response cannot be parsed.
     pub(crate) async fn fetch_with_diagnostics(
         &self,
     ) -> Result<YfResponse<SearchResponse>, YfError> {
         let query = self.validate_query()?;
-        let mut ctx = ProjectionContext::new("search", self.options.data_quality());
+        let mut ctx = ProjectionContext::new("search");
         let mut url = self.base.clone();
         Self::append_query_params(
             &mut url,

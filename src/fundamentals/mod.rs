@@ -10,7 +10,7 @@ pub use model::{
     EarningsYear, IncomeStatementRow, MaturitySchedule, ShareCount,
 };
 
-use crate::core::{CallOptions, DataQuality, YfClient, YfError, YfResponse};
+use crate::core::{CallOptions, YfClient, YfError, YfResponse};
 use chrono::{DateTime, Utc};
 use paft::money::Currency;
 
@@ -93,7 +93,7 @@ impl FundamentalsBuilder {
     ///
     /// # Errors
     ///
-    /// Returns a `YfError` if the request fails or strict data-quality mode rejects a projection issue.
+    /// Returns a `YfError` if the request fails.
     pub(crate) async fn income_statement_with_diagnostics(
         &self,
         quarterly: bool,
@@ -145,7 +145,7 @@ impl FundamentalsBuilder {
     ///
     /// # Errors
     ///
-    /// Returns a `YfError` if the request fails or strict data-quality mode rejects a projection issue.
+    /// Returns a `YfError` if the request fails.
     pub(crate) async fn balance_sheet_with_diagnostics(
         &self,
         quarterly: bool,
@@ -185,7 +185,7 @@ impl FundamentalsBuilder {
     ///
     /// # Errors
     ///
-    /// Returns a `YfError` if the request fails or strict data-quality mode rejects a projection issue.
+    /// Returns a `YfError` if the request fails.
     pub(crate) async fn cashflow_with_diagnostics(
         &self,
         quarterly: bool,
@@ -229,7 +229,7 @@ impl FundamentalsBuilder {
     ///
     /// # Errors
     ///
-    /// Returns a `YfError` if the request fails or strict data-quality mode rejects a projection issue.
+    /// Returns a `YfError` if the request fails.
     pub(crate) async fn earnings_with_diagnostics(
         &self,
         override_currency: Option<Currency>,
@@ -250,7 +250,7 @@ impl FundamentalsBuilder {
     ///
     /// # Errors
     ///
-    /// Returns a `YfError` if the request fails or strict data-quality mode rejects a projection issue.
+    /// Returns a `YfError` if the request fails.
     pub(crate) async fn calendar_with_diagnostics(&self) -> Result<YfResponse<Calendar>, YfError> {
         api::calendar(&self.client, &self.symbol, &self.options).await
     }
@@ -276,7 +276,7 @@ impl FundamentalsBuilder {
     ///
     /// # Errors
     ///
-    /// Returns a `YfError` if the request fails or strict data-quality mode rejects a projection issue.
+    /// Returns a `YfError` if the request fails.
     pub(crate) async fn shares_with_diagnostics(
         &self,
         quarterly: bool,
@@ -311,8 +311,7 @@ impl FundamentalsBuilder {
     ///
     /// # Errors
     ///
-    /// Returns a `YfError` if the date range is invalid, the request fails,
-    /// or strict data-quality mode rejects a projection issue.
+    /// Returns a `YfError` if the date range is invalid, the request fails, or the response cannot be parsed.
     pub(crate) async fn shares_between_with_diagnostics(
         &self,
         quarterly: bool,
@@ -343,7 +342,6 @@ impl FundamentalsBuilder {
 
 pub(crate) fn calendar_from_quote_summary_raw(
     raw: &serde_json::value::RawValue,
-    data_quality: DataQuality,
 ) -> Result<YfResponse<Calendar>, YfError> {
-    api::calendar_from_quote_summary_raw(raw, data_quality)
+    api::calendar_from_quote_summary_raw(raw)
 }

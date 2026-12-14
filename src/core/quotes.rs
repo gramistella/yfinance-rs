@@ -9,7 +9,7 @@ use url::Url;
 use crate::{
     YfClient, YfError,
     core::{
-        CallOptions, DataQuality, ProjectionContext, ProjectionIssue,
+        CallOptions, ProjectionContext, ProjectionIssue,
         client::{CacheEndpoint, normalize_symbols},
         conversions::{i64_to_date, i64_to_datetime, quantity_from_u64},
         currency_resolver::{CurrencyHints, ResolvedCurrencyUnit},
@@ -1371,7 +1371,7 @@ pub async fn fetch_v7_quotes(
     options: &CallOptions,
 ) -> Result<Vec<V7QuoteNode>, YfError> {
     let values = fetch_v7_quote_values(client, symbols, options).await?;
-    let mut ctx = ProjectionContext::new("quote_v7", options.data_quality());
+    let mut ctx = ProjectionContext::new("quote_v7");
     report_missing_requested_quote_values(symbols, &values, &mut ctx)?;
     quote_nodes_from_values_with_context(client, symbols, values, &mut ctx)
 }
@@ -1410,7 +1410,7 @@ pub fn report_missing_requested_quote_values(
 }
 
 /// Centralized function to fetch raw quote values from the v7 API.
-/// Projection callers can then choose strict or best-effort node conversion.
+/// Projection callers can then convert the nodes they need.
 pub async fn fetch_v7_quote_values(
     client: &YfClient,
     symbols: &[&str],
@@ -1721,7 +1721,7 @@ impl TryFrom<V7QuoteNode> for Quote {
     type Error = YfError;
 
     fn try_from(n: V7QuoteNode) -> Result<Self, Self::Error> {
-        let mut ctx = ProjectionContext::new("quote_v7", DataQuality::BestEffort);
+        let mut ctx = ProjectionContext::new("quote_v7");
         n.to_quote_with_context(&mut ctx)
     }
 }

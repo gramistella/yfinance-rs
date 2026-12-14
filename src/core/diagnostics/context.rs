@@ -1,37 +1,26 @@
 use crate::core::{
     ProjectionIssue, YfDiagnostics, YfError, YfResponse, YfWarning,
     currency_resolver::{CurrencyPurpose, ResolvedCurrency},
-    diagnostics::{DataQuality, YfCurrencyInference, YfCurrencyPurpose},
+    diagnostics::{YfCurrencyInference, YfCurrencyPurpose},
 };
 
 #[derive(Debug, Clone)]
 pub struct ProjectionContext {
     endpoint: &'static str,
-    policy: DataQuality,
     diagnostics: YfDiagnostics,
 }
 
 impl ProjectionContext {
-    pub(crate) const fn new(endpoint: &'static str, policy: DataQuality) -> Self {
+    pub(crate) const fn new(endpoint: &'static str) -> Self {
         Self {
             endpoint,
-            policy,
             diagnostics: YfDiagnostics::new(),
         }
     }
 
-    pub(crate) const fn policy(&self) -> DataQuality {
-        self.policy
-    }
-
     pub(crate) fn record(&mut self, warning: YfWarning) -> Result<(), YfError> {
-        match self.policy {
-            DataQuality::BestEffort => {
-                self.diagnostics.push(warning);
-                Ok(())
-            }
-            DataQuality::Strict => Err(YfError::DataQuality(Box::new(warning))),
-        }
+        self.diagnostics.push(warning);
+        Ok(())
     }
 
     pub(crate) fn dropped_item(

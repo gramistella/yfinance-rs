@@ -7,7 +7,7 @@ use serde_json::Value;
 
 use super::query::{YahooExchangeCode, YahooQuoteType};
 use crate::{
-    DataQuality, ProjectionIssue, YfError, YfResponse,
+    ProjectionIssue, YfError, YfResponse,
     core::{
         ProjectionContext,
         currency_resolver::ResolvedCurrencyUnit,
@@ -63,9 +63,8 @@ pub struct ScreenerResult {
 
 pub(super) fn parse_screener_body_with_diagnostics(
     body: &str,
-    data_quality: DataQuality,
 ) -> Result<YfResponse<ScreenerResponse>, YfError> {
-    let mut ctx = ProjectionContext::new("screener", data_quality);
+    let mut ctx = ProjectionContext::new("screener");
     let env: WireEnvelope = serde_json::from_str(body).map_err(YfError::json)?;
     reject_screener_error(&env)?;
 

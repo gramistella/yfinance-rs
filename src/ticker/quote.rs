@@ -43,7 +43,7 @@ pub(crate) async fn fetch_quote_with_diagnostics(
     symbol: &str,
     options: &CallOptions,
 ) -> Result<YfResponse<Quote>, YfError> {
-    let mut ctx = ProjectionContext::new("quote", options.data_quality());
+    let mut ctx = ProjectionContext::new("quote");
     let symbols = [symbol];
     let results = quotes::fetch_v7_quote_values(client, &symbols, options).await?;
     let nodes = quotes::quote_nodes_from_values_with_context(client, &symbols, results, &mut ctx)?;
@@ -68,7 +68,7 @@ pub(crate) async fn fetch_fast_info_with_diagnostics(
     symbol: &str,
     options: &CallOptions,
 ) -> Result<YfResponse<FastInfo>, YfError> {
-    let mut ctx = ProjectionContext::new("fast_info", options.data_quality());
+    let mut ctx = ProjectionContext::new("fast_info");
     let symbols = [symbol];
     let results = quotes::fetch_v7_quote_values(client, &symbols, options).await?;
     let nodes = quotes::quote_nodes_from_values_with_context(client, &symbols, results, &mut ctx)?;
@@ -95,7 +95,7 @@ pub(crate) async fn fetch_key_statistics_with_diagnostics(
     symbol: &str,
     options: &CallOptions,
 ) -> Result<YfResponse<KeyStatistics>, YfError> {
-    let mut ctx = ProjectionContext::new("key_statistics", options.data_quality());
+    let mut ctx = ProjectionContext::new("key_statistics");
     let symbols = [symbol];
     let (quote_res, quote_summary_res) = tokio::join!(
         quotes::fetch_v7_quote_values(client, &symbols, options),

@@ -41,7 +41,7 @@ impl HoldersBuilder {
     ///
     /// # Errors
     ///
-    /// Returns a `YfError` if the request fails or strict data-quality mode rejects a projection issue.
+    /// Returns a `YfError` if the request fails.
     pub(crate) async fn major_holders_with_diagnostics(
         &self,
     ) -> Result<YfResponse<Vec<MajorHolder>>, YfError> {
@@ -64,7 +64,7 @@ impl HoldersBuilder {
     ///
     /// # Errors
     ///
-    /// Returns a `YfError` if the request fails or strict data-quality mode rejects a projection issue.
+    /// Returns a `YfError` if the request fails.
     pub(crate) async fn institutional_holders_with_diagnostics(
         &self,
     ) -> Result<YfResponse<Vec<InstitutionalHolder>>, YfError> {
@@ -87,7 +87,7 @@ impl HoldersBuilder {
     ///
     /// # Errors
     ///
-    /// Returns a `YfError` if the request fails or strict data-quality mode rejects a projection issue.
+    /// Returns a `YfError` if the request fails.
     pub(crate) async fn mutual_fund_holders_with_diagnostics(
         &self,
     ) -> Result<YfResponse<Vec<InstitutionalHolder>>, YfError> {
@@ -110,7 +110,7 @@ impl HoldersBuilder {
     ///
     /// # Errors
     ///
-    /// Returns a `YfError` if the request fails or strict data-quality mode rejects a projection issue.
+    /// Returns a `YfError` if the request fails.
     pub(crate) async fn insider_transactions_with_diagnostics(
         &self,
     ) -> Result<YfResponse<Vec<InsiderTransaction>>, YfError> {
@@ -133,7 +133,7 @@ impl HoldersBuilder {
     ///
     /// # Errors
     ///
-    /// Returns a `YfError` if the request fails or strict data-quality mode rejects a projection issue.
+    /// Returns a `YfError` if the request fails.
     pub(crate) async fn insider_roster_holders_with_diagnostics(
         &self,
     ) -> Result<YfResponse<Vec<InsiderRosterHolder>>, YfError> {
@@ -158,7 +158,7 @@ impl HoldersBuilder {
     ///
     /// # Errors
     ///
-    /// Returns a `YfError` if the request fails or strict data-quality mode rejects a projection issue.
+    /// Returns a `YfError` if the request fails.
     pub(crate) async fn net_share_purchase_activity_with_diagnostics(
         &self,
     ) -> Result<YfResponse<Option<NetSharePurchaseActivity>>, YfError> {

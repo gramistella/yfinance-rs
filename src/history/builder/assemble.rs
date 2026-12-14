@@ -239,7 +239,7 @@ mod tests {
             close: vec![Some(100.0), Some(101.0)],
             volume: vec![Some(1), Some(1)],
         };
-        let mut ctx = ProjectionContext::new("history_chart", crate::core::DataQuality::BestEffort);
+        let mut ctx = ProjectionContext::new("history_chart");
 
         let plan =
             adjustment_plan_for_series(&quote, &[Some(50.0), Some(101.0)], 2, &mut ctx).unwrap();

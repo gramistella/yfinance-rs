@@ -85,9 +85,8 @@ impl DownloadAdjustment {
 ///
 /// Many of the configuration methods mirror those on [`HistoryBuilder`].
 ///
-/// When Yahoo omits `chart.meta.instrumentType`, best-effort downloads keep the
-/// history entry using `AssetKind::Other("YAHOO_DOWNLOAD_UNTYPED")` and emit a
-/// repair diagnostic. Strict mode treats that diagnostic as an error.
+/// When Yahoo omits `chart.meta.instrumentType`, downloads keep the
+/// history entry using `AssetKind::Other("YAHOO_DOWNLOAD_UNTYPED")`.
 pub struct DownloadBuilder {
     client: YfClient,
     symbols: Vec<String>,
@@ -139,7 +138,6 @@ impl DownloadBuilder {
             .auto_adjust(need_adjust_in_fetch)
             .prepost(self.include_prepost)
             .actions(self.include_actions)
-            .data_quality(self.options.data_quality())
             .cache_mode(self.options.cache_mode())
             .retry_policy(self.options.retry_override().cloned());
 
@@ -358,9 +356,8 @@ impl DownloadBuilder {
     ///
     /// # Errors
     ///
-    /// Returns an error if parameters are invalid or strict data-quality mode rejects a
-    /// diagnostic. In best-effort mode, individual symbol fetch failures are returned as
-    /// diagnostics while successful symbols are still included in the response.
+    /// Returns an error if parameters are invalid. A symbol whose fetch fails is left out of the
+    /// response while successful symbols are still included.
     pub async fn run(&self) -> Result<DownloadResponse, YfError> {
         Ok(self.run_with_diagnostics().await?.into_data())
     }
@@ -369,9 +366,8 @@ impl DownloadBuilder {
     ///
     /// # Errors
     ///
-    /// Returns an error if parameters are invalid or strict data-quality mode rejects a
-    /// diagnostic. In best-effort mode, individual symbol fetch failures are returned as
-    /// diagnostics while successful symbols are still included in the response.
+    /// Returns an error if parameters are invalid. A symbol whose fetch fails is left out of the
+    /// response while successful symbols are still included.
     pub(crate) async fn run_with_diagnostics(
         &self,
     ) -> Result<YfResponse<DownloadResponse>, YfError> {
@@ -379,7 +375,7 @@ impl DownloadBuilder {
             return Err(YfError::InvalidParams("no symbols specified".into()));
         }
         let symbols = normalize_symbols(self.symbols.iter().map(String::as_str))?;
-        let mut ctx = ProjectionContext::new("download", self.options.data_quality());
+        let mut ctx = ProjectionContext::new("download");
 
         let need_adjust_in_fetch = self.adjustment.fetches_adjusted_history();
         let period_dt = self.precompute_period_dt()?;

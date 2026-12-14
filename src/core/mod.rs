@@ -45,8 +45,7 @@ pub(crate) use call_options::{CallOptions, impl_call_option_setters};
 pub use client::{Backoff, CacheEndpoint, CacheMode, RetryConfig, YfClient, YfClientBuilder};
 pub(crate) use diagnostics::ProjectionContext;
 pub use diagnostics::{
-    DataQuality, ProjectionIssue, YfCurrencyInference, YfCurrencyPurpose, YfDiagnostics,
-    YfResponse, YfWarning,
+    ProjectionIssue, YfCurrencyInference, YfCurrencyPurpose, YfDiagnostics, YfResponse, YfWarning,
 };
 pub use error::YfError;
 pub use models::{

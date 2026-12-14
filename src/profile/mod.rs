@@ -77,15 +77,9 @@ pub(crate) fn load_profile_from_quote_summary_raw(
     client: &YfClient,
     symbol: &str,
     raw: &serde_json::value::RawValue,
-    options: &CallOptions,
 ) -> Result<YfResponse<Profile>, YfError> {
     let root: api::V10Result<'_> = serde_json::from_str(raw.get()).map_err(YfError::json)?;
-    api::load_from_quote_summary_result_with_diagnostics(
-        client,
-        symbol,
-        &root,
-        options.data_quality(),
-    )
+    api::load_from_quote_summary_result_with_diagnostics(client, symbol, &root)
 }
 
 pub(crate) async fn load_profile_with_options(
@@ -132,8 +126,7 @@ pub async fn load_profile(client: &YfClient, symbol: &str) -> Result<Profile, Yf
 /// # Errors
 ///
 /// Returns `YfError` if the network request fails, the response cannot be parsed,
-/// the data for the symbol is not available, or strict data-quality mode rejects
-/// a projection issue.
+/// the data for the symbol is not available.
 pub(crate) async fn load_profile_with_diagnostics(
     client: &YfClient,
     symbol: &str,

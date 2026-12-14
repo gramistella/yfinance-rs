@@ -10,8 +10,8 @@ use super::{
     },
 };
 use crate::core::{
-    CallOptions, DataQuality, ProjectionContext, ProjectionIssue, YfClient, YfCurrencyInference,
-    YfCurrencyPurpose, YfError, YfWarning,
+    CallOptions, ProjectionContext, ProjectionIssue, YfClient, YfCurrencyInference,
+    YfCurrencyPurpose, YfWarning,
     client::{Backoff, CacheMode, RetryConfig},
 };
 use httpmock::{Method::GET, MockServer};
@@ -64,10 +64,10 @@ fn assert_inferred_currency_projection(
     expected_inference: YfCurrencyInference,
     resolved: ResolvedCurrency,
 ) {
-    let mut ctx = ProjectionContext::new("currency_test", DataQuality::BestEffort);
+    let mut ctx = ProjectionContext::new("currency_test");
     let projected =
         project_currency_resolution(&mut ctx, symbol, purpose, None, Ok(resolved.clone()))
-            .expect("best-effort projection should keep inferred currency");
+            .expect("projection should keep inferred currency");
     assert!(projected.into_unit().is_some());
 
     let response = ctx.finish(());
@@ -80,24 +80,6 @@ fn assert_inferred_currency_projection(
             inference: expected_inference,
         }]
     );
-
-    let mut strict_ctx = ProjectionContext::new("currency_test", DataQuality::Strict);
-    let err = project_currency_resolution(&mut strict_ctx, symbol, purpose, None, Ok(resolved))
-        .expect_err("strict projection should reject inferred currency");
-    assert!(matches!(
-        err,
-        YfError::DataQuality(warning) if matches!(
-            warning.as_ref(),
-            YfWarning::CurrencyInferred {
-                endpoint: "currency_test",
-                symbol: warning_symbol,
-                purpose,
-                inference,
-            } if warning_symbol == symbol
-                && *purpose == expected_purpose
-                && *inference == expected_inference
-        )
-    ));
 }
 
 #[tokio::test]
@@ -520,7 +502,7 @@ async fn invalid_reporting_quote_hint_falls_back_to_quote_summary_hint() {
         vec![("financialCurrency", "!!!")]
     );
 
-    let mut ctx = ProjectionContext::new("currency_test", DataQuality::BestEffort);
+    let mut ctx = ProjectionContext::new("currency_test");
     let projected = project_currency_resolution(
         &mut ctx,
         "BAD",
@@ -547,7 +529,7 @@ async fn invalid_reporting_quote_hint_falls_back_to_quote_summary_hint() {
 
 #[tokio::test]
 async fn invalid_direct_currency_projects_as_omitted_data() {
-    let mut ctx = ProjectionContext::new("currency_test", DataQuality::BestEffort);
+    let mut ctx = ProjectionContext::new("currency_test");
 
     let projected = project_currency_resolution(
         &mut ctx,
@@ -570,7 +552,7 @@ async fn invalid_direct_currency_projects_as_omitted_data() {
 }
 
 #[tokio::test]
-async fn listing_heuristic_emits_currency_inferred_and_fails_strict() {
+async fn listing_heuristic_emits_currency_inferred() {
     let symbol = "TSCO.L";
     let client = YfClient::default();
     client.store_currency_hints(
@@ -598,7 +580,7 @@ async fn listing_heuristic_emits_currency_inferred_and_fails_strict() {
 }
 
 #[tokio::test]
-async fn profile_country_heuristic_emits_currency_inferred_and_fails_strict() {
+async fn profile_country_heuristic_emits_currency_inferred() {
     let symbol = "PROFILEONLY";
     let client = YfClient::default();
     client.store_currency_hints(

@@ -48,7 +48,7 @@ impl AnalysisBuilder {
     ///
     /// # Errors
     ///
-    /// Returns an error if the request fails or strict data-quality mode rejects a projection issue.
+    /// Returns an error if the request fails.
     pub(crate) async fn recommendations_with_diagnostics(
         &self,
     ) -> Result<YfResponse<Vec<RecommendationRow>>, YfError> {
@@ -71,7 +71,7 @@ impl AnalysisBuilder {
     ///
     /// # Errors
     ///
-    /// Returns an error if the request fails or strict data-quality mode rejects a projection issue.
+    /// Returns an error if the request fails.
     pub(crate) async fn recommendations_summary_with_diagnostics(
         &self,
     ) -> Result<YfResponse<RecommendationSummary>, YfError> {
@@ -94,7 +94,7 @@ impl AnalysisBuilder {
     ///
     /// # Errors
     ///
-    /// Returns an error if the request fails or strict data-quality mode rejects a projection issue.
+    /// Returns an error if the request fails.
     pub(crate) async fn upgrades_downgrades_with_diagnostics(
         &self,
     ) -> Result<YfResponse<Vec<UpgradeDowngradeRow>>, YfError> {
@@ -123,7 +123,7 @@ impl AnalysisBuilder {
     ///
     /// # Errors
     ///
-    /// Returns an error if the request fails or strict data-quality mode rejects a projection issue.
+    /// Returns an error if the request fails.
     pub(crate) async fn analyst_price_target_with_diagnostics(
         &self,
         override_currency: Option<Currency>,
@@ -155,7 +155,7 @@ impl AnalysisBuilder {
     ///
     /// # Errors
     ///
-    /// Returns an error if the request fails or strict data-quality mode rejects a projection issue.
+    /// Returns an error if the request fails.
     pub(crate) async fn earnings_trend_with_diagnostics(
         &self,
         override_currency: Option<Currency>,

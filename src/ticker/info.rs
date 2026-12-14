@@ -87,7 +87,7 @@ pub(super) async fn fetch_info_with_diagnostics(
     options: &CallOptions,
 ) -> Result<YfResponse<Info>, YfError> {
     let symbol = normalize_symbol(symbol)?;
-    let mut ctx = ProjectionContext::new("info", options.data_quality());
+    let mut ctx = ProjectionContext::new("info");
     let (quote, quote_summary_parts) = fetch_info_parts(client, &symbol, options, &mut ctx).await?;
     let quote_summary = project_info_quote_summary_parts(&mut ctx, &symbol, quote_summary_parts)?;
 
@@ -262,11 +262,11 @@ async fn project_info_quote_summary_body(
 
     Ok(InfoQuoteSummaryParts {
         key_statistics: crate::core::quotes::quote_summary_key_statistics_from_raw(raw),
-        profile: crate::profile::load_profile_from_quote_summary_raw(client, symbol, raw, options),
+        profile: crate::profile::load_profile_from_quote_summary_raw(client, symbol, raw),
         analysis: analysis::price_target_and_recommendation_summary_from_quote_summary_raw(
             client, symbol, None, raw, options,
         )
         .await,
-        calendar: fundamentals::calendar_from_quote_summary_raw(raw, options.data_quality()),
+        calendar: fundamentals::calendar_from_quote_summary_raw(raw),
     })
 }

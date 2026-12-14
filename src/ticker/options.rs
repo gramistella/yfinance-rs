@@ -62,7 +62,7 @@ pub(crate) async fn option_chain_with_diagnostics(
     options: &CallOptions,
 ) -> Result<YfResponse<OptionChain>, YfError> {
     let symbol = normalize_symbol(symbol)?;
-    let mut ctx = ProjectionContext::new("options", options.data_quality());
+    let mut ctx = ProjectionContext::new("options");
     let (body, used_url) = fetch_options_raw(client, &symbol, date, options).await?;
     let env: OptEnvelope = serde_json::from_str(&body).map_err(YfError::json)?;
 

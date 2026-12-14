@@ -1,15 +1,5 @@
 use super::YfWarning;
 
-/// Controls how provider data quality issues are handled.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum DataQuality {
-    /// Preserve valid public data and report projection issues as diagnostics.
-    #[default]
-    BestEffort,
-    /// Convert the first projection issue into an error.
-    Strict,
-}
-
 /// A response paired with adapter-level data-quality diagnostics.
 #[non_exhaustive]
 #[derive(Debug, Clone, PartialEq, Eq)]

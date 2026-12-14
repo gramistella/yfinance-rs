@@ -226,9 +226,7 @@ impl<U: Send + Sync> ScreenerBuilder<U> {
         self
     }
 
-    crate::core::impl_call_option_setters!(
-        strict_doc = "Fails when Yahoo screener data cannot be projected losslessly."
-    );
+    crate::core::impl_call_option_setters!();
 
     /// Sets the requested row count.
     #[must_use]
@@ -271,7 +269,7 @@ impl<U: Send + Sync> ScreenerBuilder<U> {
     /// # Errors
     ///
     /// Returns `YfError` if the network request fails, Yahoo returns an error
-    /// status, the response cannot be parsed, or strict data-quality mode rejects a projection issue.
+    /// status, or the response cannot be parsed.
     pub(crate) async fn fetch_with_diagnostics(
         &self,
     ) -> Result<YfResponse<ScreenerResponse>, YfError> {
@@ -317,12 +315,12 @@ impl<U: Send + Sync> ScreenerBuilder<U> {
         if self.options.cache_mode().reads(CacheEndpoint::Screener)
             && let Some(body) = self.client.cache_get(&url)
         {
-            return parse_screener_body_with_diagnostics(&body, self.options.data_quality());
+            return parse_screener_body_with_diagnostics(&body);
         }
 
         let cache_url = url.clone();
         let (body, _) = self.get_with_auth_retry(url, screener.id()).await?;
-        let response = parse_screener_body_with_diagnostics(&body, self.options.data_quality())?;
+        let response = parse_screener_body_with_diagnostics(&body)?;
         if self.options.cache_mode().writes(CacheEndpoint::Screener) {
             self.client
                 .cache_put(CacheEndpoint::Screener, &cache_url, &body, None);
@@ -343,7 +341,7 @@ impl<U: Send + Sync> ScreenerBuilder<U> {
         let response = self
             .post_with_auth_retry(url, &body_json, &fixture_key)
             .await?;
-        parse_screener_body_with_diagnostics(&response, self.options.data_quality())
+        parse_screener_body_with_diagnostics(&response)
     }
 
     fn custom_body(&self, parts: CustomParts) -> Value {

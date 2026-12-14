@@ -56,7 +56,7 @@ pub(super) async fn major_holders(
     symbol: &str,
     options: &CallOptions,
 ) -> Result<YfResponse<Vec<MajorHolder>>, YfError> {
-    let mut ctx = ProjectionContext::new("holders", options.data_quality());
+    let mut ctx = ProjectionContext::new("holders");
     let root = fetch_holders_modules(client, symbol, MAJOR_HOLDERS_MODULE, options).await?;
     let Some(breakdown) = root.major_holders_breakdown else {
         ctx.unavailable_feature("majorHoldersBreakdown")?;
@@ -306,7 +306,7 @@ pub(super) async fn institutional_holders(
     symbol: &str,
     options: &CallOptions,
 ) -> Result<YfResponse<Vec<InstitutionalHolder>>, YfError> {
-    let mut ctx = ProjectionContext::new("holders", options.data_quality());
+    let mut ctx = ProjectionContext::new("holders");
     let root = fetch_holders_modules(client, symbol, INSTITUTION_OWNERSHIP_MODULE, options).await?;
     let rows = map_ownership_list(
         client,
@@ -325,7 +325,7 @@ pub(super) async fn mutual_fund_holders(
     symbol: &str,
     options: &CallOptions,
 ) -> Result<YfResponse<Vec<InstitutionalHolder>>, YfError> {
-    let mut ctx = ProjectionContext::new("holders", options.data_quality());
+    let mut ctx = ProjectionContext::new("holders");
     let root = fetch_holders_modules(client, symbol, FUND_OWNERSHIP_MODULE, options).await?;
     let rows = map_ownership_list(
         client,
@@ -345,7 +345,7 @@ pub(super) async fn insider_transactions(
     symbol: &str,
     options: &CallOptions,
 ) -> Result<YfResponse<Vec<InsiderTransaction>>, YfError> {
-    let mut ctx = ProjectionContext::new("holders", options.data_quality());
+    let mut ctx = ProjectionContext::new("holders");
     let root = fetch_holders_modules(client, symbol, INSIDER_TRANSACTIONS_MODULE, options).await?;
     let Some(insider_transactions) = root.insider_transactions else {
         ctx.unavailable_feature("insiderTransactions")?;
@@ -485,7 +485,7 @@ pub(super) async fn insider_roster_holders(
     symbol: &str,
     options: &CallOptions,
 ) -> Result<YfResponse<Vec<InsiderRosterHolder>>, YfError> {
-    let mut ctx = ProjectionContext::new("holders", options.data_quality());
+    let mut ctx = ProjectionContext::new("holders");
     let root = fetch_holders_modules(client, symbol, INSIDER_HOLDERS_MODULE, options).await?;
     let Some(insider_holders) = root.insider_holders else {
         ctx.unavailable_feature("insiderHolders")?;
@@ -585,7 +585,7 @@ pub(super) async fn net_share_purchase_activity(
     symbol: &str,
     options: &CallOptions,
 ) -> Result<YfResponse<Option<NetSharePurchaseActivity>>, YfError> {
-    let mut ctx = ProjectionContext::new("holders", options.data_quality());
+    let mut ctx = ProjectionContext::new("holders");
     let root =
         fetch_holders_modules(client, symbol, NET_SHARE_PURCHASE_ACTIVITY_MODULE, options).await?;
     let Some(n) = root.net_share_purchase_activity else {

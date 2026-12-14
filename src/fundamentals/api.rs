@@ -3,8 +3,7 @@ use std::collections::BTreeMap;
 
 use crate::{
     core::{
-        CallOptions, DataQuality, ProjectionContext, ProjectionIssue, YfClient, YfError,
-        YfResponse,
+        CallOptions, ProjectionContext, ProjectionIssue, YfClient, YfError, YfResponse,
         client::{CacheEndpoint, SymbolEndpoint, normalize_symbol},
         conversions::i64_to_date,
         currency_resolver::{
@@ -189,7 +188,7 @@ where
     } = request;
     let symbol = normalize_symbol(symbol)?;
 
-    let mut ctx = ProjectionContext::new(endpoint_name, options.data_quality());
+    let mut ctx = ProjectionContext::new(endpoint_name);
     let has_currency_override = override_currency.is_some();
     let type_names: Vec<(TimeseriesType, String)> = types
         .iter()
@@ -1276,7 +1275,7 @@ pub(super) async fn earnings(
     override_currency: Option<Currency>,
     options: &CallOptions,
 ) -> Result<YfResponse<Earnings>, YfError> {
-    let mut ctx = ProjectionContext::new("earnings", options.data_quality());
+    let mut ctx = ProjectionContext::new("earnings");
     let body = fetch_modules_body(client, symbol, "earnings", options).await?;
     let root = parse_modules(&body)?;
     let Some(e) = module_ref(&mut ctx, "earnings", "earnings", &root.earnings)? else {
@@ -1550,23 +1549,19 @@ pub(super) async fn calendar(
 ) -> Result<YfResponse<super::Calendar>, YfError> {
     let body = fetch_modules_body(client, symbol, "calendarEvents", options).await?;
     let root = parse_modules(&body)?;
-    map_calendar(&root, options.data_quality())
+    map_calendar(&root)
 }
 
 pub(super) fn calendar_from_quote_summary_raw(
     raw: &serde_json::value::RawValue,
-    data_quality: DataQuality,
 ) -> Result<YfResponse<super::Calendar>, YfError> {
     let root: super::wire::V10Result<'_> =
         serde_json::from_str(raw.get()).map_err(YfError::json)?;
-    map_calendar(&root, data_quality)
+    map_calendar(&root)
 }
 
-fn map_calendar(
-    root: &super::wire::V10Result<'_>,
-    data_quality: DataQuality,
-) -> Result<YfResponse<super::Calendar>, YfError> {
-    let mut ctx = ProjectionContext::new("calendar", data_quality);
+fn map_calendar(root: &super::wire::V10Result<'_>) -> Result<YfResponse<super::Calendar>, YfError> {
+    let mut ctx = ProjectionContext::new("calendar");
     let Some(calendar_events) = module_ref(
         &mut ctx,
         "calendarEvents",
@@ -1676,7 +1671,7 @@ pub(super) async fn shares(
     options: &CallOptions,
 ) -> Result<YfResponse<Vec<ShareCount>>, YfError> {
     let symbol = normalize_symbol(symbol)?;
-    let mut ctx = ProjectionContext::new("shares", options.data_quality());
+    let mut ctx = ProjectionContext::new("shares");
     let (start_ts, end_ts) = shares_window(start, end)?;
     let period = StatementPeriod::from_quarterly(quarterly);
     let type_key = balance::COMMON_SHARES_OUTSTANDING.name(period);

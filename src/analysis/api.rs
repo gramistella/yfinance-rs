@@ -1,8 +1,7 @@
 use crate::{
     analysis::model::EarningsTrendRow,
     core::{
-        CallOptions, DataQuality, ProjectionContext, ProjectionIssue, YfClient, YfError,
-        YfResponse,
+        CallOptions, ProjectionContext, ProjectionIssue, YfClient, YfError, YfResponse,
         conversions::{
             i64_to_datetime, string_to_period, string_to_recommendation_action,
             string_to_recommendation_grade,
@@ -199,7 +198,7 @@ pub(super) async fn recommendation_trend(
     symbol: &str,
     options: &CallOptions,
 ) -> Result<YfResponse<Vec<RecommendationRow>>, YfError> {
-    let mut ctx = ProjectionContext::new("analysis", options.data_quality());
+    let mut ctx = ProjectionContext::new("analysis");
     let body = fetch_modules_body(client, symbol, "recommendationTrend", options).await?;
     let root = parse_modules(&body)?;
 
@@ -263,12 +262,7 @@ pub(super) async fn recommendation_summary(
         fetch_modules_body(client, symbol, "recommendationTrend,financialData", options).await?;
     let root = parse_modules(&body)?;
 
-    map_recommendation_summary(
-        symbol,
-        &root.recommendation_trend,
-        &root.financial_data,
-        options.data_quality(),
-    )
+    map_recommendation_summary(symbol, &root.recommendation_trend, &root.financial_data)
 }
 
 #[allow(clippy::too_many_lines)]
@@ -276,9 +270,8 @@ fn map_recommendation_summary(
     symbol: &str,
     recommendation_trend: &BorrowedWireValue<'_, RecommendationTrendNode<'_>>,
     financial_data: &BorrowedWireValue<'_, FinancialDataNode>,
-    data_quality: DataQuality,
 ) -> Result<YfResponse<RecommendationSummary>, YfError> {
-    let mut ctx = ProjectionContext::new("analysis", data_quality);
+    let mut ctx = ProjectionContext::new("analysis");
     let trend = if let Some(recommendation_trend) = module_ref(
         &mut ctx,
         "recommendationTrend",
@@ -393,7 +386,7 @@ pub(super) async fn upgrades_downgrades(
     symbol: &str,
     options: &CallOptions,
 ) -> Result<YfResponse<Vec<UpgradeDowngradeRow>>, YfError> {
-    let mut ctx = ProjectionContext::new("analysis", options.data_quality());
+    let mut ctx = ProjectionContext::new("analysis");
     let body = fetch_modules_body(client, symbol, "upgradeDowngradeHistory", options).await?;
     let root = parse_modules(&body)?;
 
@@ -567,7 +560,7 @@ async fn map_analyst_price_target(
     financial_data: &BorrowedWireValue<'_, FinancialDataNode>,
     options: &CallOptions,
 ) -> Result<YfResponse<PriceTarget>, YfError> {
-    let mut ctx = ProjectionContext::new("analysis", options.data_quality());
+    let mut ctx = ProjectionContext::new("analysis");
     let Some(fd) = module_ref(&mut ctx, "financialData", "financialData", financial_data)? else {
         ctx.unavailable_feature("financialData")?;
         return Ok(ctx.finish(PriceTarget::default()));
@@ -711,12 +704,8 @@ async fn map_price_target_and_recommendation_summary(
         options,
     )
     .await;
-    let recommendation_summary = map_recommendation_summary(
-        symbol,
-        &root.recommendation_trend,
-        &root.financial_data,
-        options.data_quality(),
-    );
+    let recommendation_summary =
+        map_recommendation_summary(symbol, &root.recommendation_trend, &root.financial_data);
 
     super::InfoAnalysisParts {
         price_target,
@@ -1522,7 +1511,7 @@ pub(super) async fn earnings_trend(
     override_currency: Option<Currency>,
     options: &CallOptions,
 ) -> Result<YfResponse<Vec<EarningsTrendRow>>, YfError> {
-    let mut ctx = ProjectionContext::new("analysis", options.data_quality());
+    let mut ctx = ProjectionContext::new("analysis");
     let body = fetch_modules_body(client, symbol, "earningsTrend", options).await?;
     let root = parse_modules(&body)?;
 

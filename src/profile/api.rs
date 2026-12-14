@@ -30,16 +30,15 @@ pub(crate) async fn load_from_quote_summary_api_with_diagnostics(
     .await?;
     let first: V10Result<'_> = quotesummary::parse_module_result(&body)?;
 
-    load_from_quote_summary_result_with_diagnostics(client, symbol, &first, options.data_quality())
+    load_from_quote_summary_result_with_diagnostics(client, symbol, &first)
 }
 
 pub(super) fn load_from_quote_summary_result_with_diagnostics(
     client: &YfClient,
     symbol: &str,
     first: &V10Result<'_>,
-    data_quality: crate::core::DataQuality,
 ) -> Result<YfResponse<Profile>, YfError> {
-    let mut ctx = ProjectionContext::new("profile", data_quality);
+    let mut ctx = ProjectionContext::new("profile");
     let base = profile_base(&mut ctx, symbol, first)?;
     let profile = match base.kind {
         YahooProfileKind::Company => {

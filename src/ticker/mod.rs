@@ -18,7 +18,7 @@ use crate::profile::Profile;
 use crate::{
     EsgBuilder,
     core::client::RetryConfig,
-    core::{CacheMode, CallOptions, DataQuality, YfClient, YfError, YfResponse},
+    core::{CacheMode, CallOptions, YfClient, YfError, YfResponse},
     esg::EsgSummary,
     holders::HoldersBuilder,
     news::NewsBuilder,
@@ -104,21 +104,6 @@ impl Ticker {
         self
     }
 
-    /// Sets how provider projection issues are handled for subsequent API calls.
-    ///
-    /// Builders created from this ticker inherit this setting.
-    #[must_use]
-    pub const fn data_quality(mut self, policy: DataQuality) -> Self {
-        self.options.data_quality = policy;
-        self
-    }
-
-    /// Fails when Yahoo data cannot be projected losslessly.
-    #[must_use]
-    pub const fn strict(self) -> Self {
-        self.data_quality(DataQuality::Strict)
-    }
-
     /// Fetches a comprehensive `Info` struct containing quote, profile, calendar, and analysis data.
     ///
     /// This method conveniently aggregates data from multiple endpoints into a single struct,
@@ -130,26 +115,10 @@ impl Ticker {
     ///
     /// # Errors
     ///
-    /// This method will return an error if the required quote data cannot be fetched
-    /// or strict data-quality mode rejects a projection issue.
+    /// This method will return an error if the required quote data cannot be fetched.
     #[cfg_attr(feature = "tracing", tracing::instrument(skip(self), err, fields(symbol = %self.symbol)))]
     pub async fn info(&self) -> Result<Info, YfError> {
         info::fetch_info(&self.client, &self.symbol, &self.options).await
-    }
-
-    /// Fetches aggregate `Info` and fails if any optional submodule cannot be loaded.
-    ///
-    /// # Errors
-    ///
-    /// This method will return an error if the required quote data cannot be fetched
-    /// or any optional submodule fails to project cleanly.
-    pub async fn info_strict(&self) -> Result<Info, YfError> {
-        let options = self.options.clone().strict();
-        Ok(
-            info::fetch_info_with_diagnostics(&self.client, &self.symbol, &options)
-                .await?
-                .into_data(),
-        )
     }
 
     /// Fetches the company, ETF, or mutual-fund profile for the ticker.
@@ -170,9 +139,8 @@ impl Ticker {
     ///
     /// # Errors
     ///
-    /// This method will return an error if the request fails, the response cannot be parsed,
-    /// Yahoo does not provide a supported profile for the symbol, or strict data-quality mode
-    /// rejects a projection issue.
+    /// This method will return an error if the request fails, the response cannot be parsed, or
+    /// Yahoo does not provide a supported profile for the symbol.
     #[cfg_attr(feature = "tracing", tracing::instrument(skip(self), err, fields(symbol = %self.symbol)))]
     pub(crate) async fn profile_with_diagnostics(&self) -> Result<YfResponse<Profile>, YfError> {
         crate::profile::load_profile_with_options_and_diagnostics(
@@ -189,8 +157,7 @@ impl Ticker {
     ///
     /// # Errors
     ///
-    /// This method will return an error if the request fails, the response cannot be parsed,
-    /// or strict data-quality mode rejects a projection issue.
+    /// This method will return an error if the request fails, or the response cannot be parsed.
     #[cfg_attr(feature = "tracing", tracing::instrument(skip(self), err, fields(symbol = %self.symbol)))]
     pub async fn quote(&self) -> Result<Quote, YfError> {
         quote::fetch_quote(&self.client, &self.symbol, &self.options).await
@@ -200,8 +167,7 @@ impl Ticker {
     ///
     /// # Errors
     ///
-    /// This method will return an error if the request fails, the response cannot be parsed,
-    /// or strict data-quality mode rejects a projection issue.
+    /// This method will return an error if the request fails, or the response cannot be parsed.
     pub async fn fast_info(&self) -> Result<FastInfo, YfError> {
         quote::fetch_fast_info(&self.client, &self.symbol, &self.options).await
     }
@@ -212,8 +178,7 @@ impl Ticker {
     ///
     /// # Errors
     ///
-    /// This method will return an error if the request fails, the response cannot be parsed,
-    /// or strict data-quality mode rejects a projection issue.
+    /// This method will return an error if the request fails, or the response cannot be parsed.
     pub async fn key_statistics(&self) -> Result<KeyStatistics, YfError> {
         quote::fetch_key_statistics(&self.client, &self.symbol, &self.options).await
     }
@@ -225,7 +190,6 @@ impl Ticker {
     pub fn news_builder(&self) -> NewsBuilder {
         NewsBuilder::new(&self.client, &self.symbol)
             .cache_mode(self.options.cache_mode())
-            .data_quality(self.options.data_quality())
             .retry_policy(self.options.retry_override().cloned())
     }
 
@@ -233,8 +197,7 @@ impl Ticker {
     ///
     /// # Errors
     ///
-    /// This method will return an error if the request fails, the response cannot be parsed,
-    /// or strict data-quality mode rejects a projection issue.
+    /// This method will return an error if the request fails, or the response cannot be parsed.
     pub async fn news(&self) -> Result<Vec<NewsArticle>, YfError> {
         Ok(self.news_with_diagnostics().await?.into_data())
     }
@@ -243,8 +206,7 @@ impl Ticker {
     ///
     /// # Errors
     ///
-    /// This method will return an error if the request fails or strict data-quality mode
-    /// rejects a projection issue.
+    /// This method will return an error if the request fails.
     pub(crate) async fn news_with_diagnostics(
         &self,
     ) -> Result<YfResponse<Vec<NewsArticle>>, YfError> {
@@ -258,7 +220,6 @@ impl Ticker {
     pub fn history_builder(&self) -> HistoryBuilder {
         HistoryBuilder::new(&self.client, &self.symbol)
             .cache_mode(self.options.cache_mode())
-            .data_quality(self.options.data_quality())
             .retry_policy(self.options.retry_override().cloned())
     }
 
@@ -273,8 +234,7 @@ impl Ticker {
     ///
     /// # Errors
     ///
-    /// This method will return an error if the request fails, the response cannot be parsed,
-    /// or strict data-quality mode rejects a projection issue.
+    /// This method will return an error if the request fails, or the response cannot be parsed.
     #[cfg_attr(feature = "tracing", tracing::instrument(skip(self), err, fields(symbol = %self.symbol)))]
     pub async fn history(
         &self,
@@ -299,8 +259,7 @@ impl Ticker {
     ///
     /// # Errors
     ///
-    /// This method will return an error if the request fails, the response cannot be parsed,
-    /// or strict data-quality mode rejects a projection issue.
+    /// This method will return an error if the request fails, or the response cannot be parsed.
     pub(crate) async fn history_with_diagnostics(
         &self,
         range: Option<Range>,
@@ -336,8 +295,7 @@ impl Ticker {
     ///
     /// # Errors
     ///
-    /// This method will return an error if the request fails, the response cannot be parsed,
-    /// or strict data-quality mode rejects a projection issue.
+    /// This method will return an error if the request fails, or the response cannot be parsed.
     pub(crate) async fn actions_with_diagnostics(
         &self,
         range: Option<Range>,
@@ -376,8 +334,7 @@ impl Ticker {
     ///
     /// # Errors
     ///
-    /// This method will return an error if the request fails, the response cannot be parsed,
-    /// or strict data-quality mode rejects a projection issue.
+    /// This method will return an error if the request fails, or the response cannot be parsed.
     pub(crate) async fn get_history_metadata_with_diagnostics(
         &self,
         range: Option<Range>,
@@ -426,8 +383,7 @@ impl Ticker {
     ///
     /// # Errors
     ///
-    /// This method will return an error if the request fails, the response cannot be parsed,
-    /// or strict data-quality mode rejects a projection issue.
+    /// This method will return an error if the request fails, or the response cannot be parsed.
     pub async fn option_chain(&self, date: Option<i64>) -> Result<OptionChain, YfError> {
         options::option_chain(&self.client, &self.symbol, date, &self.options).await
     }
@@ -437,7 +393,6 @@ impl Ticker {
     fn holders_builder(&self) -> HoldersBuilder {
         HoldersBuilder::new(&self.client, &self.symbol)
             .cache_mode(self.options.cache_mode())
-            .data_quality(self.options.data_quality())
             .retry_policy(self.options.retry_override().cloned())
     }
 
@@ -454,8 +409,7 @@ impl Ticker {
     ///
     /// # Errors
     ///
-    /// This method will return an error if the request fails or strict data-quality mode
-    /// rejects a projection issue.
+    /// This method will return an error if the request fails.
     pub(crate) async fn major_holders_with_diagnostics(
         &self,
     ) -> Result<YfResponse<Vec<MajorHolder>>, YfError> {
@@ -480,8 +434,7 @@ impl Ticker {
     ///
     /// # Errors
     ///
-    /// This method will return an error if the request fails or strict data-quality mode
-    /// rejects a projection issue.
+    /// This method will return an error if the request fails.
     pub(crate) async fn institutional_holders_with_diagnostics(
         &self,
     ) -> Result<YfResponse<Vec<InstitutionalHolder>>, YfError> {
@@ -506,8 +459,7 @@ impl Ticker {
     ///
     /// # Errors
     ///
-    /// This method will return an error if the request fails or strict data-quality mode
-    /// rejects a projection issue.
+    /// This method will return an error if the request fails.
     pub(crate) async fn mutual_fund_holders_with_diagnostics(
         &self,
     ) -> Result<YfResponse<Vec<InstitutionalHolder>>, YfError> {
@@ -532,8 +484,7 @@ impl Ticker {
     ///
     /// # Errors
     ///
-    /// This method will return an error if the request fails or strict data-quality mode
-    /// rejects a projection issue.
+    /// This method will return an error if the request fails.
     pub(crate) async fn insider_transactions_with_diagnostics(
         &self,
     ) -> Result<YfResponse<Vec<InsiderTransaction>>, YfError> {
@@ -558,8 +509,7 @@ impl Ticker {
     ///
     /// # Errors
     ///
-    /// This method will return an error if the request fails or strict data-quality mode
-    /// rejects a projection issue.
+    /// This method will return an error if the request fails.
     pub(crate) async fn insider_roster_holders_with_diagnostics(
         &self,
     ) -> Result<YfResponse<Vec<InsiderRosterHolder>>, YfError> {
@@ -586,8 +536,7 @@ impl Ticker {
     ///
     /// # Errors
     ///
-    /// This method will return an error if the request fails or strict data-quality mode
-    /// rejects a projection issue.
+    /// This method will return an error if the request fails.
     pub(crate) async fn net_share_purchase_activity_with_diagnostics(
         &self,
     ) -> Result<YfResponse<Option<NetSharePurchaseActivity>>, YfError> {
@@ -601,7 +550,6 @@ impl Ticker {
     fn analysis_builder(&self) -> AnalysisBuilder {
         AnalysisBuilder::new(&self.client, &self.symbol)
             .cache_mode(self.options.cache_mode())
-            .data_quality(self.options.data_quality())
             .retry_policy(self.options.retry_override().cloned())
     }
 
@@ -618,8 +566,7 @@ impl Ticker {
     ///
     /// # Errors
     ///
-    /// This method will return an error if the request fails or strict data-quality mode
-    /// rejects a projection issue.
+    /// This method will return an error if the request fails.
     pub(crate) async fn recommendations_with_diagnostics(
         &self,
     ) -> Result<YfResponse<Vec<RecommendationRow>>, YfError> {
@@ -644,8 +591,7 @@ impl Ticker {
     ///
     /// # Errors
     ///
-    /// This method will return an error if the request fails or strict data-quality mode
-    /// rejects a projection issue.
+    /// This method will return an error if the request fails.
     pub(crate) async fn recommendations_summary_with_diagnostics(
         &self,
     ) -> Result<YfResponse<RecommendationSummary>, YfError> {
@@ -670,8 +616,7 @@ impl Ticker {
     ///
     /// # Errors
     ///
-    /// This method will return an error if the request fails or strict data-quality mode
-    /// rejects a projection issue.
+    /// This method will return an error if the request fails.
     pub(crate) async fn upgrades_downgrades_with_diagnostics(
         &self,
     ) -> Result<YfResponse<Vec<UpgradeDowngradeRow>>, YfError> {
@@ -705,8 +650,7 @@ impl Ticker {
     ///
     /// # Errors
     ///
-    /// This method will return an error if the request fails or strict data-quality mode
-    /// rejects a projection issue.
+    /// This method will return an error if the request fails.
     pub(crate) async fn analyst_price_target_with_diagnostics(
         &self,
         override_currency: Option<Currency>,
@@ -745,8 +689,7 @@ impl Ticker {
     ///
     /// # Errors
     ///
-    /// This method will return an error if the request fails or strict data-quality mode
-    /// rejects a projection issue.
+    /// This method will return an error if the request fails.
     pub(crate) async fn earnings_trend_with_diagnostics(
         &self,
         override_currency: Option<Currency>,
@@ -761,7 +704,6 @@ impl Ticker {
     fn esg_builder(&self) -> EsgBuilder {
         EsgBuilder::new(&self.client, &self.symbol)
             .cache_mode(self.options.cache_mode())
-            .data_quality(self.options.data_quality())
             .retry_policy(self.options.retry_override().cloned())
     }
 
@@ -779,7 +721,6 @@ impl Ticker {
     fn fundamentals_builder(&self) -> FundamentalsBuilder {
         FundamentalsBuilder::new(&self.client, &self.symbol)
             .cache_mode(self.options.cache_mode())
-            .data_quality(self.options.data_quality())
             .retry_policy(self.options.retry_override().cloned())
     }
 
@@ -808,8 +749,7 @@ impl Ticker {
     ///
     /// # Errors
     ///
-    /// This method will return an error if the request fails or strict data-quality mode
-    /// rejects a projection issue.
+    /// This method will return an error if the request fails.
     pub(crate) async fn income_stmt_with_diagnostics(
         &self,
         override_currency: Option<Currency>,
@@ -844,8 +784,7 @@ impl Ticker {
     ///
     /// # Errors
     ///
-    /// This method will return an error if the request fails or strict data-quality mode
-    /// rejects a projection issue.
+    /// This method will return an error if the request fails.
     pub(crate) async fn quarterly_income_stmt_with_diagnostics(
         &self,
         override_currency: Option<Currency>,
@@ -898,8 +837,7 @@ impl Ticker {
     ///
     /// # Errors
     ///
-    /// This method will return an error if the request fails or strict data-quality mode
-    /// rejects a projection issue.
+    /// This method will return an error if the request fails.
     pub(crate) async fn balance_sheet_with_diagnostics(
         &self,
         override_currency: Option<Currency>,
@@ -934,8 +872,7 @@ impl Ticker {
     ///
     /// # Errors
     ///
-    /// This method will return an error if the request fails or strict data-quality mode
-    /// rejects a projection issue.
+    /// This method will return an error if the request fails.
     pub(crate) async fn quarterly_balance_sheet_with_diagnostics(
         &self,
         override_currency: Option<Currency>,
@@ -970,8 +907,7 @@ impl Ticker {
     ///
     /// # Errors
     ///
-    /// This method will return an error if the request fails or strict data-quality mode
-    /// rejects a projection issue.
+    /// This method will return an error if the request fails.
     pub(crate) async fn cashflow_with_diagnostics(
         &self,
         override_currency: Option<Currency>,
@@ -1006,8 +942,7 @@ impl Ticker {
     ///
     /// # Errors
     ///
-    /// This method will return an error if the request fails or strict data-quality mode
-    /// rejects a projection issue.
+    /// This method will return an error if the request fails.
     pub(crate) async fn quarterly_cashflow_with_diagnostics(
         &self,
         override_currency: Option<Currency>,
@@ -1057,8 +992,7 @@ impl Ticker {
     ///
     /// # Errors
     ///
-    /// This method will return an error if the request fails or strict data-quality mode
-    /// rejects a projection issue.
+    /// This method will return an error if the request fails.
     pub(crate) async fn earnings_with_diagnostics(
         &self,
         override_currency: Option<Currency>,
@@ -1081,8 +1015,7 @@ impl Ticker {
     ///
     /// # Errors
     ///
-    /// This method will return an error if the request fails or strict data-quality mode
-    /// rejects a projection issue.
+    /// This method will return an error if the request fails.
     pub(crate) async fn calendar_with_diagnostics(&self) -> Result<YfResponse<Calendar>, YfError> {
         self.fundamentals_builder()
             .calendar_with_diagnostics()
@@ -1110,8 +1043,7 @@ impl Ticker {
     ///
     /// # Errors
     ///
-    /// This method will return an error if the request fails or strict data-quality mode
-    /// rejects a projection issue.
+    /// This method will return an error if the request fails.
     pub(crate) async fn shares_with_diagnostics(
         &self,
     ) -> Result<YfResponse<Vec<ShareCount>>, YfError> {
@@ -1141,8 +1073,7 @@ impl Ticker {
     ///
     /// # Errors
     ///
-    /// This method will return an error if the date range is invalid, the request fails,
-    /// or strict data-quality mode rejects a projection issue.
+    /// This method will return an error if the date range is invalid, the request fails, or the response cannot be parsed.
     pub(crate) async fn shares_between_with_diagnostics(
         &self,
         start: DateTime<Utc>,
@@ -1174,8 +1105,7 @@ impl Ticker {
     ///
     /// # Errors
     ///
-    /// This method will return an error if the request fails or strict data-quality mode
-    /// rejects a projection issue.
+    /// This method will return an error if the request fails.
     pub(crate) async fn quarterly_shares_with_diagnostics(
         &self,
     ) -> Result<YfResponse<Vec<ShareCount>>, YfError> {
@@ -1205,8 +1135,7 @@ impl Ticker {
     ///
     /// # Errors
     ///
-    /// This method will return an error if the date range is invalid, the request fails,
-    /// or strict data-quality mode rejects a projection issue.
+    /// This method will return an error if the date range is invalid, the request fails, or the response cannot be parsed.
     pub(crate) async fn quarterly_shares_between_with_diagnostics(
         &self,
         start: DateTime<Utc>,

@@ -247,9 +247,6 @@ pub enum YfError {
         quote_type: Option<String>,
     },
 
-    /// Indicates that provider data could not be projected losslessly in strict mode.
-    DataQuality(Box<crate::core::diagnostics::YfWarning>),
-
     /// An error indicating that the parameters provided by the caller were invalid.
     InvalidParams(String),
 
@@ -314,7 +311,6 @@ impl fmt::Display for YfError {
                     "contracts present, underlying type unavailable for {symbol}"
                 )
             }
-            Self::DataQuality(warning) => write!(f, "Provider data quality issue: {warning}"),
             Self::InvalidParams(message) => write!(f, "Invalid parameters: {message}"),
             Self::RequestNotCloneable => write!(f, "Request cannot be cloned for retry"),
             Self::Money(error) => write!(f, "Money data error: {error}"),

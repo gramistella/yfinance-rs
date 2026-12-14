@@ -28,5 +28,5 @@ pub(crate) use projection::{
     required_nonempty_string, required_parsed, required_period, required_timestamp,
     required_wire_date, required_wire_value,
 };
-pub use response::{DataQuality, YfDiagnostics, YfResponse};
+pub use response::{YfDiagnostics, YfResponse};
 pub use warning::YfWarning;

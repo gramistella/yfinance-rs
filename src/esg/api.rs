@@ -1,6 +1,6 @@
 use crate::{
     core::{
-        CallOptions, DataQuality, ProjectionContext, YfClient, YfError, YfResponse,
+        CallOptions, ProjectionContext, YfClient, YfError, YfResponse,
         diagnostics::{WireProjection, optional_decimal_f64},
         quotesummary,
     },
@@ -16,15 +16,11 @@ pub(super) async fn fetch_esg_scores(
     let root: V10Result =
         quotesummary::fetch_module_result(client, symbol, "esgScores", "esg", options).await?;
 
-    map_esg_scores(symbol, root, options.data_quality())
+    map_esg_scores(symbol, root)
 }
 
-fn map_esg_scores(
-    symbol: &str,
-    root: V10Result,
-    data_quality: DataQuality,
-) -> Result<YfResponse<EsgSummary>, YfError> {
-    let mut ctx = ProjectionContext::new("esg", data_quality);
+fn map_esg_scores(symbol: &str, root: V10Result) -> Result<YfResponse<EsgSummary>, YfError> {
+    let mut ctx = ProjectionContext::new("esg");
     let Some(esg) = root.esg_scores else {
         ctx.unavailable_feature("esgScores")?;
         return Ok(ctx.finish(EsgSummary {

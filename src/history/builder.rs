@@ -4,9 +4,7 @@ mod assemble;
 mod fetch;
 
 use crate::core::yahoo_vocab::{first_parsed_yahoo_exchange, parse_yahoo_quote_type};
-use crate::core::{
-    CallOptions, DataQuality, ProjectionContext, ProjectionIssue, YfClient, YfError, YfResponse,
-};
+use crate::core::{CallOptions, ProjectionContext, ProjectionIssue, YfClient, YfError, YfResponse};
 use crate::core::{
     client::normalize_symbol,
     currency_resolver::{
@@ -139,8 +137,7 @@ impl HistoryBuilder {
     ///
     /// # Errors
     ///
-    /// Returns a `YfError` if the network request fails, the API returns an error,
-    /// or strict data-quality mode rejects a projection issue.
+    /// Returns a `YfError` if the network request fails, the API returns an error, or the response cannot be parsed.
     pub(crate) async fn fetch_with_diagnostics(&self) -> Result<YfResponse<Vec<Candle>>, YfError> {
         Ok(self
             .fetch_full_with_diagnostics()
@@ -177,8 +174,7 @@ impl HistoryBuilder {
     ///
     /// # Errors
     ///
-    /// Returns a `YfError` if the network request fails, the API returns an error,
-    /// or strict data-quality mode rejects a projection issue.
+    /// Returns a `YfError` if the network request fails, the API returns an error, or the response cannot be parsed.
     pub(crate) async fn fetch_full_with_diagnostics(
         &self,
     ) -> Result<YfResponse<HistoryResponse>, YfError> {
@@ -191,7 +187,7 @@ impl HistoryBuilder {
     pub(crate) async fn fetch_full_yahoo_with_diagnostics(
         &self,
     ) -> Result<YfResponse<YahooHistoryResponse>, YfError> {
-        let mut ctx = ProjectionContext::new("history_chart", self.options.data_quality());
+        let mut ctx = ProjectionContext::new("history_chart");
         let symbol = normalize_symbol(&self.symbol)?;
 
         // 1) Fetch and parse the /chart payload into owned blocks
@@ -452,18 +448,14 @@ async fn action_default_currency(
             Ok(Some(currency.into_unit()))
         }
         Err(err) => {
-            if ctx.policy() == DataQuality::Strict {
-                Err(err)
-            } else {
-                ctx.omitted_present_field(
-                    "chart.meta.currency",
-                    None,
-                    ProjectionIssue::ProviderError {
-                        message: err.to_string(),
-                    },
-                )?;
-                Ok(None)
-            }
+            ctx.omitted_present_field(
+                "chart.meta.currency",
+                None,
+                ProjectionIssue::ProviderError {
+                    message: err.to_string(),
+                },
+            )?;
+            Ok(None)
         }
     }
 }

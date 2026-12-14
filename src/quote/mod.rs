@@ -34,9 +34,7 @@ impl QuotesBuilder {
         }
     }
 
-    crate::core::impl_call_option_setters!(
-        strict_doc = "Fails when Yahoo quote data cannot be projected losslessly."
-    );
+    crate::core::impl_call_option_setters!();
 
     /// Replaces the current list of symbols with a new list.
     #[must_use]
@@ -70,8 +68,8 @@ impl QuotesBuilder {
     ///
     /// # Errors
     ///
-    /// Returns `YfError` if no symbols were provided, the network request fails,
-    /// the response cannot be parsed, or strict data-quality mode rejects a projection issue.
+    /// Returns `YfError` if no symbols were provided, the network request fails, or
+    /// the response cannot be parsed.
     pub(crate) async fn fetch_with_diagnostics(
         &self,
     ) -> Result<YfResponse<Vec<crate::core::Quote>>, crate::core::YfError> {
@@ -85,7 +83,7 @@ impl QuotesBuilder {
         let results =
             core_quotes::fetch_v7_quote_values(&self.client, &symbol_slices, &self.options).await?;
 
-        let mut ctx = ProjectionContext::new("quotes", self.options.data_quality());
+        let mut ctx = ProjectionContext::new("quotes");
         core_quotes::report_missing_requested_quote_values(&symbol_slices, &results, &mut ctx)?;
         let nodes = core_quotes::quote_nodes_from_values_with_context(
             &self.client,
