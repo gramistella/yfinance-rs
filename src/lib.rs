@@ -258,4 +258,4 @@ pub use paft::market::responses::download::{DownloadEntry, DownloadResponse};
 pub use paft::market::responses::history::Ohlc;
 pub use paft::market::responses::search::{SearchResponse, SearchResult};
 pub use paft::money::{Currency, IsoCurrency, Money, Price, PriceAmount, QuantityAmount};
-pub use paft::{Decimal, NonNegativeDecimal, Ratio};
+pub use paft::{Decimal, Fraction, NonNegativeDecimal};

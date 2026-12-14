@@ -52,6 +52,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 ### Changed
 
 - `paft` is now a path dependency on the local fork (`../paft/paft`).
+- The `Ratio` re-export is now `Fraction`, following the fork's rename. Holder
+  fractions (`MajorHolder::value`, `InstitutionalHolder::pct_held`) are
+  `Fraction`.
 - Statements now read most fields from Yahoo's Morningstar data IDs
   (`<dataId>_12M`, `_3M`, `_TTM`), requested in the same call as the old
   types still in use: EBIT, net income from continuing operations and

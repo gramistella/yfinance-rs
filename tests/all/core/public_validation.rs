@@ -17,15 +17,15 @@ use yfinance_rs::{
     Address, AnalysisBuilder, Backoff, BalanceSheetRow, BookLevel, Calendar, Candle, CashflowRow,
     Company, Currency, Decimal, DownloadEntry, DownloadResponse, Earnings, EarningsQuarter,
     EarningsQuarterEps, EarningsTrendRow, EarningsYear, EsgInvolvement, EsgScores, EsgSummary,
-    Fund, FundKind, HistoryRequest, HistoryResponse, HistoryService, IncomeStatementRow,
+    Fraction, Fund, FundKind, HistoryRequest, HistoryResponse, HistoryService, IncomeStatementRow,
     InsiderPosition, InsiderRosterHolder, InsiderTransaction, InstitutionalHolder, Isin,
     IsoCurrency, KeyStatistics, MajorHolder, Money, MovingAverages, NetSharePurchaseActivity,
     NewsArticle, NonNegativeDecimal, Ohlc, OptionChain, OptionContract, OptionContractKey,
     OptionGreeks, OptionSide, Price, PriceAmount, PriceTarget, Profile, QuantityAmount, Quote,
-    QuoteUpdate, QuotesBuilder, Ratio, RecommendationAction, RecommendationGrade,
-    RecommendationRow, RecommendationSummary, RetryConfig, ScreenerQuery, SearchResponse,
-    SearchResult, ShareCount, Snapshot, TransactionType, UpgradeDowngradeRow, YahooQuoteType,
-    YfClient, YfCurrencyInference, YfCurrencyPurpose, YfError,
+    QuoteUpdate, QuotesBuilder, RecommendationAction, RecommendationGrade, RecommendationRow,
+    RecommendationSummary, RetryConfig, ScreenerQuery, SearchResponse, SearchResult, ShareCount,
+    Snapshot, TransactionType, UpgradeDowngradeRow, YahooQuoteType, YfClient, YfCurrencyInference,
+    YfCurrencyPurpose, YfError,
 };
 #[cfg(feature = "stream")]
 use yfinance_rs::{StreamBuilder, StreamMethod};
@@ -119,7 +119,7 @@ fn crate_root_reexports_common_public_types() {
     assert_reexport::<QuantityAmount>();
     assert_reexport::<Quote>();
     assert_reexport::<QuoteUpdate>();
-    assert_reexport::<Ratio>();
+    assert_reexport::<Fraction>();
     assert_reexport::<RecommendationAction>();
     assert_reexport::<RecommendationGrade>();
     assert_reexport::<RecommendationRow>();
