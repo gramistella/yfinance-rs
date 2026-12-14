@@ -25,7 +25,7 @@ use crate::{
 };
 use crate::{
     analysis::AnalysisBuilder,
-    fundamentals::{FundamentalsBuilder, StatementPeriod},
+    fundamentals::{FinancialStatementRows, FundamentalsBuilder, StatementPeriod},
     history::HistoryBuilder,
 };
 use chrono::{DateTime, Utc};
@@ -33,7 +33,6 @@ use paft::fundamentals::analysis::{
     Earnings, EarningsTrendRow, PriceTarget, RecommendationRow, RecommendationSummary,
     UpgradeDowngradeRow,
 };
-use paft::fundamentals::statements::{BalanceSheetRow, CashflowRow, IncomeStatementRow};
 use paft::fundamentals::statistics::KeyStatistics;
 use paft::money::Currency;
 
@@ -466,140 +465,24 @@ impl Ticker {
             .retry_policy(self.options.retry_override().cloned())
     }
 
-    /// Fetches the annual income statement.
+    /// Fetches a period's income statement, balance sheet and cash flow statement in one request.
     ///
+    /// Delegates to [`FundamentalsBuilder::financial_statements`]. The `balance_sheet` of
+    /// [`StatementPeriod::Ttm`] is empty: Yahoo has no TTM balance sheet.
     /// Provide `Some(currency)` to override the auto-resolved reporting currency for this call;
     /// pass `None` to enrich currency metadata from Yahoo and infer only when needed.
     ///
     /// # Errors
     ///
     /// This method will return an error if the request fails or the response cannot be parsed.
-    pub async fn income_stmt(
+    pub async fn financial_statements(
         &self,
+        period: StatementPeriod,
         override_currency: Option<Currency>,
-    ) -> Result<Vec<IncomeStatementRow>, YfError> {
+    ) -> Result<FinancialStatementRows, YfError> {
         self.fundamentals_builder()
-            .income_statement(false, override_currency)
+            .financial_statements(period, override_currency)
             .await
-    }
-
-    /// Fetches the quarterly income statement.
-    ///
-    /// Provide `Some(currency)` to override the auto-resolved reporting currency for this call;
-    /// pass `None` to enrich currency metadata from Yahoo and infer only when needed.
-    ///
-    /// # Errors
-    ///
-    /// This method will return an error if the request fails or the response cannot be parsed.
-    pub async fn quarterly_income_stmt(
-        &self,
-        override_currency: Option<Currency>,
-    ) -> Result<Vec<IncomeStatementRow>, YfError> {
-        self.fundamentals_builder()
-            .income_statement(true, override_currency)
-            .await
-    }
-
-    /// Fetches Yahoo's trailing-twelve-month income statement.
-    ///
-    /// Returns the row for the latest trailing period, whose `period` is that period's end
-    /// date, or `None` when Yahoo has no trailing data.
-    ///
-    /// # Errors
-    ///
-    /// This method will return an error if the request fails or the response cannot be parsed.
-    pub async fn ttm_income_stmt(&self) -> Result<Option<IncomeStatementRow>, YfError> {
-        let rows = self
-            .fundamentals_builder()
-            .income_statement_for_period(StatementPeriod::Trailing, None)
-            .await?;
-        // Rows come newest first.
-        Ok(rows.into_iter().next())
-    }
-
-    /// Fetches the annual balance sheet.
-    ///
-    /// Provide `Some(currency)` to override the auto-resolved reporting currency for this call;
-    /// pass `None` to enrich currency metadata from Yahoo and infer only when needed.
-    ///
-    /// # Errors
-    ///
-    /// This method will return an error if the request fails or the response cannot be parsed.
-    pub async fn balance_sheet(
-        &self,
-        override_currency: Option<Currency>,
-    ) -> Result<Vec<BalanceSheetRow>, YfError> {
-        self.fundamentals_builder()
-            .balance_sheet(false, override_currency)
-            .await
-    }
-
-    /// Fetches the quarterly balance sheet.
-    ///
-    /// Provide `Some(currency)` to override the auto-resolved reporting currency for this call;
-    /// pass `None` to enrich currency metadata from Yahoo and infer only when needed.
-    ///
-    /// # Errors
-    ///
-    /// This method will return an error if the request fails or the response cannot be parsed.
-    pub async fn quarterly_balance_sheet(
-        &self,
-        override_currency: Option<Currency>,
-    ) -> Result<Vec<BalanceSheetRow>, YfError> {
-        self.fundamentals_builder()
-            .balance_sheet(true, override_currency)
-            .await
-    }
-
-    /// Fetches the annual cash flow statement.
-    ///
-    /// Provide `Some(currency)` to override the auto-resolved reporting currency for this call;
-    /// pass `None` to enrich currency metadata from Yahoo and infer only when needed.
-    ///
-    /// # Errors
-    ///
-    /// This method will return an error if the request fails or the response cannot be parsed.
-    pub async fn cashflow(
-        &self,
-        override_currency: Option<Currency>,
-    ) -> Result<Vec<CashflowRow>, YfError> {
-        self.fundamentals_builder()
-            .cashflow(false, override_currency)
-            .await
-    }
-
-    /// Fetches the quarterly cash flow statement.
-    ///
-    /// Provide `Some(currency)` to override the auto-resolved reporting currency for this call;
-    /// pass `None` to enrich currency metadata from Yahoo and infer only when needed.
-    ///
-    /// # Errors
-    ///
-    /// This method will return an error if the request fails or the response cannot be parsed.
-    pub async fn quarterly_cashflow(
-        &self,
-        override_currency: Option<Currency>,
-    ) -> Result<Vec<CashflowRow>, YfError> {
-        self.fundamentals_builder()
-            .cashflow(true, override_currency)
-            .await
-    }
-
-    /// Fetches Yahoo's trailing-twelve-month cash flow statement.
-    ///
-    /// Returns the row for the latest trailing period, whose `period` is that period's end
-    /// date, or `None` when Yahoo has no trailing data.
-    ///
-    /// # Errors
-    ///
-    /// This method will return an error if the request fails or the response cannot be parsed.
-    pub async fn ttm_cashflow(&self) -> Result<Option<CashflowRow>, YfError> {
-        let rows = self
-            .fundamentals_builder()
-            .cashflow_for_period(StatementPeriod::Trailing, None)
-            .await?;
-        // Rows come newest first.
-        Ok(rows.into_iter().next())
     }
 
     /// Fetches earnings history and estimates.

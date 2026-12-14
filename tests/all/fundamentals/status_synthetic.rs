@@ -3,7 +3,7 @@ use std::time::Duration;
 use httpmock::{Method::GET, MockServer};
 use paft::money::{Currency, IsoCurrency};
 use url::Url;
-use yfinance_rs::{FundamentalsBuilder, Ticker, YfClient, YfError};
+use yfinance_rs::{FundamentalsBuilder, StatementPeriod, Ticker, YfClient, YfError};
 
 #[tokio::test]
 async fn missing_earnings_module_gives_empty_earnings() {
@@ -380,7 +380,7 @@ async fn fundamentals_timeseries_yahoo_error_returns_api_error() {
         .unwrap();
 
     let err = Ticker::new(&client, sym)
-        .income_stmt(None)
+        .financial_statements(StatementPeriod::Annual, None)
         .await
         .unwrap_err();
 
@@ -551,9 +551,10 @@ async fn malformed_timeseries_value_does_not_drop_valid_periods() {
         .unwrap();
 
     let rows = FundamentalsBuilder::new(&client, sym)
-        .income_statement(false, None)
+        .financial_statements(StatementPeriod::Annual, None)
         .await
-        .unwrap();
+        .unwrap()
+        .income_statement;
 
     mock.assert();
     assert_eq!(rows.len(), 1);

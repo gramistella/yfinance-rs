@@ -54,7 +54,7 @@ type StatementFields = (
 const STATEMENTS: [StatementFields; 3] = [
     (
         Statement::Income,
-        &[Period::Annual, Period::Quarterly, Period::Trailing],
+        &[Period::Annual, Period::Quarterly, Period::Ttm],
         INCOME_FIELDS,
     ),
     (
@@ -64,7 +64,7 @@ const STATEMENTS: [StatementFields; 3] = [
     ),
     (
         Statement::CashFlow,
-        &[Period::Annual, Period::Quarterly, Period::Trailing],
+        &[Period::Annual, Period::Quarterly, Period::Ttm],
         CASH_FLOW_FIELDS,
     ),
 ];
@@ -75,14 +75,9 @@ type Value = (f64, Option<String>);
 /// `(period, field)` → value.
 type Values = BTreeMap<(String, String), Value>;
 
-fn fixture_name(statement: Statement, period: Period) -> String {
-    let endpoint = match statement {
-        Statement::Income => "income_statement",
-        Statement::Balance => "balance_sheet",
-        Statement::CashFlow => "cash_flow",
-    };
+fn fixture_name(period: Period) -> String {
     let (prefix, _) = period_names(period);
-    format!("timeseries_{endpoint}_{prefix}")
+    format!("timeseries_financial_statements_{prefix}")
 }
 
 /// The fixture prefix and the data ID suffix of a period.
@@ -90,7 +85,7 @@ const fn period_names(period: Period) -> (&'static str, &'static str) {
     match period {
         Period::Annual => ("annual", "12M"),
         Period::Quarterly => ("quarterly", "3M"),
-        Period::Trailing => ("trailing", "TTM"),
+        Period::Ttm => ("ttm", "TTM"),
     }
 }
 
@@ -163,12 +158,12 @@ pub(super) async fn built_and_recorded_values(
     period: Period,
     fields: &[(&str, &str)],
 ) -> (Values, Values) {
-    let body = crate::common::fixture(&fixture_name(statement, period), symbol, "json");
+    let body = crate::common::fixture(&fixture_name(period), symbol, "json");
     let mut recorded =
         without_share_count_currency(recorded_values(&body, period_names(period).1, fields));
     let rows = fork_rows(symbol, statement, period).await;
-    // The trailing statements return only the newest row.
-    if period == Period::Trailing {
+    // The TTM rows are only the newest row.
+    if period == Period::Ttm {
         let periods: BTreeSet<&str> = rows
             .iter()
             .map(|row| row["period"].as_str().unwrap())
@@ -187,7 +182,7 @@ async fn planned_section_fields_are_the_recorded_values() {
                 let (built, recorded) =
                     built_and_recorded_values(symbol, statement, period, fields).await;
 
-                let name = fixture_name(statement, period);
+                let name = fixture_name(period);
                 assert_eq!(built, recorded, "{name}_{symbol}");
                 checked_fields.extend(recorded.into_keys().map(|(_, field)| field));
             }

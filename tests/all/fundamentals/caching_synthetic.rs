@@ -4,7 +4,7 @@ use httpmock::{Method::GET, MockServer};
 use paft::money::{Currency, IsoCurrency};
 use tokio::time::sleep;
 use url::Url;
-use yfinance_rs::{FundamentalsBuilder, Ticker, YfClient};
+use yfinance_rs::{FundamentalsBuilder, StatementPeriod, Ticker, YfClient};
 
 fn fixture(endpoint: &str, symbol: &str) -> String {
     crate::common::fixture(endpoint, symbol, "json")
@@ -27,7 +27,7 @@ async fn default_timeseries_windows_hit_fundamentals_cache_across_seconds() {
             .query_param_exists("period2");
         then.status(200)
             .header("content-type", "application/json")
-            .body(fixture("timeseries_balance_sheet_annual", sym));
+            .body(fixture("timeseries_financial_statements_annual", sym));
     });
 
     let shares_mock = server.mock(|when, then| {
@@ -63,7 +63,10 @@ async fn default_timeseries_windows_hit_fundamentals_cache_across_seconds() {
     let ticker = Ticker::new(&client, sym);
 
     let first_statement = fundamentals
-        .balance_sheet(false, Some(Currency::Iso(IsoCurrency::USD)))
+        .financial_statements(
+            StatementPeriod::Annual,
+            Some(Currency::Iso(IsoCurrency::USD)),
+        )
         .await
         .unwrap();
     let first_shares = ticker.shares().await.unwrap();
@@ -74,13 +77,16 @@ async fn default_timeseries_windows_hit_fundamentals_cache_across_seconds() {
     sleep(Duration::from_millis(1_100)).await;
 
     let second_statement = fundamentals
-        .balance_sheet(false, Some(Currency::Iso(IsoCurrency::USD)))
+        .financial_statements(
+            StatementPeriod::Annual,
+            Some(Currency::Iso(IsoCurrency::USD)),
+        )
         .await
         .unwrap();
     let second_shares = ticker.shares().await.unwrap();
 
     statement_mock.assert_calls(1);
     shares_mock.assert_calls(1);
-    assert_eq!(first_statement.len(), second_statement.len());
+    assert_eq!(first_statement, second_statement);
     assert_eq!(first_shares.len(), second_shares.len());
 }

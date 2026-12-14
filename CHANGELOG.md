@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Removed
 
+- `Ticker::income_stmt`, `quarterly_income_stmt`, `ttm_income_stmt`,
+  `balance_sheet`, `quarterly_balance_sheet`, `cashflow`, `quarterly_cashflow`
+  and `ttm_cashflow`, and `FundamentalsBuilder::income_statement`,
+  `balance_sheet` and `cashflow`. Use `financial_statements`.
 - The projection diagnostics and strict mode. Removed the `*_with_diagnostics`
   methods (on `Ticker`, the builders and `quotes_with_diagnostics` and
   `screen_with_diagnostics` at the crate root), `YfResponse`, `YfDiagnostics`,
@@ -16,6 +20,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   `Ticker::info_strict` and `YfError::DataQuality`. Values that can't be read
   are always dropped, as in the default best-effort mode. The plain methods
   return the same results as before. Example `16_diagnostics_audit` is gone.
+
+### Changed
+
+- `FundamentalsBuilder::financial_statements(period, override_currency)` and
+  `Ticker::financial_statements` fetch a period's income statement, balance
+  sheet and cash flow statement with one timeseries request and return a
+  `FinancialStatementRows`, each statement's rows newest first. `StatementPeriod`
+  (`Annual`, `Quarterly`, `Ttm`) is public. The annual and quarterly requests ask
+  for the data IDs of all three statements and the TTM request for the income
+  statement's and cash flow's, each ID once. The TTM balance sheet is always
+  empty, because Yahoo has none. A TTM request takes a currency override like
+  the others, and returns every TTM row Yahoo sends, not only the latest. A
+  failed request is an error. The request leaves out `merge` and
+  `padTimeSeries`, which drop values.
+- `YfError` is `Clone`. `WebsocketError`, `ProtobufDecodeError`,
+  `Base64DecodeError` and `JsonError` hold their source in an `Arc`, so a clone
+  shares it.
 
 ### Added
 
@@ -36,9 +57,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   `repurchase_of_capital_stock` and `change_in_working_capital` from Yahoo's
   `StockBasedCompensation`, `RepurchaseOfCapitalStock` and
   `ChangeInWorkingCapital` series, keeping Yahoo's signs.
-- `Ticker::ttm_income_stmt()` and `Ticker::ttm_cashflow()` return Yahoo's
-  trailing-twelve-month row (the `trailing` timeseries prefix) for the latest
-  trailing period, or `None` when Yahoo has no trailing data.
 - The other statement fields added in the `paft` fork stay `None`.
 - Statements now fill the fields for Tenable's planned analysis sections from
   Morningstar data IDs, keeping Yahoo's signs: `research_and_development`,

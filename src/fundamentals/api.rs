@@ -23,7 +23,7 @@ use super::fetch::{fetch_modules_body, parse_modules};
 use super::timeseries_types::{TimeseriesType, balance, cashflow, income};
 use super::{
     BalanceSheetRow, CashflowRow, Earnings, EarningsQuarter, EarningsQuarterEps, EarningsYear,
-    IncomeStatementRow, MaturitySchedule, StatementPeriod,
+    FinancialStatementRows, IncomeStatementRow, MaturitySchedule, StatementPeriod,
 };
 
 const SECONDS_PER_DAY: i64 = 24 * 60 * 60;
@@ -95,7 +95,30 @@ struct TimeseriesRequest<'a> {
     options: &'a CallOptions,
     types: &'a [TimeseriesType],
     monetary_types: &'a [TimeseriesType],
-    endpoint_name: &'static str,
+}
+
+/// One series of the response, with what a statement needs to read its values.
+#[derive(Clone, Copy)]
+struct TimeseriesSeries<'a> {
+    series: TimeseriesType,
+    values_json: &'a serde_json::value::RawValue,
+    currency: Option<&'a ResolvedCurrencyUnit>,
+    expected_currency_code: Option<&'a str>,
+    ignore_value_currency_codes: bool,
+}
+
+impl<'a> TimeseriesSeries<'a> {
+    /// The series as an item that fills `rows_map`.
+    fn item<T>(self, rows_map: &'a mut BTreeMap<NaiveDate, T>) -> TimeseriesItem<'a, T> {
+        TimeseriesItem {
+            series: self.series,
+            values_json: self.values_json,
+            rows_map,
+            currency: self.currency,
+            expected_currency_code: self.expected_currency_code,
+            ignore_value_currency_codes: self.ignore_value_currency_codes,
+        }
+    }
 }
 
 struct TimeseriesItem<'a, T> {
@@ -107,12 +130,13 @@ struct TimeseriesItem<'a, T> {
     ignore_value_currency_codes: bool,
 }
 
-async fn fetch_timeseries_data<T, F>(
+/// Requests `types` once and calls `process_series` for each requested series in the response.
+async fn fetch_timeseries_data<F>(
     request: TimeseriesRequest<'_>,
-    mut process_item: F,
-) -> Result<Vec<T>, YfError>
+    mut process_series: F,
+) -> Result<(), YfError>
 where
-    F: for<'a> FnMut(TimeseriesItem<'a, T>),
+    F: for<'a> FnMut(TimeseriesSeries<'a>),
 {
     let TimeseriesRequest {
         client,
@@ -122,7 +146,6 @@ where
         options,
         types,
         monetary_types,
-        endpoint_name,
     } = request;
     let symbol = normalize_symbol(symbol)?;
 
@@ -139,7 +162,7 @@ where
     let body = fetch_timeseries_body(
         client,
         &symbol,
-        endpoint_name,
+        "financial_statements",
         period.prefix(),
         url,
         options,
@@ -150,7 +173,7 @@ where
     let result_vec = timeseries_results(envelope)?;
 
     if result_vec.is_empty() {
-        return Ok(vec![]);
+        return Ok(());
     }
 
     let (direct_currency, needs_currency) =
@@ -170,8 +193,6 @@ where
         None
     };
 
-    let mut rows_map = BTreeMap::<NaiveDate, T>::new();
-
     for item in result_vec {
         if item_is_empty_metadata(&item) {
             continue;
@@ -184,10 +205,9 @@ where
             let Some((series, _)) = type_names.iter().find(|(_, name)| *name == key) else {
                 continue;
             };
-            process_item(TimeseriesItem {
+            process_series(TimeseriesSeries {
                 series: *series,
                 values_json,
-                rows_map: &mut rows_map,
                 currency: currency.as_ref(),
                 expected_currency_code: direct_currency.as_deref(),
                 ignore_value_currency_codes: has_currency_override,
@@ -195,7 +215,7 @@ where
         }
     }
 
-    Ok(rows_map.into_values().rev().collect())
+    Ok(())
 }
 
 fn item_is_empty_metadata(item: &TimeseriesData<'_>) -> bool {
@@ -731,35 +751,6 @@ fn process_income_statement_item(item: TimeseriesItem<'_, IncomeStatementRow>) {
     }
 }
 
-pub(super) async fn income_statement(
-    client: &YfClient,
-    symbol: &str,
-    period: StatementPeriod,
-    override_currency: Option<Currency>,
-    options: &CallOptions,
-) -> Result<Vec<IncomeStatementRow>, YfError> {
-    let types = [
-        &income::MONETARY[..],
-        &[income::DILUTED_AVERAGE_SHARES, income::TAX_RATE],
-    ]
-    .concat();
-
-    fetch_timeseries_data(
-        TimeseriesRequest {
-            client,
-            symbol,
-            period,
-            override_currency,
-            options,
-            types: &types,
-            monetary_types: &income::MONETARY,
-            endpoint_name: "income_statement",
-        },
-        process_income_statement_item,
-    )
-    .await
-}
-
 const fn empty_balance_sheet_row(period: ReportingPeriod) -> BalanceSheetRow {
     BalanceSheetRow {
         period,
@@ -918,43 +909,6 @@ fn process_balance_sheet_item(item: TimeseriesItem<'_, BalanceSheetRow>) {
     }
 }
 
-pub(super) async fn balance_sheet(
-    client: &YfClient,
-    symbol: &str,
-    period: StatementPeriod,
-    override_currency: Option<Currency>,
-    options: &CallOptions,
-) -> Result<Vec<BalanceSheetRow>, YfError> {
-    let types = [
-        &balance::MONETARY[..],
-        &balance::DEBT_MATURITIES,
-        &balance::OPERATING_LEASE_MATURITIES,
-        &balance::SHARE_COUNTS,
-    ]
-    .concat();
-    let monetary_types = [
-        &balance::MONETARY[..],
-        &balance::DEBT_MATURITIES,
-        &balance::OPERATING_LEASE_MATURITIES,
-    ]
-    .concat();
-
-    fetch_timeseries_data(
-        TimeseriesRequest {
-            client,
-            symbol,
-            period,
-            override_currency,
-            options,
-            types: &types,
-            monetary_types: &monetary_types,
-            endpoint_name: "balance_sheet",
-        },
-        process_balance_sheet_item,
-    )
-    .await
-}
-
 const fn empty_cashflow_row(period: ReportingPeriod) -> CashflowRow {
     CashflowRow {
         period,
@@ -1019,15 +973,52 @@ fn process_cashflow_item(item: TimeseriesItem<'_, CashflowRow>) {
     }
 }
 
-pub(super) async fn cashflow(
+/// The data IDs `lists` name, each once.
+fn distinct_types(lists: &[&[TimeseriesType]]) -> Vec<TimeseriesType> {
+    let mut distinct = Vec::new();
+    for series in lists.iter().copied().flatten() {
+        if !distinct.contains(series) {
+            distinct.push(*series);
+        }
+    }
+    distinct
+}
+
+/// Fetches a period's income statement, balance sheet and cash flow statement with one
+/// timeseries request, which asks for each data ID once even where two statements read it.
+/// The TTM has no balance sheet, so its request leaves the balance sheet's data IDs out.
+pub(super) async fn financial_statements(
     client: &YfClient,
     symbol: &str,
     period: StatementPeriod,
     override_currency: Option<Currency>,
     options: &CallOptions,
-) -> Result<Vec<CashflowRow>, YfError> {
-    let types = [&cashflow::MONETARY[..], &[cashflow::DILUTED_AFFO_PER_SHARE]].concat();
-    let mut rows = fetch_timeseries_data(
+) -> Result<FinancialStatementRows, YfError> {
+    let income_types = [
+        &income::MONETARY[..],
+        &[income::DILUTED_AVERAGE_SHARES, income::TAX_RATE],
+    ]
+    .concat();
+    let cashflow_types = [&cashflow::MONETARY[..], &[cashflow::DILUTED_AFFO_PER_SHARE]].concat();
+    let (balance_monetary, balance_types) = if period == StatementPeriod::Ttm {
+        (vec![], vec![])
+    } else {
+        let monetary = [
+            &balance::MONETARY[..],
+            &balance::DEBT_MATURITIES,
+            &balance::OPERATING_LEASE_MATURITIES,
+        ]
+        .concat();
+        let types = [&monetary[..], &balance::SHARE_COUNTS].concat();
+        (monetary, types)
+    };
+    let types = distinct_types(&[&income_types, &balance_types, &cashflow_types]);
+    let monetary_types = distinct_types(&[&income::MONETARY, &balance_monetary, &cashflow_types]);
+
+    let mut income_rows = BTreeMap::new();
+    let mut balance_rows = BTreeMap::new();
+    let mut cashflow_rows = BTreeMap::new();
+    fetch_timeseries_data(
         TimeseriesRequest {
             client,
             symbol,
@@ -1035,22 +1026,37 @@ pub(super) async fn cashflow(
             override_currency,
             options,
             types: &types,
-            monetary_types: &types,
-            endpoint_name: "cash_flow",
+            monetary_types: &monetary_types,
         },
-        process_cashflow_item,
+        |series| {
+            if income_types.contains(&series.series) {
+                process_income_statement_item(series.item(&mut income_rows));
+            }
+            if balance_types.contains(&series.series) {
+                process_balance_sheet_item(series.item(&mut balance_rows));
+            }
+            if cashflow_types.contains(&series.series) {
+                process_cashflow_item(series.item(&mut cashflow_rows));
+            }
+        },
     )
     .await?;
 
+    // Rows come newest first.
+    let mut cashflow: Vec<CashflowRow> = cashflow_rows.into_values().rev().collect();
     // Free cash flow is operating cash flow minus capital expenditure, which reproduces the
     // figure Yahoo sent before its move to Morningstar. Capex is already negative here.
-    for row in &mut rows {
+    for row in &mut cashflow {
         if let (Some(ocf), Some(capex)) = (&row.operating_cashflow, &row.capital_expenditures) {
             row.free_cash_flow = (ocf + capex).ok();
         }
     }
 
-    Ok(rows)
+    Ok(FinancialStatementRows {
+        income_statement: income_rows.into_values().rev().collect(),
+        balance_sheet: balance_rows.into_values().rev().collect(),
+        cashflow,
+    })
 }
 
 fn earnings_has_monetary_values(earnings: &crate::fundamentals::wire::EarningsNode<'_>) -> bool {

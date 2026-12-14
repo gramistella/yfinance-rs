@@ -1,12 +1,25 @@
 use httpmock::Method::GET;
 use httpmock::MockServer;
+use paft::fundamentals::statements::IncomeStatementRow;
 use paft::money::{Currency, IsoCurrency};
 use url::Url;
 use yfinance_rs::core::{Interval, Range};
-use yfinance_rs::{Ticker, YfClient};
+use yfinance_rs::{StatementPeriod, Ticker, YfClient};
 
 fn fixture(endpoint: &str, symbol: &str) -> String {
     crate::common::fixture(endpoint, symbol, "json")
+}
+
+/// The annual income statement rows, from one `financial_statements` call.
+async fn annual_income(
+    ticker: &Ticker,
+    override_currency: Option<Currency>,
+) -> Vec<IncomeStatementRow> {
+    ticker
+        .financial_statements(StatementPeriod::Annual, override_currency)
+        .await
+        .unwrap()
+        .income_statement
 }
 
 fn has_fixture(endpoint: &str, symbol: &str) -> bool {
@@ -23,8 +36,8 @@ async fn offline_currency_inference_uses_timeseries_currency_code_first() {
         "missing fixture profile_api_assetProfile-quoteType-fundProfile_{symbol}.json"
     );
     assert!(
-        has_fixture("timeseries_income_statement_annual", symbol),
-        "missing fixture timeseries_income_statement_annual_{symbol}.json"
+        has_fixture("timeseries_financial_statements_annual", symbol),
+        "missing fixture timeseries_financial_statements_annual_{symbol}.json"
     );
 
     let server = MockServer::start();
@@ -74,7 +87,7 @@ async fn offline_currency_inference_uses_timeseries_currency_code_first() {
             .query_param("crumb", "crumb");
         then.status(200)
             .header("content-type", "application/json")
-            .body(fixture("timeseries_income_statement_annual", symbol));
+            .body(fixture("timeseries_financial_statements_annual", symbol));
     });
     let client = YfClient::builder()
         .base_quote_v7(Url::parse(&format!("{}/v7/finance/quote", server.base_url())).unwrap())
@@ -94,7 +107,7 @@ async fn offline_currency_inference_uses_timeseries_currency_code_first() {
 
     let ticker = Ticker::new(&client, symbol);
 
-    let rows = ticker.income_stmt(None).await.unwrap();
+    let rows = annual_income(&ticker, None).await;
     let inferred_currency = rows.first().and_then(|row| {
         row.depreciation_and_amortization
             .as_ref()
@@ -102,7 +115,7 @@ async fn offline_currency_inference_uses_timeseries_currency_code_first() {
     });
     assert_eq!(inferred_currency, Some(Currency::Iso(IsoCurrency::GBP)));
 
-    let cached_before_override = ticker.income_stmt(None).await.unwrap();
+    let cached_before_override = annual_income(&ticker, None).await;
     let cached_before_currency = cached_before_override.first().and_then(|row| {
         row.depreciation_and_amortization
             .as_ref()
@@ -113,10 +126,7 @@ async fn offline_currency_inference_uses_timeseries_currency_code_first() {
         Some(Currency::Iso(IsoCurrency::GBP))
     );
 
-    let rows_override = ticker
-        .income_stmt(Some(Currency::Iso(IsoCurrency::USD)))
-        .await
-        .unwrap();
+    let rows_override = annual_income(&ticker, Some(Currency::Iso(IsoCurrency::USD))).await;
     let override_currency = rows_override.first().and_then(|row| {
         row.depreciation_and_amortization
             .as_ref()
@@ -124,7 +134,7 @@ async fn offline_currency_inference_uses_timeseries_currency_code_first() {
     });
     assert_eq!(override_currency, Some(Currency::Iso(IsoCurrency::USD)));
 
-    let rows_cached = ticker.income_stmt(None).await.unwrap();
+    let rows_cached = annual_income(&ticker, None).await;
     let cached_currency = rows_cached.first().and_then(|row| {
         row.depreciation_and_amortization
             .as_ref()
@@ -242,10 +252,7 @@ async fn offline_currency_inference_falls_back_to_profile_country_when_provider_
         .build()
         .unwrap();
 
-    let rows = Ticker::new(&client, symbol)
-        .income_stmt(None)
-        .await
-        .unwrap();
+    let rows = annual_income(&Ticker::new(&client, symbol), None).await;
     let inferred_currency = rows
         .first()
         .and_then(|row| row.total_revenue.as_ref().map(|m| m.currency().clone()));
@@ -270,8 +277,8 @@ async fn offline_gs2c_dual_listing_currency() {
         "missing fixture profile_api_assetProfile-quoteType-fundProfile_{symbol}.json"
     );
     assert!(
-        has_fixture("timeseries_income_statement_annual", symbol),
-        "missing fixture timeseries_income_statement_annual_{symbol}.json"
+        has_fixture("timeseries_financial_statements_annual", symbol),
+        "missing fixture timeseries_financial_statements_annual_{symbol}.json"
     );
     assert!(
         has_fixture("history_chart", symbol),
@@ -311,7 +318,7 @@ async fn offline_gs2c_dual_listing_currency() {
             .query_param("crumb", "crumb");
         then.status(200)
             .header("content-type", "application/json")
-            .body(fixture("timeseries_income_statement_annual", symbol));
+            .body(fixture("timeseries_financial_statements_annual", symbol));
     });
 
     let chart_mock = server.mock(|when, then| {
@@ -343,7 +350,7 @@ async fn offline_gs2c_dual_listing_currency() {
     let fast = ticker.fast_info().await.unwrap();
     assert_eq!(fast.snapshot.currency.to_string(), "EUR");
 
-    let fundamentals = ticker.income_stmt(None).await.unwrap();
+    let fundamentals = annual_income(&ticker, None).await;
     let fundamentals_currency = fundamentals.first().and_then(|row| {
         row.depreciation_and_amortization
             .as_ref()

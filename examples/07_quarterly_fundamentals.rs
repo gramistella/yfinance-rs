@@ -1,5 +1,5 @@
 use std::fmt::Display;
-use yfinance_rs::{Ticker, YfClient};
+use yfinance_rs::{StatementPeriod, Ticker, YfClient};
 
 fn display_opt<T: Display>(value: Option<&T>) -> String {
     value.map_or_else(|| "N/A".to_string(), ToString::to_string)
@@ -11,9 +11,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let ticker = Ticker::new(&client, "MSFT");
 
     println!("--- Fetching Quarterly Financial Statements for MSFT ---");
-    println!("Fetching latest quarterly income statement...");
-    let income_stmt = ticker.quarterly_income_stmt(None).await?;
-    if let Some(latest) = income_stmt.first() {
+    let statements = ticker
+        .financial_statements(StatementPeriod::Quarterly, None)
+        .await?;
+
+    println!("Latest quarterly income statement...");
+    if let Some(latest) = statements.income_statement.first() {
         println!(
             "Latest quarterly revenue: {} (from {})",
             display_opt(latest.total_revenue.as_ref()),
@@ -23,9 +26,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         println!("No quarterly income statement found.");
     }
 
-    println!("\nFetching latest quarterly balance sheet...");
-    let balance_sheet = ticker.quarterly_balance_sheet(None).await?;
-    if let Some(latest) = balance_sheet.first() {
+    println!("\nLatest quarterly balance sheet...");
+    if let Some(latest) = statements.balance_sheet.first() {
         println!(
             "Latest quarterly total assets: {} (from {})",
             display_opt(latest.total_assets.as_ref()),
@@ -35,9 +37,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         println!("No quarterly balance sheet found.");
     }
 
-    println!("\nFetching latest quarterly cash flow statement...");
-    let cashflow_stmt = ticker.quarterly_cashflow(None).await?;
-    if let Some(latest) = cashflow_stmt.first() {
+    println!("\nLatest quarterly cash flow statement...");
+    if let Some(latest) = statements.cashflow.first() {
         println!(
             "Latest quarterly operating cash flow: {} (from {})",
             display_opt(latest.operating_cashflow.as_ref()),

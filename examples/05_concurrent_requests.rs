@@ -1,6 +1,6 @@
 use futures::future::try_join_all;
 use std::fmt::Display;
-use yfinance_rs::{FundamentalsBuilder, SearchBuilder, Ticker, YfClient};
+use yfinance_rs::{FundamentalsBuilder, SearchBuilder, StatementPeriod, Ticker, YfClient};
 
 fn display_opt<T: Display>(value: Option<&T>) -> String {
     value.map_or_else(|| "N/A".to_string(), ToString::to_string)
@@ -43,16 +43,17 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     println!("--- Fetching annual fundamentals for a single ticker (AAPL) ---");
     let aapl_fundamentals = FundamentalsBuilder::new(&client, "AAPL");
-    let annual_income_stmt = aapl_fundamentals.income_statement(false, None).await?;
-    if let Some(stmt) = annual_income_stmt.first() {
+    let annual_statements = aapl_fundamentals
+        .financial_statements(StatementPeriod::Annual, None)
+        .await?;
+    if let Some(stmt) = annual_statements.income_statement.first() {
         println!(
             "AAPL Latest Annual Revenue: {} (from {})",
             display_opt(stmt.total_revenue.as_ref()),
             stmt.period
         );
     }
-    let annual_cashflow = aapl_fundamentals.cashflow(false, None).await?;
-    if let Some(cf) = annual_cashflow.first() {
+    if let Some(cf) = annual_statements.cashflow.first() {
         println!(
             "AAPL Latest Annual Free Cash Flow: {}",
             display_opt(cf.free_cash_flow.as_ref())

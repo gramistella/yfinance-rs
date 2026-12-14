@@ -1,4 +1,4 @@
-use std::{error::Error as StdError, fmt};
+use std::{error::Error as StdError, fmt, sync::Arc};
 
 use crate::core::redaction::redact_auth_query_params_in_text;
 
@@ -7,6 +7,7 @@ use crate::core::redaction::redact_auth_query_params_in_text;
 /// The underlying HTTP client can include full request URLs in its formatted
 /// errors. Store only the redacted display text so `YfError` display/debug
 /// output cannot leak crumb or auth-like query parameters.
+#[derive(Clone)]
 pub struct RedactedHttpError {
     message: String,
 }
@@ -34,15 +35,16 @@ impl fmt::Debug for RedactedHttpError {
 impl std::error::Error for RedactedHttpError {}
 
 /// An opaque wrapper around WebSocket transport errors.
+#[derive(Clone)]
 pub struct WebsocketError {
-    source: Box<dyn StdError + Send + Sync + 'static>,
+    source: Arc<dyn StdError + Send + Sync + 'static>,
 }
 
 impl WebsocketError {
     #[cfg(feature = "stream")]
     pub(crate) fn new(source: tokio_tungstenite::tungstenite::Error) -> Self {
         Self {
-            source: Box::new(source),
+            source: Arc::new(source),
         }
     }
 
@@ -75,15 +77,16 @@ macro_rules! boxed_source_error {
         $name:ident
     ) => {
         $(#[$meta])*
+        #[derive(Clone)]
         pub struct $name {
-            source: Box<dyn StdError + Send + Sync + 'static>,
+            source: Arc<dyn StdError + Send + Sync + 'static>,
         }
 
         impl $name {
             #[cfg(feature = "stream")]
             fn from_source(source: impl StdError + Send + Sync + 'static) -> Self {
                 Self {
-                    source: Box::new(source),
+                    source: Arc::new(source),
                 }
             }
 
@@ -118,6 +121,7 @@ macro_rules! opaque_source_error {
         $name:ident($source:ty)
     ) => {
         $(#[$meta])*
+        #[derive(Clone)]
         pub struct $name {
             source: $source,
         }
@@ -157,10 +161,42 @@ boxed_source_error!(
     ProtobufDecodeError
 );
 
-opaque_source_error!(
-    /// An opaque wrapper around JSON serialization and deserialization errors.
-    JsonError(serde_json::Error)
-);
+/// An opaque wrapper around JSON serialization and deserialization errors. Clones share the
+/// `serde_json::Error`, which isn't `Clone`.
+#[derive(Clone)]
+pub struct JsonError {
+    source: Arc<serde_json::Error>,
+}
+
+impl JsonError {
+    pub(crate) fn new(source: serde_json::Error) -> Self {
+        Self {
+            source: Arc::new(source),
+        }
+    }
+
+    fn as_source(&self) -> &(dyn StdError + 'static) {
+        self.source.as_ref()
+    }
+}
+
+impl fmt::Display for JsonError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        fmt::Display::fmt(&self.source, f)
+    }
+}
+
+impl fmt::Debug for JsonError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        fmt::Display::fmt(self, f)
+    }
+}
+
+impl StdError for JsonError {
+    fn source(&self) -> Option<&(dyn StdError + 'static)> {
+        Some(self.as_source())
+    }
+}
 
 boxed_source_error!(
     /// An opaque wrapper around Base64 decoding errors.
@@ -174,7 +210,7 @@ opaque_source_error!(
 
 /// The primary error type for the `yfinance-rs` crate.
 #[non_exhaustive]
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub enum YfError {
     /// An error originating from the underlying HTTP client (`reqwest`).
     Http(RedactedHttpError),
@@ -271,7 +307,7 @@ impl YfError {
         Self::Protobuf(ProtobufDecodeError::from_source(error))
     }
 
-    pub(crate) const fn json(error: serde_json::Error) -> Self {
+    pub(crate) fn json(error: serde_json::Error) -> Self {
         Self::Json(JsonError::new(error))
     }
 
@@ -371,6 +407,47 @@ mod tests {
         let url = YfError::url(url::Url::parse("://").expect_err("invalid URL"));
         assert!(matches!(url, YfError::Url(_)));
         assert_source::<url::ParseError>(&url);
+    }
+
+    #[test]
+    fn a_cloned_error_displays_and_exposes_its_source_like_the_original() {
+        let json = YfError::json(
+            serde_json::from_str::<serde_json::Value>("{").expect_err("invalid JSON"),
+        );
+        let url = YfError::url(url::Url::parse("://").expect_err("invalid URL"));
+        let status = YfError::Status {
+            status: 418,
+            url: "https://example.test/a".into(),
+        };
+
+        for error in [json, url, status] {
+            let clone = error.clone();
+            assert_eq!(clone.to_string(), error.to_string());
+            assert_eq!(
+                clone.source().map(ToString::to_string),
+                error.source().map(ToString::to_string)
+            );
+        }
+    }
+
+    #[cfg(feature = "stream")]
+    #[test]
+    fn a_cloned_stream_error_displays_like_the_original() {
+        use base64::{Engine as _, engine::general_purpose};
+
+        let errors = [
+            YfError::websocket(tokio_tungstenite::tungstenite::Error::ConnectionClosed),
+            YfError::protobuf(prost::DecodeError::new("invalid protobuf")),
+            YfError::base64(
+                general_purpose::STANDARD
+                    .decode("!")
+                    .expect_err("invalid base64"),
+            ),
+        ];
+
+        for error in errors {
+            assert_eq!(error.clone().to_string(), error.to_string());
+        }
     }
 
     #[cfg(feature = "stream")]

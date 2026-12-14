@@ -7,20 +7,22 @@ mod wire;
 
 pub use model::{
     BalanceSheetRow, Calendar, CashflowRow, Earnings, EarningsQuarter, EarningsQuarterEps,
-    EarningsYear, IncomeStatementRow, MaturitySchedule, ShareCount,
+    EarningsYear, FinancialStatementRows, IncomeStatementRow, MaturitySchedule, ShareCount,
 };
 
 use crate::core::{CallOptions, YfClient, YfError};
 use chrono::{DateTime, Utc};
 use paft::money::Currency;
 
-/// The reporting period of a statement timeseries, named after Yahoo's key prefix.
-#[derive(Clone, Copy)]
-pub(crate) enum StatementPeriod {
+/// The reporting period of a statement timeseries.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum StatementPeriod {
+    /// Fiscal years.
     Annual,
+    /// Fiscal quarters.
     Quarterly,
-    /// Trailing twelve months, as computed by Yahoo.
-    Trailing,
+    /// Twelve months to the latest quarter, as computed by Yahoo.
+    Ttm,
 }
 
 impl StatementPeriod {
@@ -36,7 +38,7 @@ impl StatementPeriod {
         match self {
             Self::Annual => "annual",
             Self::Quarterly => "quarterly",
-            Self::Trailing => "trailing",
+            Self::Ttm => "ttm",
         }
     }
 
@@ -45,7 +47,7 @@ impl StatementPeriod {
         match self {
             Self::Annual => "12M",
             Self::Quarterly => "3M",
-            Self::Trailing => "TTM",
+            Self::Ttm => "TTM",
         }
     }
 }
@@ -69,93 +71,21 @@ impl FundamentalsBuilder {
 
     crate::core::impl_call_option_setters!();
 
-    /// Fetches the income statement.
+    /// Fetches a period's income statement, balance sheet and cash flow statement in one request.
     ///
-    /// Set `quarterly` to `true` to get quarterly reports, or `false` for annual reports.
+    /// [`StatementPeriod::Ttm`] has no balance sheet, so its `balance_sheet` is empty.
     /// Provide `Some(currency)` to override the auto-resolved reporting currency for this call;
     /// pass `None` to enrich currency metadata from Yahoo and infer only when needed.
     ///
     /// # Errors
     ///
     /// Returns a `YfError` if the network request fails or the API response cannot be parsed.
-    pub async fn income_statement(
-        &self,
-        quarterly: bool,
-        override_currency: Option<Currency>,
-    ) -> Result<Vec<IncomeStatementRow>, YfError> {
-        self.income_statement_for_period(
-            StatementPeriod::from_quarterly(quarterly),
-            override_currency,
-        )
-        .await
-    }
-
-    pub(crate) async fn income_statement_for_period(
+    pub async fn financial_statements(
         &self,
         period: StatementPeriod,
         override_currency: Option<Currency>,
-    ) -> Result<Vec<IncomeStatementRow>, YfError> {
-        api::income_statement(
-            &self.client,
-            &self.symbol,
-            period,
-            override_currency,
-            &self.options,
-        )
-        .await
-    }
-
-    /// Fetches the balance sheet.
-    ///
-    /// Set `quarterly` to `true` to get quarterly reports, or `false` for annual reports.
-    /// Provide `Some(currency)` to override the auto-resolved reporting currency for this call;
-    /// pass `None` to enrich currency metadata from Yahoo and infer only when needed.
-    ///
-    /// # Errors
-    ///
-    /// Returns a `YfError` if the network request fails or the API response cannot be parsed.
-    pub async fn balance_sheet(
-        &self,
-        quarterly: bool,
-        override_currency: Option<Currency>,
-    ) -> Result<Vec<BalanceSheetRow>, YfError> {
-        api::balance_sheet(
-            &self.client,
-            &self.symbol,
-            StatementPeriod::from_quarterly(quarterly),
-            override_currency,
-            &self.options,
-        )
-        .await
-    }
-
-    /// Fetches the cash flow statement.
-    ///
-    /// Set `quarterly` to `true` to get quarterly reports, or `false` for annual reports.
-    /// Provide `Some(currency)` to override the auto-resolved reporting currency for this call;
-    /// pass `None` to enrich currency metadata from Yahoo and infer only when needed.
-    ///
-    /// # Errors
-    ///
-    /// Returns a `YfError` if the network request fails or the API response cannot be parsed.
-    pub async fn cashflow(
-        &self,
-        quarterly: bool,
-        override_currency: Option<Currency>,
-    ) -> Result<Vec<CashflowRow>, YfError> {
-        self.cashflow_for_period(
-            StatementPeriod::from_quarterly(quarterly),
-            override_currency,
-        )
-        .await
-    }
-
-    pub(crate) async fn cashflow_for_period(
-        &self,
-        period: StatementPeriod,
-        override_currency: Option<Currency>,
-    ) -> Result<Vec<CashflowRow>, YfError> {
-        api::cashflow(
+    ) -> Result<FinancialStatementRows, YfError> {
+        api::financial_statements(
             &self.client,
             &self.symbol,
             period,

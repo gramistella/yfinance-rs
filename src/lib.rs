@@ -185,7 +185,7 @@ pub use dataframe::{Columnar, Decimal128Encode, ToDataFrame, ToDataFrameVec};
 pub use analysis::AnalysisBuilder;
 pub use download::{DownloadAdjustment, DownloadBuilder, DownloadConcurrency};
 pub use esg::EsgBuilder;
-pub use fundamentals::FundamentalsBuilder;
+pub use fundamentals::{FinancialStatementRows, FundamentalsBuilder, StatementPeriod};
 pub use history::HistoryBuilder;
 pub use holders::HoldersBuilder;
 pub use news::{NewsBuilder, NewsTab};

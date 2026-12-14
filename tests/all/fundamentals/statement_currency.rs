@@ -3,7 +3,7 @@ use httpmock::MockServer;
 use paft::money::{Currency, IsoCurrency, Money};
 use url::Url;
 use yfinance_rs::core::conversions::money_from_f64;
-use yfinance_rs::{FundamentalsBuilder, Ticker, YfClient};
+use yfinance_rs::{FundamentalsBuilder, StatementPeriod, Ticker, YfClient};
 
 fn gbp(value: f64) -> Money {
     money_from_f64(value, Currency::Iso(IsoCurrency::GBP)).expect("known-good GBP literal")
@@ -76,9 +76,10 @@ async fn statements_use_first_valid_currency_code_and_compare_units() {
         .unwrap();
 
     let rows = FundamentalsBuilder::new(&client, sym)
-        .income_statement(false, None)
+        .financial_statements(StatementPeriod::Annual, None)
         .await
-        .expect("best-effort invalid direct value should not poison later valid values");
+        .expect("best-effort invalid direct value should not poison later valid values")
+        .income_statement;
 
     timeseries_mock.assert();
     assert_eq!(
@@ -161,7 +162,11 @@ async fn statements_use_timeseries_currency_code_before_enrichment() {
         .build()
         .unwrap();
 
-    let rows = Ticker::new(&client, sym).income_stmt(None).await.unwrap();
+    let rows = Ticker::new(&client, sym)
+        .financial_statements(StatementPeriod::Annual, None)
+        .await
+        .unwrap()
+        .income_statement;
 
     timeseries_mock.assert();
     assert_eq!(quote_mock.calls(), 0);
@@ -226,9 +231,10 @@ async fn conflicting_timeseries_currency_codes_omit_only_conflicting_values() {
         .unwrap();
 
     let rows = FundamentalsBuilder::new(&client, sym)
-        .income_statement(false, None)
+        .financial_statements(StatementPeriod::Annual, None)
         .await
-        .expect("best-effort currency conflict should not abort the statement");
+        .expect("best-effort currency conflict should not abort the statement")
+        .income_statement;
 
     assert_eq!(rows.len(), 2);
     let valid = rows
@@ -304,9 +310,10 @@ async fn invalid_timeseries_currency_code_omits_the_value() {
         .unwrap();
 
     let rows = FundamentalsBuilder::new(&client, sym)
-        .income_statement(false, None)
+        .financial_statements(StatementPeriod::Annual, None)
         .await
-        .expect("best-effort invalid direct timeseries currency should not fail");
+        .expect("best-effort invalid direct timeseries currency should not fail")
+        .income_statement;
 
     timeseries_mock.assert();
     assert_eq!(quote_mock.calls(), 0);
@@ -374,9 +381,10 @@ async fn statements_omit_values_when_enriched_currency_is_invalid() {
         .unwrap();
 
     let rows = FundamentalsBuilder::new(&client, sym)
-        .income_statement(false, None)
+        .financial_statements(StatementPeriod::Annual, None)
         .await
-        .unwrap();
+        .unwrap()
+        .income_statement;
 
     timeseries_mock.assert();
     quote_mock.assert();
