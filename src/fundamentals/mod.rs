@@ -2,11 +2,12 @@ mod api;
 mod model;
 
 mod fetch;
+mod timeseries_types;
 mod wire;
 
 pub use model::{
     BalanceSheetRow, Calendar, CashflowRow, Earnings, EarningsQuarter, EarningsQuarterEps,
-    EarningsYear, IncomeStatementRow, ShareCount,
+    EarningsYear, IncomeStatementRow, MaturitySchedule, ShareCount,
 };
 
 use crate::core::{CallOptions, DataQuality, YfClient, YfError, YfResponse};
@@ -36,6 +37,15 @@ impl StatementPeriod {
             Self::Annual => "annual",
             Self::Quarterly => "quarterly",
             Self::Trailing => "trailing",
+        }
+    }
+
+    /// The period suffix of a Morningstar data ID type, as in `EQT07_12M`.
+    const fn data_id_suffix(self) -> &'static str {
+        match self {
+            Self::Annual => "12M",
+            Self::Quarterly => "3M",
+            Self::Trailing => "TTM",
         }
     }
 }

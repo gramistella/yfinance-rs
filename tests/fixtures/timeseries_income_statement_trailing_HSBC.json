@@ -1,0 +1,427 @@
+{
+  "timeseries": {
+    "error": null,
+    "result": [
+      {
+        "EQHQA_TTM": [
+          {
+            "asOfDate": "2026-06-30",
+            "currencyCode": "USD",
+            "dataIdV2": "EQHQA",
+            "periodType": "TTM",
+            "restatedValue": {
+              "fmt": "27.64B",
+              "raw": 27638000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "HSBC"
+          ],
+          "type": [
+            "EQHQA_TTM"
+          ]
+        },
+        "timestamp": [
+          1782777600
+        ]
+      },
+      {
+        "EQ41Y_TTM": [
+          {
+            "asOfDate": "2026-06-30",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ41Y",
+            "periodType": "TTM",
+            "restatedValue": {
+              "fmt": "5.15B",
+              "raw": 5147000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "HSBC"
+          ],
+          "type": [
+            "EQ41Y_TTM"
+          ]
+        },
+        "timestamp": [
+          1782777600
+        ]
+      },
+      {
+        "EQFK8_TTM": [
+          {
+            "asOfDate": "2026-06-30",
+            "currencyCode": "USD",
+            "dataIdV2": "EQFK8",
+            "periodType": "TTM",
+            "restatedValue": {
+              "fmt": "36.21B",
+              "raw": 36206000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "HSBC"
+          ],
+          "type": [
+            "EQFK8_TTM"
+          ]
+        },
+        "timestamp": [
+          1782777600
+        ]
+      },
+      {
+        "EQYWG_TTM": [
+          {
+            "asOfDate": "2025-12-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQYWG",
+            "periodType": "TTM",
+            "restatedValue": {
+              "fmt": "-31.51B",
+              "raw": -31512000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "HSBC"
+          ],
+          "type": [
+            "EQYWG_TTM"
+          ]
+        },
+        "timestamp": [
+          1767139200
+        ]
+      },
+      {
+        "EQ7WE_TTM": [
+          {
+            "asOfDate": "2026-06-30",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ7WE",
+            "periodType": "TTM",
+            "restatedValue": {
+              "fmt": "25.49B",
+              "raw": 25487000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "HSBC"
+          ],
+          "type": [
+            "EQ7WE_TTM"
+          ]
+        },
+        "timestamp": [
+          1782777600
+        ]
+      },
+      {
+        "EQ2LG_TTM": [
+          {
+            "asOfDate": "2026-06-30",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ2LG",
+            "periodType": "TTM",
+            "restatedValue": {
+              "fmt": "625.00M",
+              "raw": 625000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "HSBC"
+          ],
+          "type": [
+            "EQ2LG_TTM"
+          ]
+        },
+        "timestamp": [
+          1782777600
+        ]
+      },
+      {
+        "EQ4ZG_TTM": [
+          {
+            "asOfDate": "2026-06-30",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ4ZG",
+            "periodType": "TTM",
+            "restatedValue": {
+              "fmt": "0.23",
+              "raw": 0.226301
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "HSBC"
+          ],
+          "type": [
+            "EQ4ZG_TTM"
+          ]
+        },
+        "timestamp": [
+          1782777600
+        ]
+      },
+      {
+        "EQAKX_TTM": [
+          {
+            "asOfDate": "2026-06-30",
+            "currencyCode": "USD",
+            "dataIdV2": "EQAKX",
+            "periodType": "TTM",
+            "restatedValue": {
+              "fmt": "5.53B",
+              "raw": 5530000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "HSBC"
+          ],
+          "type": [
+            "EQAKX_TTM"
+          ]
+        },
+        "timestamp": [
+          1782777600
+        ]
+      },
+      {
+        "EQT07_TTM": [
+          {
+            "asOfDate": "2026-06-30",
+            "currencyCode": "USD",
+            "dataIdV2": "EQT07",
+            "periodType": "TTM",
+            "restatedValue": {
+              "fmt": "73.79B",
+              "raw": 73791000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "HSBC"
+          ],
+          "type": [
+            "EQT07_TTM"
+          ]
+        },
+        "timestamp": [
+          1782777600
+        ]
+      },
+      {
+        "EQDM0_TTM": [
+          {
+            "asOfDate": "2026-06-30",
+            "currencyCode": "USD",
+            "dataIdV2": "EQDM0",
+            "periodType": "TTM",
+            "restatedValue": {
+              "fmt": "-60.72B",
+              "raw": -60720000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "HSBC"
+          ],
+          "type": [
+            "EQDM0_TTM"
+          ]
+        },
+        "timestamp": [
+          1782777600
+        ]
+      },
+      {
+        "EQYDI_TTM": [
+          {
+            "asOfDate": "2026-06-30",
+            "currencyCode": "USD",
+            "dataIdV2": "EQYDI",
+            "periodType": "TTM",
+            "restatedValue": {
+              "fmt": "-7.61B",
+              "raw": -7608000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "HSBC"
+          ],
+          "type": [
+            "EQYDI_TTM"
+          ]
+        },
+        "timestamp": [
+          1782777600
+        ]
+      },
+      {
+        "EQNHK_TTM": [
+          {
+            "asOfDate": "2026-06-30",
+            "currencyCode": "USD",
+            "dataIdV2": "EQNHK",
+            "periodType": "TTM",
+            "restatedValue": {
+              "fmt": "1.16B",
+              "raw": 1159792625.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "HSBC"
+          ],
+          "type": [
+            "EQNHK_TTM"
+          ]
+        },
+        "timestamp": [
+          1782777600
+        ]
+      },
+      {
+        "EQVHZ_TTM": [
+          {
+            "asOfDate": "2026-06-30",
+            "currencyCode": "USD",
+            "dataIdV2": "EQVHZ",
+            "periodType": "TTM",
+            "restatedValue": {
+              "fmt": "26.01B",
+              "raw": 26011000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "HSBC"
+          ],
+          "type": [
+            "EQVHZ_TTM"
+          ]
+        },
+        "timestamp": [
+          1782777600
+        ]
+      },
+      {
+        "EQAFC_TTM": [
+          {
+            "asOfDate": "2026-06-30",
+            "currencyCode": "USD",
+            "dataIdV2": "EQAFC",
+            "periodType": "TTM",
+            "restatedValue": {
+              "fmt": "3.46B",
+              "raw": 3456700000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "HSBC"
+          ],
+          "type": [
+            "EQAFC_TTM"
+          ]
+        },
+        "timestamp": [
+          1782777600
+        ]
+      },
+      {
+        "meta": {
+          "symbol": [
+            "HSBC"
+          ],
+          "type": [
+            "EQIEA_TTM"
+          ]
+        }
+      },
+      {
+        "meta": {
+          "symbol": [
+            "HSBC"
+          ],
+          "type": [
+            "EQTCY_TTM"
+          ]
+        }
+      },
+      {
+        "meta": {
+          "symbol": [
+            "HSBC"
+          ],
+          "type": [
+            "EQQWX_TTM"
+          ]
+        }
+      },
+      {
+        "meta": {
+          "symbol": [
+            "HSBC"
+          ],
+          "type": [
+            "EQWH1_TTM"
+          ]
+        }
+      },
+      {
+        "meta": {
+          "symbol": [
+            "HSBC"
+          ],
+          "type": [
+            "EQ46Q_TTM"
+          ]
+        }
+      },
+      {
+        "meta": {
+          "symbol": [
+            "HSBC"
+          ],
+          "type": [
+            "EQC28_TTM"
+          ]
+        }
+      },
+      {
+        "meta": {
+          "symbol": [
+            "HSBC"
+          ],
+          "type": [
+            "EQ8Y4_TTM"
+          ]
+        }
+      }
+    ]
+  }
+}

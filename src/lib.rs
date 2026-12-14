@@ -245,7 +245,7 @@ pub use paft::fundamentals::profile::{
     Address, CompanyProfile as Company, FundKind, FundProfile as Fund, Profile, ShareCount,
 };
 pub use paft::fundamentals::statements::{
-    BalanceSheetRow, Calendar, CashflowRow, IncomeStatementRow,
+    BalanceSheetRow, Calendar, CashflowRow, IncomeStatementRow, MaturitySchedule,
 };
 pub use paft::fundamentals::statistics::KeyStatistics;
 pub use paft::market::news::NewsArticle;
@@ -258,4 +258,4 @@ pub use paft::market::responses::download::{DownloadEntry, DownloadResponse};
 pub use paft::market::responses::history::Ohlc;
 pub use paft::market::responses::search::{SearchResponse, SearchResult};
 pub use paft::money::{Currency, IsoCurrency, Money, Price, PriceAmount, QuantityAmount};
-pub use paft::{Decimal, NonNegativeDecimal, Ratio};
+pub use paft::{Decimal, Fraction, NonNegativeDecimal};

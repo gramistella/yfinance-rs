@@ -1,4 +1,4 @@
-use crate::core::wire::{BorrowedWireValue, RawDate, RawDecimal, RawNum, RawNumU64, WireValue};
+use crate::core::wire::{BorrowedWireValue, RawDate, RawDecimal, RawNum, WireValue};
 use serde::{
     Deserialize, Deserializer,
     de::{MapAccess, Visitor},
@@ -205,11 +205,4 @@ impl<'de: 'a, 'a> Visitor<'de> for TimeseriesDataVisitor<'a> {
             values,
         })
     }
-}
-
-#[derive(Deserialize)]
-pub struct TimeseriesValue {
-    #[serde(rename = "reportedValue")]
-    #[serde(default)]
-    pub(crate) reported_value: WireValue<RawNumU64>,
 }

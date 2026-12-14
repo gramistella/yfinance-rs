@@ -1,0 +1,43 @@
+{
+  "timeseries": {
+    "error": null,
+    "result": [
+      {
+        "EQIZJ_12M": [
+          {
+            "asOfDate": "2025-06-30",
+            "currencyCode": "USD",
+            "dataIdV2": "EQIZJ",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "7.43B",
+              "raw": 7434158655.0
+            }
+          },
+          {
+            "asOfDate": "2026-06-30",
+            "currencyCode": "USD",
+            "dataIdV2": "EQIZJ",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "7.43B",
+              "raw": 7427000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "MSFT"
+          ],
+          "type": [
+            "EQIZJ_12M"
+          ]
+        },
+        "timestamp": [
+          1751241600,
+          1782777600
+        ]
+      }
+    ]
+  }
+}

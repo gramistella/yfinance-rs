@@ -3,45 +3,45 @@
     "error": null,
     "result": [
       {
-        "annualTotalRevenue": [
+        "EQYDI_12M": [
           {
             "asOfDate": "2023-02-28",
             "currencyCode": "GBP",
-            "dataId": 20100,
+            "dataIdV2": "EQYDI",
             "periodType": "12M",
-            "reportedValue": {
-              "fmt": "65.32B",
-              "raw": 65322000000.0
+            "restatedValue": {
+              "fmt": "-224.00M",
+              "raw": -224000000.0
             }
           },
           {
             "asOfDate": "2024-02-29",
             "currencyCode": "GBP",
-            "dataId": 20100,
+            "dataIdV2": "EQYDI",
             "periodType": "12M",
-            "reportedValue": {
-              "fmt": "68.19B",
-              "raw": 68187000000.0
+            "restatedValue": {
+              "fmt": "-525.00M",
+              "raw": -525000000.0
             }
           },
           {
             "asOfDate": "2025-02-28",
             "currencyCode": "GBP",
-            "dataId": 20100,
+            "dataIdV2": "EQYDI",
             "periodType": "12M",
-            "reportedValue": {
-              "fmt": "69.92B",
-              "raw": 69916000000.0
+            "restatedValue": {
+              "fmt": "-611.00M",
+              "raw": -611000000.0
             }
           },
           {
             "asOfDate": "2026-02-28",
             "currencyCode": "GBP",
-            "dataId": 20100,
+            "dataIdV2": "EQYDI",
             "periodType": "12M",
-            "reportedValue": {
-              "fmt": "73.71B",
-              "raw": 73712000000.0
+            "restatedValue": {
+              "fmt": "-616.00M",
+              "raw": -616000000.0
             }
           }
         ],
@@ -50,7 +50,7 @@
             "TSCO.L"
           ],
           "type": [
-            "annualTotalRevenue"
+            "EQYDI_12M"
           ]
         },
         "timestamp": [
@@ -61,129 +61,13 @@
         ]
       },
       {
-        "annualInterestExpense": [
+        "EQ46Q_12M": [
           {
             "asOfDate": "2023-02-28",
             "currencyCode": "GBP",
-            "dataId": 20057,
+            "dataIdV2": "EQ46Q",
             "periodType": "12M",
-            "reportedValue": {
-              "fmt": "645.00M",
-              "raw": 645000000.0
-            }
-          },
-          {
-            "asOfDate": "2024-02-29",
-            "currencyCode": "GBP",
-            "dataId": 20057,
-            "periodType": "12M",
-            "reportedValue": {
-              "fmt": "813.00M",
-              "raw": 813000000.0
-            }
-          },
-          {
-            "asOfDate": "2025-02-28",
-            "currencyCode": "GBP",
-            "dataId": 20057,
-            "periodType": "12M",
-            "reportedValue": {
-              "fmt": "774.00M",
-              "raw": 774000000.0
-            }
-          },
-          {
-            "asOfDate": "2026-02-28",
-            "currencyCode": "GBP",
-            "dataId": 20057,
-            "periodType": "12M",
-            "reportedValue": {
-              "fmt": "756.00M",
-              "raw": 756000000.0
-            }
-          }
-        ],
-        "meta": {
-          "symbol": [
-            "TSCO.L"
-          ],
-          "type": [
-            "annualInterestExpense"
-          ]
-        },
-        "timestamp": [
-          1677542400,
-          1709164800,
-          1740700800,
-          1772236800
-        ]
-      },
-      {
-        "annualDepreciationAndAmortization": [
-          {
-            "asOfDate": "2023-02-28",
-            "currencyCode": "GBP",
-            "dataId": 26060,
-            "periodType": "12M",
-            "reportedValue": {
-              "fmt": "1.70B",
-              "raw": 1700000000.0
-            }
-          },
-          {
-            "asOfDate": "2024-02-29",
-            "currencyCode": "GBP",
-            "dataId": 26060,
-            "periodType": "12M",
-            "reportedValue": {
-              "fmt": "1.72B",
-              "raw": 1723000000.0
-            }
-          },
-          {
-            "asOfDate": "2025-02-28",
-            "currencyCode": "GBP",
-            "dataId": 26060,
-            "periodType": "12M",
-            "reportedValue": {
-              "fmt": "1.77B",
-              "raw": 1775000000.0
-            }
-          },
-          {
-            "asOfDate": "2026-02-28",
-            "currencyCode": "GBP",
-            "dataId": 26060,
-            "periodType": "12M",
-            "reportedValue": {
-              "fmt": "1.90B",
-              "raw": 1895000000.0
-            }
-          }
-        ],
-        "meta": {
-          "symbol": [
-            "TSCO.L"
-          ],
-          "type": [
-            "annualDepreciationAndAmortization"
-          ]
-        },
-        "timestamp": [
-          1677542400,
-          1709164800,
-          1740700800,
-          1772236800
-        ]
-      },
-      {
-        "annualGrossProfit": [
-          {
-            "asOfDate": "2023-02-28",
-            "currencyCode": "GBP",
-            "dataId": 20046,
-            "periodType": "12M",
-            "reportedValue": {
+            "restatedValue": {
               "fmt": "3.36B",
               "raw": 3361000000.0
             }
@@ -191,9 +75,9 @@
           {
             "asOfDate": "2024-02-29",
             "currencyCode": "GBP",
-            "dataId": 20046,
+            "dataIdV2": "EQ46Q",
             "periodType": "12M",
-            "reportedValue": {
+            "restatedValue": {
               "fmt": "4.85B",
               "raw": 4849000000.0
             }
@@ -201,9 +85,9 @@
           {
             "asOfDate": "2025-02-28",
             "currencyCode": "GBP",
-            "dataId": 20046,
+            "dataIdV2": "EQ46Q",
             "periodType": "12M",
-            "reportedValue": {
+            "restatedValue": {
               "fmt": "5.05B",
               "raw": 5051000000.0
             }
@@ -211,9 +95,9 @@
           {
             "asOfDate": "2026-02-28",
             "currencyCode": "GBP",
-            "dataId": 20046,
+            "dataIdV2": "EQ46Q",
             "periodType": "12M",
-            "reportedValue": {
+            "restatedValue": {
               "fmt": "5.54B",
               "raw": 5538000000.0
             }
@@ -224,7 +108,7 @@
             "TSCO.L"
           ],
           "type": [
-            "annualGrossProfit"
+            "EQ46Q_12M"
           ]
         },
         "timestamp": [
@@ -235,45 +119,45 @@
         ]
       },
       {
-        "annualTaxProvision": [
+        "EQNHK_12M": [
           {
             "asOfDate": "2023-02-28",
             "currencyCode": "GBP",
-            "dataId": 20145,
+            "dataIdV2": "EQNHK",
             "periodType": "12M",
-            "reportedValue": {
-              "fmt": "224.00M",
-              "raw": 224000000.0
+            "restatedValue": {
+              "fmt": "297.18M",
+              "raw": 297180000.0
             }
           },
           {
             "asOfDate": "2024-02-29",
             "currencyCode": "GBP",
-            "dataId": 20145,
+            "dataIdV2": "EQNHK",
             "periodType": "12M",
-            "reportedValue": {
-              "fmt": "525.00M",
-              "raw": 525000000.0
+            "restatedValue": {
+              "fmt": "19.24M",
+              "raw": 19236000.0
             }
           },
           {
             "asOfDate": "2025-02-28",
             "currencyCode": "GBP",
-            "dataId": 20145,
+            "dataIdV2": "EQNHK",
             "periodType": "12M",
-            "reportedValue": {
-              "fmt": "611.00M",
-              "raw": 611000000.0
+            "restatedValue": {
+              "fmt": "134.96M",
+              "raw": 134964000.0
             }
           },
           {
             "asOfDate": "2026-02-28",
             "currencyCode": "GBP",
-            "dataId": 20145,
+            "dataIdV2": "EQNHK",
             "periodType": "12M",
-            "reportedValue": {
-              "fmt": "616.00M",
-              "raw": 616000000.0
+            "restatedValue": {
+              "fmt": "87.04M",
+              "raw": 87040000.0
             }
           }
         ],
@@ -282,7 +166,7 @@
             "TSCO.L"
           ],
           "type": [
-            "annualTaxProvision"
+            "EQNHK_12M"
           ]
         },
         "timestamp": [
@@ -293,253 +177,43 @@
         ]
       },
       {
-        "annualOperatingIncome": [
-          {
-            "asOfDate": "2023-02-28",
-            "businessSegmentData": [
-              {
-                "dataValue": -107000000.0,
-                "isPrimarySegment": 0,
-                "segmentName": "Banking operations",
-                "segmentType": "Business"
-              },
-              {
-                "dataValue": 1393000000.0,
-                "isPrimarySegment": 1,
-                "segmentName": "Retail",
-                "segmentType": "Business"
-              },
-              {
-                "dataValue": 132000000.0,
-                "isPrimarySegment": 0,
-                "segmentName": "Tesco Bank",
-                "segmentType": "Business"
-              }
-            ],
-            "currencyCode": "GBP",
-            "dataId": 20109,
-            "geographicSegmentData": [
-              {
-                "dataValue": 144000000.0,
-                "isPrimarySegment": 0,
-                "segmentName": "Central Europe",
-                "segmentType": "Geographic"
-              },
-              {
-                "dataValue": 132000000.0,
-                "isPrimarySegment": 0,
-                "segmentName": "Tesco bank",
-                "segmentType": "Geographic"
-              },
-              {
-                "dataValue": 1249000000.0,
-                "isPrimarySegment": 1,
-                "segmentName": "United Kingdom & Republic of Ireland (UK & ROI)",
-                "segmentType": "Geographic"
-              }
-            ],
-            "periodType": "12M",
-            "reportedValue": {
-              "fmt": "1.48B",
-              "raw": 1480000000.0
-            }
-          },
-          {
-            "asOfDate": "2024-02-29",
-            "businessSegmentData": [
-              {
-                "dataValue": 659000000.0,
-                "isPrimarySegment": 0,
-                "segmentName": "Banking operations",
-                "segmentType": "Business"
-              },
-              {
-                "dataValue": 2755000000.0,
-                "isPrimarySegment": 1,
-                "segmentName": "Retail",
-                "segmentType": "Business"
-              },
-              {
-                "dataValue": -593000000.0,
-                "isPrimarySegment": 0,
-                "segmentName": "Tesco Bank",
-                "segmentType": "Business"
-              }
-            ],
-            "currencyCode": "GBP",
-            "dataId": 20109,
-            "geographicSegmentData": [
-              {
-                "dataValue": 659000000.0,
-                "isPrimarySegment": 0,
-                "segmentName": "Banking operations",
-                "segmentType": "Geographic"
-              },
-              {
-                "dataValue": 66000000.0,
-                "isPrimarySegment": 0,
-                "segmentName": "Central Europe",
-                "segmentType": "Geographic"
-              },
-              {
-                "dataValue": -593000000.0,
-                "isPrimarySegment": 0,
-                "segmentName": "Tesco bank",
-                "segmentType": "Geographic"
-              },
-              {
-                "dataValue": 2689000000.0,
-                "isPrimarySegment": 1,
-                "segmentName": "United Kingdom & Republic of Ireland (UK & ROI)",
-                "segmentType": "Geographic"
-              }
-            ],
-            "periodType": "12M",
-            "reportedValue": {
-              "fmt": "2.83B",
-              "raw": 2825000000.0
-            }
-          },
-          {
-            "asOfDate": "2025-02-28",
-            "currencyCode": "GBP",
-            "dataId": 20109,
-            "geographicSegmentData": [
-              {
-                "dataValue": -18000000.0,
-                "isPrimarySegment": 0,
-                "segmentName": "Central Europe",
-                "segmentType": "Geographic"
-              },
-              {
-                "dataValue": 2729000000.0,
-                "isPrimarySegment": 1,
-                "segmentName": "United Kingdom & Republic of Ireland (UK & ROI)",
-                "segmentType": "Geographic"
-              }
-            ],
-            "periodType": "12M",
-            "reportedValue": {
-              "fmt": "2.81B",
-              "raw": 2809000000.0
-            }
-          },
-          {
-            "asOfDate": "2026-02-28",
-            "businessSegmentData": [
-              {
-                "dataValue": 211000000.0,
-                "isPrimarySegment": 0,
-                "segmentName": "Booker",
-                "segmentType": "Business"
-              },
-              {
-                "dataValue": 83000000.0,
-                "isPrimarySegment": 0,
-                "segmentName": "Central Europe",
-                "segmentType": "Business"
-              },
-              {
-                "dataValue": 30000000.0,
-                "isPrimarySegment": 0,
-                "segmentName": "Include 53rd week",
-                "segmentType": "Business"
-              },
-              {
-                "dataValue": 2661000000.0,
-                "isPrimarySegment": 1,
-                "segmentName": "United Kingdom and Republic of Ireland (UK & ROI)",
-                "segmentType": "Business"
-              }
-            ],
-            "currencyCode": "GBP",
-            "dataId": 20109,
-            "geographicSegmentData": [
-              {
-                "dataValue": 211000000.0,
-                "isPrimarySegment": 0,
-                "segmentName": "Booker",
-                "segmentType": "Geographic"
-              },
-              {
-                "dataValue": 83000000.0,
-                "isPrimarySegment": 0,
-                "segmentName": "Central Europe",
-                "segmentType": "Geographic"
-              },
-              {
-                "dataValue": 30000000.0,
-                "isPrimarySegment": 0,
-                "segmentName": "Include 53rd week",
-                "segmentType": "Geographic"
-              },
-              {
-                "dataValue": 2661000000.0,
-                "isPrimarySegment": 1,
-                "segmentName": "United Kingdom & Republic of Ireland (UK & ROI)",
-                "segmentType": "Geographic"
-              }
-            ],
-            "periodType": "12M",
-            "reportedValue": {
-              "fmt": "3.10B",
-              "raw": 3103000000.0
-            }
-          }
-        ],
-        "meta": {
-          "symbol": [
-            "TSCO.L"
-          ],
-          "type": [
-            "annualOperatingIncome"
-          ]
-        },
-        "timestamp": [
-          1677542400,
-          1709164800,
-          1740700800,
-          1772236800
-        ]
-      },
-      {
-        "annualNetIncome": [
+        "EQVHZ_12M": [
           {
             "asOfDate": "2023-02-28",
             "currencyCode": "GBP",
-            "dataId": 20091,
+            "dataIdV2": "EQVHZ",
             "periodType": "12M",
-            "reportedValue": {
-              "fmt": "737.00M",
-              "raw": 737000000.0
+            "restatedValue": {
+              "fmt": "658.00M",
+              "raw": 658000000.0
             }
           },
           {
             "asOfDate": "2024-02-29",
             "currencyCode": "GBP",
-            "dataId": 20091,
+            "dataIdV2": "EQVHZ",
             "periodType": "12M",
-            "reportedValue": {
-              "fmt": "1.19B",
-              "raw": 1188000000.0
+            "restatedValue": {
+              "fmt": "1.76B",
+              "raw": 1764000000.0
             }
           },
           {
             "asOfDate": "2025-02-28",
             "currencyCode": "GBP",
-            "dataId": 20091,
+            "dataIdV2": "EQVHZ",
             "periodType": "12M",
-            "reportedValue": {
-              "fmt": "1.63B",
-              "raw": 1626000000.0
+            "restatedValue": {
+              "fmt": "1.60B",
+              "raw": 1604000000.0
             }
           },
           {
             "asOfDate": "2026-02-28",
             "currencyCode": "GBP",
-            "dataId": 20091,
+            "dataIdV2": "EQVHZ",
             "periodType": "12M",
-            "reportedValue": {
+            "restatedValue": {
               "fmt": "1.79B",
               "raw": 1787000000.0
             }
@@ -550,7 +224,703 @@
             "TSCO.L"
           ],
           "type": [
-            "annualNetIncome"
+            "EQVHZ_12M"
+          ]
+        },
+        "timestamp": [
+          1677542400,
+          1709164800,
+          1740700800,
+          1772236800
+        ]
+      },
+      {
+        "EQT07_12M": [
+          {
+            "asOfDate": "2023-02-28",
+            "currencyCode": "GBP",
+            "dataIdV2": "EQT07",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "65.32B",
+              "raw": 65322000000.0
+            }
+          },
+          {
+            "asOfDate": "2024-02-29",
+            "currencyCode": "GBP",
+            "dataIdV2": "EQT07",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "68.19B",
+              "raw": 68187000000.0
+            }
+          },
+          {
+            "asOfDate": "2025-02-28",
+            "currencyCode": "GBP",
+            "dataIdV2": "EQT07",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "69.92B",
+              "raw": 69916000000.0
+            }
+          },
+          {
+            "asOfDate": "2026-02-28",
+            "currencyCode": "GBP",
+            "dataIdV2": "EQT07",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "73.71B",
+              "raw": 73712000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "TSCO.L"
+          ],
+          "type": [
+            "EQT07_12M"
+          ]
+        },
+        "timestamp": [
+          1677542400,
+          1709164800,
+          1740700800,
+          1772236800
+        ]
+      },
+      {
+        "EQHQA_12M": [
+          {
+            "asOfDate": "2023-02-28",
+            "currencyCode": "GBP",
+            "dataIdV2": "EQHQA",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "1.54B",
+              "raw": 1536000000.0
+            }
+          },
+          {
+            "asOfDate": "2024-02-29",
+            "currencyCode": "GBP",
+            "dataIdV2": "EQHQA",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "1.68B",
+              "raw": 1680000000.0
+            }
+          },
+          {
+            "asOfDate": "2025-02-28",
+            "currencyCode": "GBP",
+            "dataIdV2": "EQHQA",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "1.89B",
+              "raw": 1894000000.0
+            }
+          },
+          {
+            "asOfDate": "2026-02-28",
+            "currencyCode": "GBP",
+            "dataIdV2": "EQHQA",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "1.94B",
+              "raw": 1940000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "TSCO.L"
+          ],
+          "type": [
+            "EQHQA_12M"
+          ]
+        },
+        "timestamp": [
+          1677542400,
+          1709164800,
+          1740700800,
+          1772236800
+        ]
+      },
+      {
+        "EQ41Y_12M": [
+          {
+            "asOfDate": "2023-02-28",
+            "currencyCode": "GBP",
+            "dataIdV2": "EQ41Y",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "1.70B",
+              "raw": 1700000000.0
+            }
+          },
+          {
+            "asOfDate": "2024-02-29",
+            "currencyCode": "GBP",
+            "dataIdV2": "EQ41Y",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "1.72B",
+              "raw": 1723000000.0
+            }
+          },
+          {
+            "asOfDate": "2025-02-28",
+            "currencyCode": "GBP",
+            "dataIdV2": "EQ41Y",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "1.77B",
+              "raw": 1775000000.0
+            }
+          },
+          {
+            "asOfDate": "2026-02-28",
+            "currencyCode": "GBP",
+            "dataIdV2": "EQ41Y",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "1.90B",
+              "raw": 1895000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "TSCO.L"
+          ],
+          "type": [
+            "EQ41Y_12M"
+          ]
+        },
+        "timestamp": [
+          1677542400,
+          1709164800,
+          1740700800,
+          1772236800
+        ]
+      },
+      {
+        "EQAFC_12M": [
+          {
+            "asOfDate": "2023-02-28",
+            "currencyCode": "GBP",
+            "dataIdV2": "EQAFC",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "7.48B",
+              "raw": 7482000000.0
+            }
+          },
+          {
+            "asOfDate": "2024-02-29",
+            "currencyCode": "GBP",
+            "dataIdV2": "EQAFC",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "7.18B",
+              "raw": 7176000000.0
+            }
+          },
+          {
+            "asOfDate": "2025-02-28",
+            "currencyCode": "GBP",
+            "dataIdV2": "EQAFC",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "6.92B",
+              "raw": 6918000000.0
+            }
+          },
+          {
+            "asOfDate": "2026-02-28",
+            "currencyCode": "GBP",
+            "dataIdV2": "EQAFC",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "6.61B",
+              "raw": 6606000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "TSCO.L"
+          ],
+          "type": [
+            "EQAFC_12M"
+          ]
+        },
+        "timestamp": [
+          1677542400,
+          1709164800,
+          1740700800,
+          1772236800
+        ]
+      },
+      {
+        "EQQWX_12M": [
+          {
+            "asOfDate": "2023-02-28",
+            "currencyCode": "GBP",
+            "dataIdV2": "EQQWX",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "1.44B",
+              "raw": 1442000000.0
+            }
+          },
+          {
+            "asOfDate": "2024-02-29",
+            "currencyCode": "GBP",
+            "dataIdV2": "EQQWX",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "2.84B",
+              "raw": 2836000000.0
+            }
+          },
+          {
+            "asOfDate": "2025-02-28",
+            "currencyCode": "GBP",
+            "dataIdV2": "EQQWX",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "2.74B",
+              "raw": 2737000000.0
+            }
+          },
+          {
+            "asOfDate": "2026-02-28",
+            "currencyCode": "GBP",
+            "dataIdV2": "EQQWX",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "2.93B",
+              "raw": 2928000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "TSCO.L"
+          ],
+          "type": [
+            "EQQWX_12M"
+          ]
+        },
+        "timestamp": [
+          1677542400,
+          1709164800,
+          1740700800,
+          1772236800
+        ]
+      },
+      {
+        "EQC28_12M": [
+          {
+            "asOfDate": "2023-02-28",
+            "currencyCode": "GBP",
+            "dataIdV2": "EQC28",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "-645.00M",
+              "raw": -645000000.0
+            }
+          },
+          {
+            "asOfDate": "2024-02-29",
+            "currencyCode": "GBP",
+            "dataIdV2": "EQC28",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "-813.00M",
+              "raw": -813000000.0
+            }
+          },
+          {
+            "asOfDate": "2025-02-28",
+            "currencyCode": "GBP",
+            "dataIdV2": "EQC28",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "-774.00M",
+              "raw": -774000000.0
+            }
+          },
+          {
+            "asOfDate": "2026-02-28",
+            "currencyCode": "GBP",
+            "dataIdV2": "EQC28",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "-756.00M",
+              "raw": -756000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "TSCO.L"
+          ],
+          "type": [
+            "EQC28_12M"
+          ]
+        },
+        "timestamp": [
+          1677542400,
+          1709164800,
+          1740700800,
+          1772236800
+        ]
+      },
+      {
+        "EQ8Y4_12M": [
+          {
+            "asOfDate": "2023-02-28",
+            "currencyCode": "GBP",
+            "dataIdV2": "EQ8Y4",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "-61.96B",
+              "raw": -61961000000.0
+            }
+          },
+          {
+            "asOfDate": "2024-02-29",
+            "currencyCode": "GBP",
+            "dataIdV2": "EQ8Y4",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "-63.34B",
+              "raw": -63338000000.0
+            }
+          },
+          {
+            "asOfDate": "2025-02-28",
+            "currencyCode": "GBP",
+            "dataIdV2": "EQ8Y4",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "-64.86B",
+              "raw": -64865000000.0
+            }
+          },
+          {
+            "asOfDate": "2026-02-28",
+            "currencyCode": "GBP",
+            "dataIdV2": "EQ8Y4",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "-68.17B",
+              "raw": -68174000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "TSCO.L"
+          ],
+          "type": [
+            "EQ8Y4_12M"
+          ]
+        },
+        "timestamp": [
+          1677542400,
+          1709164800,
+          1740700800,
+          1772236800
+        ]
+      },
+      {
+        "EQ2LG_12M": [
+          {
+            "asOfDate": "2023-02-28",
+            "currencyCode": "GBP",
+            "dataIdV2": "EQ2LG",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "59.00M",
+              "raw": 59000000.0
+            }
+          },
+          {
+            "asOfDate": "2024-02-29",
+            "currencyCode": "GBP",
+            "dataIdV2": "EQ2LG",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "78.00M",
+              "raw": 78000000.0
+            }
+          },
+          {
+            "asOfDate": "2025-02-28",
+            "currencyCode": "GBP",
+            "dataIdV2": "EQ2LG",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "37.00M",
+              "raw": 37000000.0
+            }
+          },
+          {
+            "asOfDate": "2026-02-28",
+            "currencyCode": "GBP",
+            "dataIdV2": "EQ2LG",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "55.00M",
+              "raw": 55000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "TSCO.L"
+          ],
+          "type": [
+            "EQ2LG_12M"
+          ]
+        },
+        "timestamp": [
+          1677542400,
+          1709164800,
+          1740700800,
+          1772236800
+        ]
+      },
+      {
+        "EQ4ZG_12M": [
+          {
+            "asOfDate": "2023-02-28",
+            "currencyCode": "GBP",
+            "dataIdV2": "EQ4ZG",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "0.25",
+              "raw": 0.254
+            }
+          },
+          {
+            "asOfDate": "2024-02-29",
+            "currencyCode": "GBP",
+            "dataIdV2": "EQ4ZG",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "0.23",
+              "raw": 0.229
+            }
+          },
+          {
+            "asOfDate": "2025-02-28",
+            "currencyCode": "GBP",
+            "dataIdV2": "EQ4ZG",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "0.28",
+              "raw": 0.276
+            }
+          },
+          {
+            "asOfDate": "2026-02-28",
+            "currencyCode": "GBP",
+            "dataIdV2": "EQ4ZG",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "0.26",
+              "raw": 0.256
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "TSCO.L"
+          ],
+          "type": [
+            "EQ4ZG_12M"
+          ]
+        },
+        "timestamp": [
+          1677542400,
+          1709164800,
+          1740700800,
+          1772236800
+        ]
+      },
+      {
+        "EQIEA_12M": [
+          {
+            "asOfDate": "2023-02-28",
+            "currencyCode": "GBP",
+            "dataIdV2": "EQIEA",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "1.48B",
+              "raw": 1480000000.0
+            }
+          },
+          {
+            "asOfDate": "2024-02-29",
+            "currencyCode": "GBP",
+            "dataIdV2": "EQIEA",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "2.83B",
+              "raw": 2825000000.0
+            }
+          },
+          {
+            "asOfDate": "2025-02-28",
+            "currencyCode": "GBP",
+            "dataIdV2": "EQIEA",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "2.81B",
+              "raw": 2809000000.0
+            }
+          },
+          {
+            "asOfDate": "2026-02-28",
+            "currencyCode": "GBP",
+            "dataIdV2": "EQIEA",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "3.10B",
+              "raw": 3103000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "TSCO.L"
+          ],
+          "type": [
+            "EQIEA_12M"
+          ]
+        },
+        "timestamp": [
+          1677542400,
+          1709164800,
+          1740700800,
+          1772236800
+        ]
+      },
+      {
+        "EQAKX_12M": [
+          {
+            "asOfDate": "2023-02-28",
+            "currencyCode": "GBP",
+            "dataIdV2": "EQAKX",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "1.17B",
+              "raw": 1170000000.0
+            }
+          },
+          {
+            "asOfDate": "2024-02-29",
+            "currencyCode": "GBP",
+            "dataIdV2": "EQAKX",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "84.00M",
+              "raw": 84000000.0
+            }
+          },
+          {
+            "asOfDate": "2025-02-28",
+            "currencyCode": "GBP",
+            "dataIdV2": "EQAKX",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "489.00M",
+              "raw": 489000000.0
+            }
+          },
+          {
+            "asOfDate": "2026-02-28",
+            "currencyCode": "GBP",
+            "dataIdV2": "EQAKX",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "340.00M",
+              "raw": 340000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "TSCO.L"
+          ],
+          "type": [
+            "EQAKX_12M"
+          ]
+        },
+        "timestamp": [
+          1677542400,
+          1709164800,
+          1740700800,
+          1772236800
+        ]
+      },
+      {
+        "EQ7WE_12M": [
+          {
+            "asOfDate": "2023-02-28",
+            "currencyCode": "GBP",
+            "dataIdV2": "EQ7WE",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "737.00M",
+              "raw": 737000000.0
+            }
+          },
+          {
+            "asOfDate": "2024-02-29",
+            "currencyCode": "GBP",
+            "dataIdV2": "EQ7WE",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "1.19B",
+              "raw": 1188000000.0
+            }
+          },
+          {
+            "asOfDate": "2025-02-28",
+            "currencyCode": "GBP",
+            "dataIdV2": "EQ7WE",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "1.63B",
+              "raw": 1626000000.0
+            }
+          },
+          {
+            "asOfDate": "2026-02-28",
+            "currencyCode": "GBP",
+            "dataIdV2": "EQ7WE",
+            "periodType": "12M",
+            "restatedValue": {
+              "fmt": "1.79B",
+              "raw": 1787000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "TSCO.L"
+          ],
+          "type": [
+            "EQ7WE_12M"
           ]
         },
         "timestamp": [

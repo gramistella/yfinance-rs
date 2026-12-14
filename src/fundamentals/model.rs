@@ -4,5 +4,5 @@ pub use paft::fundamentals::analysis::{
 };
 pub use paft::fundamentals::profile::ShareCount;
 pub use paft::fundamentals::statements::{
-    BalanceSheetRow, Calendar, CashflowRow, IncomeStatementRow,
+    BalanceSheetRow, Calendar, CashflowRow, IncomeStatementRow, MaturitySchedule,
 };

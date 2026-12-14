@@ -29,10 +29,71 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   trailing-twelve-month row (the `trailing` timeseries prefix) for the latest
   trailing period, or `None` when Yahoo has no trailing data.
 - The other statement fields added in the `paft` fork stay `None`.
+- Statements now fill the fields for Tenable's planned analysis sections from
+  Morningstar data IDs, keeping Yahoo's signs: `research_and_development`,
+  `selling_general_and_administrative` (both negative), `interest_income` and
+  `net_interest_income` on the income statement; `working_capital`,
+  `tangible_book_value`, `invested_capital`, `treasury_shares`,
+  `debt_maturities` and `operating_lease_maturities` on the balance sheet; and
+  `income_taxes_paid` (negative for tax paid),
+  `diluted_adjusted_funds_from_operations` and
+  `diluted_adjusted_funds_from_operations_per_share` (a `Price`) on the cash
+  flow statement. A maturity schedule is `None` when Yahoo sends none of its
+  parts. `MaturitySchedule` is re-exported.
+- Statements now fill `net_income_including_noncontrolling_interests`
+  (`NetIncomeAfterExtraordinaryItemsAndDiscontinuedOperations`, EQGH5) and
+  `net_income_common_stockholders` (`NetIncomeAvailableToCommonStockholders`,
+  EQUVT) on the income statement, `common_stock_equity`
+  (`CommonEquityBookValue`, EQ1HC) and `minority_interest`
+  (`NonControllingMinorityInterests`, EQVX1) on the balance sheet, and
+  `purchase_of_business` (`PurchaseAcquisitionOfBusiness`, EQJ61, negative for
+  cash spent) on the cash flow statement, keeping Yahoo's signs.
 
 ### Changed
 
 - `paft` is now a path dependency on the local fork (`../paft/paft`).
+- The `Ratio` re-export is now `Fraction`, following the fork's rename. Holder
+  fractions (`MajorHolder::value`, `InstitutionalHolder::pct_held`) are
+  `Fraction`.
+- Statements now read most fields from Yahoo's Morningstar data IDs
+  (`<dataId>_12M`, `_3M`, `_TTM`), requested in the same call as the old
+  types still in use: EBIT, net income from continuing operations and
+  depreciation and amortization on the income statement; cash, current debt,
+  total debt, goodwill, other intangible assets and ordinary shares on the
+  balance sheet; net income on the cash flow statement. `normalized_net_income`
+  now follows Morningstar's `NormalizedIncome` definition.
+- `cost_of_revenue`, `interest_expense` and `income_tax_expense` now come from
+  `CostOfRevenue`, `InterestExpenseNetOfCapitalizedInterest` and
+  `ProvisionForIncomeTax`, and keep Yahoo's sign: expenses are negative. Banks
+  have no `InterestExpenseNetOfCapitalizedInterest` rows, so for periods
+  without it `interest_expense` comes from `InterestExpenseCostOfRevenue`.
+- Each observation is matched to its period by its `asOfDate`, not by its
+  position in the series, and an observation without `asOfDate` is dropped
+  with a diagnostic. Its value is `restatedValue`, falling back to
+  `reportedValue` when the restated value is absent or null.
+- Receivables come from `TradeAccountsReceivableCurrent`, or from
+  `TradeAccountsReceivable` for periods without it.
+- `capital_expenditures` is `CapitalExpenditureCalculated` negated, and
+  `free_cash_flow` is always operating cash flow minus that capex, so it is
+  `None` when capex is missing. The "inferred missing free cash flow" repair
+  diagnostic is gone.
+- Diagnostics about a statement value's currency or conversion now use the
+  path `timeseries.value`, and statement value keys are `<type>@<asOfDate>`.
+- A field whose data ID has no row for a period is `None`, with no fallback to
+  the old type. JPM, a bank, has no long-term debt, payables or capex rows, and
+  PGR, an insurer, has no long-term debt or cash-and-short-term-investments
+  rows.
+- New statement fixtures for GOOG, JPM, PGR, NVO and LEN, recorded by
+  `live_cached_rows_statements_for_record`. `tests/fundamentals/cached_rows.rs`
+  checks the rows built from them against rows cached before the move, with
+  every difference listed. The old-type fixture tests they replace, and the
+  AAPL income statement and MSFT quarterly balance sheet fixtures, are removed.
+- HSBC income statement fixtures, recorded with JPM's by
+  `live_bank_income_statements_for_record`. `bank_interest_expense.rs` checks
+  that a bank's `interest_expense` is the recorded `InterestExpenseCostOfRevenue`.
+- DIS, BAC and AVGO statement fixtures and re-recorded GOOG income statements,
+  recorded by `live_net_income_and_equity_statements_for_record`.
+  `net_income_and_equity_fields.rs` checks the five fields above against them.
 
 ## [0.9.1] - 2026-07-11
 

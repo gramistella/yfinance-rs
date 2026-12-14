@@ -34,8 +34,14 @@ help:
 	@just --list --unsorted
 
 # NOTE on arg parsing:
-# - If the first token looks like a test binary name (no leading `--`, no `::`),
-#   it's passed as `--test <name>` BEFORE `--`.
+# - All integration tests build into one binary, `tests/all/main.rs`. If the
+#   first token looks like a suite name (no leading `--`, no `::`), e.g.
+#   `analysis`, it becomes `--test all` BEFORE `--` and the filter `analysis::`
+#   AFTER `--`, which selects exactly that suite's tests.
+# - If test-name filters follow the suite, e.g. `ticker live_quote_smoke`, they
+#   replace the `<suite>::` filter, because libtest ORs filters and keeping it
+#   would run the whole suite. They then match anywhere in the `all` binary,
+#   so use a name that is unique there or a module path.
 # - Everything else goes AFTER `--` to the harness.
 
 # Offline (replay cached fixtures)
@@ -47,8 +53,13 @@ test-offline +args='':
 		set -- {{args}}; \
 		first="${1:-}"; shift || true; \
 		if [ -n "$first" ] && [[ "$first" != --* ]] && [[ "$first" != *::* ]]; then \
-			TARGET_OPT=(--test "$first"); \
-			TEST_ARGS=("$@"); \
+			TARGET_OPT=(--test all); \
+			narrowed=0; prev=""; \
+			for arg in "$@"; do \
+				if [[ "$arg" != -* ]] && [[ "$prev" != --skip ]]; then narrowed=1; fi; \
+				prev="$arg"; \
+			done; \
+			if [ "$narrowed" = 1 ]; then TEST_ARGS=("$@"); else TEST_ARGS=("$first::" "$@"); fi; \
 		else \
 			TEST_ARGS=("$first" "$@"); \
 		fi; \
@@ -64,8 +75,13 @@ test-live +args='':
 		set -- {{args}}; \
 		first="${1:-}"; shift || true; \
 		if [ -n "$first" ] && [[ "$first" != --* ]] && [[ "$first" != *::* ]]; then \
-			TARGET_OPT=(--test "$first"); \
-			TEST_ARGS=("$@"); \
+			TARGET_OPT=(--test all); \
+			narrowed=0; prev=""; \
+			for arg in "$@"; do \
+				if [[ "$arg" != -* ]] && [[ "$prev" != --skip ]]; then narrowed=1; fi; \
+				prev="$arg"; \
+			done; \
+			if [ "$narrowed" = 1 ]; then TEST_ARGS=("$@"); else TEST_ARGS=("$first::" "$@"); fi; \
 		else \
 			TEST_ARGS=("$first" "$@"); \
 		fi; \
@@ -81,8 +97,13 @@ test-record +args='':
 		set -- {{args}}; \
 		first="${1:-}"; shift || true; \
 		if [ -n "$first" ] && [[ "$first" != --* ]] && [[ "$first" != *::* ]]; then \
-			TARGET_OPT=(--test "$first"); \
-			TEST_ARGS=("$@"); \
+			TARGET_OPT=(--test all); \
+			narrowed=0; prev=""; \
+			for arg in "$@"; do \
+				if [[ "$arg" != -* ]] && [[ "$prev" != --skip ]]; then narrowed=1; fi; \
+				prev="$arg"; \
+			done; \
+			if [ "$narrowed" = 1 ]; then TEST_ARGS=("$@"); else TEST_ARGS=("$first::" "$@"); fi; \
 		else \
 			TEST_ARGS=("$first" "$@"); \
 		fi; \
@@ -98,8 +119,13 @@ test-with-fixdir dir='/tmp/yf-fixtures' +args='':
 		set -- {{args}}; \
 		first="${1:-}"; shift || true; \
 		if [ -n "$first" ] && [[ "$first" != --* ]] && [[ "$first" != *::* ]]; then \
-			TARGET_OPT=(--test "$first"); \
-			TEST_ARGS=("$@"); \
+			TARGET_OPT=(--test all); \
+			narrowed=0; prev=""; \
+			for arg in "$@"; do \
+				if [[ "$arg" != -* ]] && [[ "$prev" != --skip ]]; then narrowed=1; fi; \
+				prev="$arg"; \
+			done; \
+			if [ "$narrowed" = 1 ]; then TEST_ARGS=("$@"); else TEST_ARGS=("$first::" "$@"); fi; \
 		else \
 			TEST_ARGS=("$first" "$@"); \
 		fi; \
@@ -118,8 +144,13 @@ test-full +args='':
 		set -- {{args}}; \
 		first="${1:-}"; shift || true; \
 		if [ -n "$first" ] && [[ "$first" != --* ]] && [[ "$first" != *::* ]]; then \
-			TARGET_OPT=(--test "$first"); \
-			TEST_ARGS=("$@"); \
+			TARGET_OPT=(--test all); \
+			narrowed=0; prev=""; \
+			for arg in "$@"; do \
+				if [[ "$arg" != -* ]] && [[ "$prev" != --skip ]]; then narrowed=1; fi; \
+				prev="$arg"; \
+			done; \
+			if [ "$narrowed" = 1 ]; then TEST_ARGS=("$@"); else TEST_ARGS=("$first::" "$@"); fi; \
 		else \
 			TEST_ARGS=("$first" "$@"); \
 		fi; \
@@ -155,8 +186,13 @@ test-full-debug +args='':
         set -- {{args}}; \
         first="${1:-}"; shift || true; \
         if [ -n "$first" ] && [[ "$first" != --* ]] && [[ "$first" != *::* ]]; then \
-            TARGET_OPT=(--test "$first"); \
-            TEST_ARGS=("$@"); \
+            TARGET_OPT=(--test all); \
+            narrowed=0; prev=""; \
+            for arg in "$@"; do \
+                if [[ "$arg" != -* ]] && [[ "$prev" != --skip ]]; then narrowed=1; fi; \
+                prev="$arg"; \
+            done; \
+            if [ "$narrowed" = 1 ]; then TEST_ARGS=("$@"); else TEST_ARGS=("$first::" "$@"); fi; \
         else \
             TEST_ARGS=("$first" "$@"); \
         fi; \
