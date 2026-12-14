@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+### Removed
+
+- The projection diagnostics and strict mode. Removed the `*_with_diagnostics`
+  methods (on `Ticker`, the builders and `quotes_with_diagnostics` and
+  `screen_with_diagnostics` at the crate root), `YfResponse`, `YfDiagnostics`,
+  `YfWarning`, `ProjectionIssue`, `YfCurrencyInference`, `YfCurrencyPurpose`,
+  `DataQuality`, the `data_quality()` and `strict()` call option setters,
+  `Ticker::info_strict` and `YfError::DataQuality`. Values that can't be read
+  are always dropped, as in the default best-effort mode. The plain methods
+  return the same results as before. Example `16_diagnostics_audit` is gone.
+
 ### Added
 
 - Balance sheets now fill `current_debt` from Yahoo's `CurrentDebt` series.
