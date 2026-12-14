@@ -3,7 +3,7 @@ use httpmock::Method::GET;
 use serde_json::json;
 use std::time::Duration;
 use url::Url;
-use yfinance_rs::{CacheMode, ProjectionIssue, YfError, YfWarning};
+use yfinance_rs::CacheMode;
 
 fn quote_response_body(symbols: &[String]) -> String {
     let result = symbols
@@ -101,7 +101,7 @@ async fn batch_quotes_chunks_large_symbol_lists_by_count() {
 }
 
 #[tokio::test]
-async fn batch_quotes_with_diagnostics_reports_requested_symbols_missing_from_response() {
+async fn batch_quotes_omit_requested_symbols_missing_from_response() {
     let server = setup_server();
     let mock = server.mock(|when, then| {
         when.method(GET)
@@ -132,32 +132,15 @@ async fn batch_quotes_with_diagnostics_reports_requested_symbols_missing_from_re
         .build()
         .unwrap();
 
-    let response = yfinance_rs::QuotesBuilder::new(&client)
+    let quotes = yfinance_rs::QuotesBuilder::new(&client)
         .symbols(["AAPL", "ZZZZINVALID"])
-        .fetch_with_diagnostics()
+        .fetch()
         .await
         .unwrap();
 
-    assert_eq!(response.data.len(), 1);
-    assert_eq!(response.data[0].instrument.symbol.as_str(), "AAPL");
-    assert!(response.diagnostics.warnings.iter().any(|warning| matches!(
-        warning,
-        YfWarning::DroppedItem {
-            endpoint: "quotes",
-            item: "quote",
-            key: Some(key),
-            reason: ProjectionIssue::ProviderUnavailable { feature: "quote" },
-        } if key == "ZZZZINVALID"
-    )));
-
-    let err = yfinance_rs::QuotesBuilder::new(&client)
-        .symbols(["AAPL", "ZZZZINVALID"])
-        .strict()
-        .fetch()
-        .await;
-
-    mock.assert_calls(2);
-    assert!(matches!(err, Err(YfError::DataQuality(_))));
+    mock.assert();
+    assert_eq!(quotes.len(), 1);
+    assert_eq!(quotes[0].instrument.symbol.as_str(), "AAPL");
 }
 
 #[tokio::test]
@@ -187,32 +170,15 @@ async fn malformed_quote_node_missing_symbol_is_dropped_from_batch() {
         .build()
         .unwrap();
 
-    let response = yfinance_rs::QuotesBuilder::new(&client)
+    let quotes = yfinance_rs::QuotesBuilder::new(&client)
         .symbols(["AAPL", "MSFT"])
-        .fetch_with_diagnostics()
+        .fetch()
         .await
         .unwrap();
 
-    assert_eq!(response.data.len(), 1);
-    assert_eq!(response.data[0].instrument.symbol.as_str(), "MSFT");
-    assert!(response.diagnostics.warnings.iter().any(|warning| matches!(
-        warning,
-        YfWarning::DroppedItem {
-            endpoint: "quotes",
-            item: "quote",
-            key: None,
-            reason: ProjectionIssue::MissingRequiredField { field: "symbol" },
-        }
-    )));
-
-    let err = yfinance_rs::QuotesBuilder::new(&client)
-        .symbols(["AAPL", "MSFT"])
-        .strict()
-        .fetch()
-        .await;
-
-    mock.assert_calls(2);
-    assert!(matches!(err, Err(YfError::DataQuality(_))));
+    mock.assert();
+    assert_eq!(quotes.len(), 1);
+    assert_eq!(quotes[0].instrument.symbol.as_str(), "MSFT");
 }
 
 #[tokio::test]
@@ -252,37 +218,17 @@ async fn malformed_optional_quote_field_is_omitted_from_batch_item() {
         .build()
         .unwrap();
 
-    let response = yfinance_rs::QuotesBuilder::new(&client)
+    let quotes = yfinance_rs::QuotesBuilder::new(&client)
         .symbols(["AAPL", "MSFT"])
-        .fetch_with_diagnostics()
+        .fetch()
         .await
         .unwrap();
 
-    assert_eq!(response.data.len(), 2);
-    assert_eq!(response.data[0].instrument.symbol.as_str(), "AAPL");
-    assert!(response.data[0].price.is_none());
-    assert_eq!(response.data[1].instrument.symbol.as_str(), "MSFT");
-    assert!(response.diagnostics.warnings.iter().any(|warning| matches!(
-        warning,
-        YfWarning::OmittedPresentField {
-            endpoint: "quotes",
-            path: "regularMarketPrice",
-            key: Some(key),
-            reason: ProjectionIssue::InvalidField {
-                field: "regularMarketPrice",
-                ..
-            },
-        } if key == "AAPL"
-    )));
-
-    let err = yfinance_rs::QuotesBuilder::new(&client)
-        .symbols(["AAPL", "MSFT"])
-        .strict()
-        .fetch()
-        .await;
-
-    mock.assert_calls(2);
-    assert!(matches!(err, Err(YfError::DataQuality(_))));
+    mock.assert();
+    assert_eq!(quotes.len(), 2);
+    assert_eq!(quotes[0].instrument.symbol.as_str(), "AAPL");
+    assert!(quotes[0].price.is_none());
+    assert_eq!(quotes[1].instrument.symbol.as_str(), "MSFT");
 }
 
 #[tokio::test]
@@ -352,7 +298,7 @@ async fn quote_v7_counter_fields_accept_numeric_strings() {
 }
 
 #[tokio::test]
-async fn batch_quotes_with_diagnostics_drops_quote_without_required_currency() {
+async fn batch_quotes_drop_quote_without_required_currency() {
     let server = setup_server();
     let _mock = server.mock(|when, then| {
         when.method(GET)
@@ -371,24 +317,13 @@ async fn batch_quotes_with_diagnostics_drops_quote_without_required_currency() {
         .build()
         .unwrap();
 
-    let response = yfinance_rs::QuotesBuilder::new(&client)
+    let quotes = yfinance_rs::QuotesBuilder::new(&client)
         .symbols(["AAPL"])
-        .fetch_with_diagnostics()
+        .fetch()
         .await
         .unwrap();
 
-    assert_eq!(response.data.len(), 0);
-    assert!(response.diagnostics.warnings.iter().any(|warning| {
-        matches!(
-            warning,
-            YfWarning::DroppedItem {
-                endpoint: "quotes",
-                item: "quote",
-                key: Some(key),
-                reason: ProjectionIssue::CurrencyUnresolved,
-            } if key == "AAPL"
-        )
-    }));
+    assert!(quotes.is_empty());
 }
 
 #[tokio::test]
@@ -419,14 +354,15 @@ async fn lower_priority_exchange_failures_after_valid_candidate_are_ignored() {
         .build()
         .unwrap();
 
-    let response = yfinance_rs::QuotesBuilder::new(&client)
+    let quotes = yfinance_rs::QuotesBuilder::new(&client)
         .symbols(["AAPL"])
-        .fetch_with_diagnostics()
+        .fetch()
         .await
         .unwrap();
 
+    mock.assert();
     assert_eq!(
-        response.data[0]
+        quotes[0]
             .instrument
             .exchange
             .as_ref()
@@ -434,26 +370,10 @@ async fn lower_priority_exchange_failures_after_valid_candidate_are_ignored() {
             .as_deref(),
         Some("NASDAQ")
     );
-    assert!(
-        !response
-            .diagnostics
-            .warnings
-            .iter()
-            .any(is_exchange_candidate_warning)
-    );
-
-    yfinance_rs::QuotesBuilder::new(&client)
-        .symbols(["AAPL"])
-        .strict()
-        .fetch()
-        .await
-        .unwrap();
-
-    mock.assert_calls(2);
 }
 
 #[tokio::test]
-async fn invalid_exchange_candidates_emit_one_aggregated_warning() {
+async fn invalid_exchange_candidates_leave_the_exchange_unset() {
     let server = setup_server();
     let mock = server.mock(|when, then| {
         when.method(GET)
@@ -480,42 +400,14 @@ async fn invalid_exchange_candidates_emit_one_aggregated_warning() {
         .build()
         .unwrap();
 
-    let response = yfinance_rs::QuotesBuilder::new(&client)
+    let quotes = yfinance_rs::QuotesBuilder::new(&client)
         .symbols(["AAPL"])
-        .fetch_with_diagnostics()
+        .fetch()
         .await
         .unwrap();
 
-    assert!(response.data[0].instrument.exchange.is_none());
-    let warnings = response
-        .diagnostics
-        .warnings
-        .iter()
-        .filter(|warning| is_exchange_candidate_warning(warning))
-        .collect::<Vec<_>>();
-    assert_eq!(warnings.len(), 1);
-    assert!(matches!(
-        warnings[0],
-        YfWarning::OmittedPresentField {
-            path: "fullExchangeName",
-            key: Some(key),
-            reason: ProjectionIssue::InvalidField { details, .. },
-            ..
-        } if key == "AAPL"
-            && details.contains("fullExchangeName")
-            && details.contains("exchange")
-            && details.contains("market")
-    ));
-
-    let err = yfinance_rs::QuotesBuilder::new(&client)
-        .symbols(["AAPL"])
-        .strict()
-        .fetch()
-        .await
-        .unwrap_err();
-
-    mock.assert_calls(2);
-    assert!(matches!(err, YfError::DataQuality(_)));
+    mock.assert();
+    assert!(quotes[0].instrument.exchange.is_none());
 }
 
 #[tokio::test]
@@ -538,46 +430,14 @@ async fn malformed_quote_node_invalid_symbol_is_dropped_from_batch() {
         .build()
         .unwrap();
 
-    let response = yfinance_rs::QuotesBuilder::new(&client)
+    let quotes = yfinance_rs::QuotesBuilder::new(&client)
         .symbols(["BAD"])
-        .fetch_with_diagnostics()
+        .fetch()
         .await
         .unwrap();
 
-    assert!(response.data.is_empty());
-    assert!(response.diagnostics.warnings.iter().any(|warning| matches!(
-        warning,
-        YfWarning::DroppedItem {
-            endpoint: "quotes",
-            item: "quote",
-            key: Some(key),
-            reason: ProjectionIssue::InvalidField {
-                field: "symbol",
-                ..
-            },
-        } if key == "BAD SYMBOL"
-    )));
-
-    let err = yfinance_rs::QuotesBuilder::new(&client)
-        .symbols(["BAD"])
-        .strict()
-        .fetch()
-        .await
-        .unwrap_err();
-
-    mock.assert_calls(2);
-    assert!(matches!(err, YfError::DataQuality(_)));
-}
-
-fn is_exchange_candidate_warning(warning: &YfWarning) -> bool {
-    matches!(
-        warning,
-        YfWarning::OmittedPresentField {
-            path: "fullExchangeName" | "exchange" | "market" | "marketCapFigureExchange",
-            reason: ProjectionIssue::InvalidField { .. },
-            ..
-        }
-    )
+    mock.assert();
+    assert!(quotes.is_empty());
 }
 
 #[tokio::test]

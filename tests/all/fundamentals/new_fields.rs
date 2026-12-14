@@ -6,7 +6,7 @@ use paft::fundamentals::statements::{
 use paft::money::{Currency, IsoCurrency, Money, Price, QuantityAmount};
 use serde_json::json;
 use url::Url;
-use yfinance_rs::{FundamentalsBuilder, ProjectionIssue, Ticker, YfClient, YfWarning};
+use yfinance_rs::{FundamentalsBuilder, Ticker, YfClient};
 
 const USD: Option<Currency> = Some(Currency::Iso(IsoCurrency::USD));
 
@@ -274,7 +274,7 @@ async fn observations_are_matched_to_periods_by_as_of_date() {
 }
 
 #[tokio::test]
-async fn observations_without_as_of_date_are_dropped_with_diagnostic() {
+async fn observations_without_as_of_date_are_dropped() {
     let server = MockServer::start();
     let symbol = "NODATE";
     let body = r#"{
@@ -289,20 +289,13 @@ async fn observations_without_as_of_date_are_dropped_with_diagnostic() {
     }"#;
     let mock = mock_timeseries(&server, symbol, body);
 
-    let response = FundamentalsBuilder::new(&timeseries_client(&server), symbol)
-        .income_statement_with_diagnostics(false, USD)
+    let rows = FundamentalsBuilder::new(&timeseries_client(&server), symbol)
+        .income_statement(false, USD)
         .await
         .unwrap();
 
     mock.assert();
-    assert!(response.data.is_empty());
-    assert!(matches!(
-        response.diagnostics.warnings.as_slice(),
-        [YfWarning::DroppedItem {
-            reason: ProjectionIssue::MissingRequiredField { field: "asOfDate" },
-            ..
-        }]
-    ));
+    assert!(rows.is_empty());
 }
 
 /// The revenue read from one `EQT07_12M` observation, given its value fields as JSON.
@@ -392,7 +385,7 @@ async fn income_statement_accepts_timeseries_items_without_meta() {
 }
 
 #[tokio::test]
-async fn income_statement_skips_metadata_only_timeseries_items_losslessly() {
+async fn income_statement_skips_metadata_only_timeseries_items() {
     let server = MockServer::start();
     let symbol = "METADATAONLY";
     let body = r#"{
@@ -406,14 +399,13 @@ async fn income_statement_skips_metadata_only_timeseries_items_losslessly() {
     }"#;
     let mock = mock_timeseries(&server, symbol, body);
 
-    let response = FundamentalsBuilder::new(&timeseries_client(&server), symbol)
-        .income_statement_with_diagnostics(false, USD)
+    let rows = FundamentalsBuilder::new(&timeseries_client(&server), symbol)
+        .income_statement(false, USD)
         .await
         .unwrap();
 
     mock.assert();
-    assert!(response.diagnostics.is_empty());
-    assert_eq!(response.data[0].total_revenue, Some(usd(1000)));
+    assert_eq!(rows[0].total_revenue, Some(usd(1000)));
 }
 
 #[tokio::test]
@@ -554,14 +546,13 @@ async fn income_statement_diluted_average_shares_currency_tag_does_not_set_state
     }"#;
     let mock = mock_timeseries(&server, symbol, body);
 
-    let response = FundamentalsBuilder::new(&timeseries_client(&server), symbol)
-        .income_statement_with_diagnostics(false, None)
+    let rows = FundamentalsBuilder::new(&timeseries_client(&server), symbol)
+        .income_statement(false, None)
         .await
         .unwrap();
 
     mock.assert();
-    assert!(response.diagnostics.is_empty());
-    let row = &response.data[0];
+    let row = &rows[0];
     assert_eq!(row.normalized_net_income, Some(gbp(900)));
     assert_eq!(
         row.diluted_average_shares,
@@ -570,7 +561,7 @@ async fn income_statement_diluted_average_shares_currency_tag_does_not_set_state
 }
 
 #[tokio::test]
-async fn income_statement_omits_negative_diluted_average_shares_with_diagnostic() {
+async fn income_statement_omits_negative_diluted_average_shares() {
     let server = MockServer::start();
     let symbol = "NEGSHARES";
     let body = timeseries_body(&[
@@ -579,22 +570,14 @@ async fn income_statement_omits_negative_diluted_average_shares_with_diagnostic(
     ]);
     let mock = mock_timeseries(&server, symbol, &body);
 
-    let response = FundamentalsBuilder::new(&timeseries_client(&server), symbol)
-        .income_statement_with_diagnostics(false, None)
+    let rows = FundamentalsBuilder::new(&timeseries_client(&server), symbol)
+        .income_statement(false, None)
         .await
         .unwrap();
 
     mock.assert();
-    assert!(matches!(
-        response.diagnostics.warnings.as_slice(),
-        [YfWarning::OmittedPresentField {
-            key: Some(key),
-            reason: ProjectionIssue::ConversionFailed { target: "QuantityAmount" },
-            ..
-        }] if key == "EQAFC_12M@2023-09-30"
-    ));
     let shares_in = |period| {
-        row_for(&response.data, period, |row| row.period.to_string())
+        row_for(&rows, period, |row| row.period.to_string())
             .diluted_average_shares
             .clone()
     };
@@ -913,15 +896,14 @@ async fn diluted_affo_per_share_is_a_price_in_the_statement_currency() {
     }"#;
     let mock = mock_timeseries(&server, symbol, body);
 
-    let response = FundamentalsBuilder::new(&timeseries_client(&server), symbol)
-        .cashflow_with_diagnostics(false, None)
+    let rows = FundamentalsBuilder::new(&timeseries_client(&server), symbol)
+        .cashflow(false, None)
         .await
         .unwrap();
 
     mock.assert();
-    assert!(response.diagnostics.is_empty());
     assert_eq!(
-        response.data[0].diluted_adjusted_funds_from_operations_per_share,
+        rows[0].diluted_adjusted_funds_from_operations_per_share,
         Some(Price::new(
             paft::Decimal::from_str_exact("4.28").unwrap(),
             Currency::Iso(IsoCurrency::GBP)

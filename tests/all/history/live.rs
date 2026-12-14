@@ -1,4 +1,4 @@
-use crate::common::{assert_fields_parse, live_or_record_enabled};
+use crate::common::live_or_record_enabled;
 use yfinance_rs::core::conversions::money_to_f64;
 use yfinance_rs::{HistoryBuilder, Interval, Range, YfClient};
 
@@ -15,12 +15,8 @@ async fn live_history_smoke_and_or_record() {
     let client = YfClient::builder().build().unwrap();
 
     for sym in ["AAPL", "MSFT", "TSCO.L"] {
-        let bars = HistoryBuilder::new(&client, sym)
-            .fetch_with_diagnostics()
-            .await
-            .unwrap();
-        assert_fields_parse("chart", &bars.diagnostics);
-        let bar = bars.data.first().expect("daily candles");
+        let bars = HistoryBuilder::new(&client, sym).fetch().await.unwrap();
+        let bar = bars.first().expect("daily candles");
         assert!(money_to_f64(&bar.ohlc.open) > 0.0 && money_to_f64(&bar.ohlc.close) > 0.0);
         assert!(bar.volume.is_some(), "{sym} volume");
     }
@@ -28,12 +24,8 @@ async fn live_history_smoke_and_or_record() {
     let intraday = HistoryBuilder::new(&client, "IBM")
         .range(Range::D5)
         .interval(Interval::I5m)
-        .fetch_with_diagnostics()
+        .fetch()
         .await
         .unwrap();
-    assert_fields_parse("intraday chart", &intraday.diagnostics);
-    assert!(
-        intraday.data.len() > 100,
-        "five days of 5-minute IBM candles"
-    );
+    assert!(intraday.len() > 100, "five days of 5-minute IBM candles");
 }

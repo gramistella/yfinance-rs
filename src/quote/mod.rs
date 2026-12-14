@@ -16,26 +16,6 @@ where
     QuotesBuilder::new(client).symbols(symbols).fetch().await
 }
 
-/// Fetches quotes for multiple symbols with projection diagnostics.
-///
-/// # Errors
-///
-/// Returns `YfError` if the network request fails, the response cannot be parsed,
-/// or strict data-quality mode rejects a projection issue.
-pub async fn quotes_with_diagnostics<I, S>(
-    client: &YfClient,
-    symbols: I,
-) -> Result<YfResponse<Vec<Quote>>, YfError>
-where
-    I: IntoIterator<Item = S>,
-    S: Into<String>,
-{
-    QuotesBuilder::new(client)
-        .symbols(symbols)
-        .fetch_with_diagnostics()
-        .await
-}
-
 /// A builder for fetching quotes for one or more symbols.
 pub struct QuotesBuilder {
     client: YfClient,
@@ -92,7 +72,7 @@ impl QuotesBuilder {
     ///
     /// Returns `YfError` if no symbols were provided, the network request fails,
     /// the response cannot be parsed, or strict data-quality mode rejects a projection issue.
-    pub async fn fetch_with_diagnostics(
+    pub(crate) async fn fetch_with_diagnostics(
         &self,
     ) -> Result<YfResponse<Vec<crate::core::Quote>>, crate::core::YfError> {
         if self.symbols.is_empty() {

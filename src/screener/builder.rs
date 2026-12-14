@@ -272,7 +272,9 @@ impl<U: Send + Sync> ScreenerBuilder<U> {
     ///
     /// Returns `YfError` if the network request fails, Yahoo returns an error
     /// status, the response cannot be parsed, or strict data-quality mode rejects a projection issue.
-    pub async fn fetch_with_diagnostics(&self) -> Result<YfResponse<ScreenerResponse>, YfError> {
+    pub(crate) async fn fetch_with_diagnostics(
+        &self,
+    ) -> Result<YfResponse<ScreenerResponse>, YfError> {
         match self.kind.clone() {
             RequestKind::Predefined(screener) if self.offset.is_none() => {
                 self.fetch_predefined_get(screener).await

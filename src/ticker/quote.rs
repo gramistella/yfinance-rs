@@ -38,7 +38,7 @@ pub async fn fetch_quote(
         .into_data())
 }
 
-pub async fn fetch_quote_with_diagnostics(
+pub(crate) async fn fetch_quote_with_diagnostics(
     client: &YfClient,
     symbol: &str,
     options: &CallOptions,
@@ -63,7 +63,7 @@ pub async fn fetch_fast_info(
         .into_data())
 }
 
-pub async fn fetch_fast_info_with_diagnostics(
+pub(crate) async fn fetch_fast_info_with_diagnostics(
     client: &YfClient,
     symbol: &str,
     options: &CallOptions,
@@ -90,7 +90,7 @@ pub async fn fetch_key_statistics(
     )
 }
 
-pub async fn fetch_key_statistics_with_diagnostics(
+pub(crate) async fn fetch_key_statistics_with_diagnostics(
     client: &YfClient,
     symbol: &str,
     options: &CallOptions,

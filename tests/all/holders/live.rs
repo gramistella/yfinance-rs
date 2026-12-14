@@ -1,4 +1,4 @@
-use crate::common::{assert_fields_parse, live_or_record_enabled};
+use crate::common::live_or_record_enabled;
 use yfinance_rs::{Ticker, YfClient};
 
 /// Shape check for the holders quoteSummary modules. With `YF_RECORD=1` it
@@ -14,46 +14,34 @@ async fn live_holders_smoke_and_or_record() {
     let client = YfClient::builder().build().unwrap();
     let t = Ticker::new(&client, "AAPL");
 
-    let major = t.major_holders_with_diagnostics().await.unwrap();
-    assert_fields_parse("majorHoldersBreakdown", &major.diagnostics);
-    assert!(!major.data.is_empty(), "major holders");
+    let major = t.major_holders().await.unwrap();
+    assert!(!major.is_empty(), "major holders");
 
-    let mutual_fund = t.mutual_fund_holders_with_diagnostics().await.unwrap();
-    assert_fields_parse("fundOwnership", &mutual_fund.diagnostics);
+    let mutual_fund = t.mutual_fund_holders().await.unwrap();
     assert!(
-        mutual_fund.data.first().is_some_and(|h| h.shares.is_some()),
+        mutual_fund.first().is_some_and(|h| h.shares.is_some()),
         "mutual fund holders with shares"
     );
 
-    // Yahoo often sends no recent insider transactions, so only the shape is checked.
-    let insider_trans = t.insider_transactions_with_diagnostics().await.unwrap();
-    assert_fields_parse("insiderTransactions", &insider_trans.diagnostics);
+    // Yahoo often sends no recent insider transactions, so only the parse is checked.
+    t.insider_transactions().await.unwrap();
 
-    let insider_roster = t.insider_roster_holders_with_diagnostics().await.unwrap();
-    assert_fields_parse("insiderHolders", &insider_roster.diagnostics);
-    assert!(!insider_roster.data.is_empty(), "insider roster");
+    let insider_roster = t.insider_roster_holders().await.unwrap();
+    assert!(!insider_roster.is_empty(), "insider roster");
 
-    let net_purchase = t
-        .net_share_purchase_activity_with_diagnostics()
-        .await
-        .unwrap();
-    assert_fields_parse("netSharePurchaseActivity", &net_purchase.diagnostics);
+    let net_purchase = t.net_share_purchase_activity().await.unwrap();
     assert!(
-        net_purchase
-            .data
-            .is_some_and(|activity| activity.total_insider_shares.is_some()),
+        net_purchase.is_some_and(|activity| activity.total_insider_shares.is_some()),
         "net share purchase activity"
     );
 
     for sym in ["AAPL", "SAP", "TSCO.L"] {
         let institutional = Ticker::new(&client, sym)
-            .institutional_holders_with_diagnostics()
+            .institutional_holders()
             .await
             .unwrap();
-        assert_fields_parse("institutionOwnership", &institutional.diagnostics);
         assert!(
             institutional
-                .data
                 .first()
                 .is_some_and(|h| h.shares.is_some() && h.value.is_some()),
             "{sym} institutional holders with shares and value"

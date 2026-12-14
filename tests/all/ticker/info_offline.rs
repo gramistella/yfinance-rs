@@ -3,7 +3,7 @@ use paft::fundamentals::profile::Profile;
 use std::time::Duration;
 use url::Url;
 use yfinance_rs::{
-    ProjectionIssue, Ticker, YfClient, YfWarning,
+    Ticker, YfClient,
     core::{
         client::{Backoff, CacheMode, RetryConfig},
         conversions::money_to_f64,
@@ -184,36 +184,18 @@ async fn ticker_info_missing_optional_quote_summary_modules_are_none() {
         .build()
         .unwrap();
 
-    let response = Ticker::new(&client, sym)
-        .info_with_diagnostics()
-        .await
-        .unwrap();
+    let info = Ticker::new(&client, sym).info().await.unwrap();
 
     quote_mock.assert();
     info_mock.assert();
-    assert!(response.data.price_target.is_none());
-    assert!(response.data.recommendation_summary.is_none());
+    assert!(info.price_target.is_none());
+    assert!(info.recommendation_summary.is_none());
     assert!(
-        response
-            .data
-            .calendar
+        info.calendar
             .and_then(|calendar| calendar.dividend_payment_date)
             .is_some(),
         "missing calendarEvents should not block the v7 quote dividendDate fallback"
     );
-    for feature in ["financialData", "recommendationTrend", "calendarEvents"] {
-        assert!(
-            response.diagnostics.warnings.iter().any(|warning| matches!(
-                warning,
-                YfWarning::ProviderFeatureUnavailable {
-                    feature: actual,
-                    reason: ProjectionIssue::ProviderUnavailable { .. },
-                    ..
-                } if *actual == feature
-            )),
-            "expected unavailable-feature diagnostic for {feature}"
-        );
-    }
 }
 
 #[tokio::test]
@@ -351,7 +333,7 @@ async fn ticker_info_synthetic_etf_missing_legal_type_keeps_profile() {
 }
 
 #[tokio::test]
-async fn info_with_diagnostics_does_not_fetch_dead_esg_module() {
+async fn info_does_not_fetch_dead_esg_module() {
     let server = MockServer::start();
     let sym = "MSFT";
     let crumb = "crumb";
@@ -385,10 +367,7 @@ async fn info_with_diagnostics_does_not_fetch_dead_esg_module() {
         .build()
         .unwrap();
 
-    Ticker::new(&client, sym)
-        .info_with_diagnostics()
-        .await
-        .unwrap();
+    Ticker::new(&client, sym).info().await.unwrap();
 
     info_mock.assert();
     esg_mock.assert_calls(0);

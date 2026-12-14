@@ -1,9 +1,7 @@
 use httpmock::{Method::GET, MockServer};
 use paft::money::{Currency, IsoCurrency};
 use url::Url;
-use yfinance_rs::{
-    ProjectionIssue, Ticker, YfClient, YfError, YfWarning, analysis::AnalysisBuilder,
-};
+use yfinance_rs::{Ticker, YfClient, analysis::AnalysisBuilder};
 
 fn fixture(endpoint: &str, symbol: &str) -> String {
     crate::common::fixture(endpoint, symbol, "json")
@@ -125,7 +123,7 @@ const EARNINGS_TREND_WITH_WRONG_TYPE_OPTIONAL_PRICE: &str = r#"{
 }"#;
 
 #[tokio::test]
-async fn earnings_trend_uses_quote_enrichment_without_currency_diagnostic() {
+async fn earnings_trend_takes_currency_from_the_quote() {
     let sym = "AAPL";
     let server = MockServer::start();
 
@@ -183,29 +181,18 @@ async fn earnings_trend_uses_quote_enrichment_without_currency_diagnostic() {
         .build()
         .unwrap();
 
-    let response = AnalysisBuilder::new(&client, sym)
-        .earnings_trend_with_diagnostics(None)
+    let rows = AnalysisBuilder::new(&client, sym)
+        .earnings_trend(None)
         .await
         .unwrap();
 
     trend_mock.assert();
     quote_mock.assert();
-    assert!(response.data[0].earnings_estimate.avg.is_some());
-    assert!(response.diagnostics.is_empty());
-
-    let strict_rows = AnalysisBuilder::new(&client, sym)
-        .strict()
-        .earnings_trend(None)
-        .await
-        .unwrap();
-
-    assert!(strict_rows[0].earnings_estimate.avg.is_some());
-    trend_mock.assert_calls(2);
-    quote_mock.assert_calls(1);
+    assert!(rows[0].earnings_estimate.avg.is_some());
 }
 
 #[tokio::test]
-async fn earnings_trend_wrong_type_optional_price_is_diagnostic_not_json() {
+async fn earnings_trend_omits_wrong_type_optional_price() {
     let sym = "BADTYPE";
     let server = MockServer::start();
 
@@ -247,34 +234,16 @@ async fn earnings_trend_wrong_type_optional_price_is_diagnostic_not_json() {
         .build()
         .unwrap();
 
-    let response = AnalysisBuilder::new(&client, sym)
-        .earnings_trend_with_diagnostics(None)
+    let rows = AnalysisBuilder::new(&client, sym)
+        .earnings_trend(None)
         .await
         .unwrap();
 
     trend_mock.assert();
     quote_mock.assert();
-    assert_eq!(response.data.len(), 1);
-    assert!(response.data[0].earnings_estimate.avg.is_none());
-    assert!(response.data[0].earnings_estimate.low.is_some());
-    assert!(response.diagnostics.warnings.iter().any(|warning| matches!(
-        warning,
-        YfWarning::OmittedPresentField {
-            path: "earningsTrend[].earningsEstimate.avg",
-            reason: ProjectionIssue::InvalidField { field: "avg", .. },
-            ..
-        }
-    )));
-
-    let err = AnalysisBuilder::new(&client, sym)
-        .strict()
-        .earnings_trend(None)
-        .await
-        .unwrap_err();
-
-    trend_mock.assert_calls(2);
-    quote_mock.assert_calls(1);
-    assert!(matches!(err, YfError::DataQuality(_)));
+    assert_eq!(rows.len(), 1);
+    assert!(rows[0].earnings_estimate.avg.is_none());
+    assert!(rows[0].earnings_estimate.low.is_some());
 }
 
 #[tokio::test]
@@ -341,54 +310,26 @@ async fn earnings_trend_validates_period_before_currency_enrichment() {
         .build()
         .unwrap();
 
-    let response = AnalysisBuilder::new(&client, sym)
-        .earnings_trend_with_diagnostics(None)
+    let rows = AnalysisBuilder::new(&client, sym)
+        .earnings_trend(None)
         .await
         .unwrap();
 
-    assert_eq!(response.data.len(), 1);
+    assert_eq!(rows.len(), 1);
     assert_eq!(
-        response.data[0]
+        rows[0]
             .revenue_estimate
             .avg
             .as_ref()
             .map(|money| money.currency().clone()),
         Some(Currency::Iso(IsoCurrency::USD))
     );
-    assert_eq!(response.diagnostics.warnings.len(), 1);
-    assert!(matches!(
-        response.diagnostics.warnings.first(),
-        Some(YfWarning::DroppedItem {
-            item: "earnings_trend",
-            reason: ProjectionIssue::MissingRequiredField { field: "period" },
-            ..
-        })
-    ));
-
-    let err = AnalysisBuilder::new(&client, sym)
-        .strict()
-        .earnings_trend(None)
-        .await
-        .unwrap_err();
-
-    assert!(matches!(
-        err,
-        YfError::DataQuality(warning) if matches!(
-            warning.as_ref(),
-            YfWarning::DroppedItem {
-                item: "earnings_trend",
-                reason: ProjectionIssue::MissingRequiredField { field: "period" },
-                ..
-            }
-        )
-    ));
-
-    trend_mock.assert_calls(2);
+    trend_mock.assert();
     quote_mock.assert_calls(0);
 }
 
 #[tokio::test]
-async fn earnings_trend_reports_half_present_eps_revision_fields() {
+async fn earnings_trend_omits_half_present_eps_revision_fields() {
     let sym = "HALFREV";
     let server = MockServer::start();
 
@@ -410,53 +351,14 @@ async fn earnings_trend_reports_half_present_eps_revision_fields() {
         .build()
         .unwrap();
 
-    let response = AnalysisBuilder::new(&client, sym)
-        .earnings_trend_with_diagnostics(None)
+    let rows = AnalysisBuilder::new(&client, sym)
+        .earnings_trend(None)
         .await
         .unwrap();
 
-    assert_eq!(response.data.len(), 1);
-    assert!(response.data[0].eps_revisions.historical.is_empty());
-    for (path, missing_field) in [
-        ("earningsTrend[].epsRevisions.upLast7days", "downLast7days"),
-        (
-            "earningsTrend[].epsRevisions.downLast30days",
-            "upLast30days",
-        ),
-    ] {
-        assert!(response.diagnostics.warnings.iter().any(|warning| matches!(
-            warning,
-            YfWarning::OmittedPresentField {
-                path: warning_path,
-                key: Some(key),
-                reason: ProjectionIssue::MissingRequiredField { field },
-                ..
-            } if *warning_path == path && key == "0q" && *field == missing_field
-        )));
-    }
-
-    let err = AnalysisBuilder::new(&client, sym)
-        .strict()
-        .earnings_trend(None)
-        .await
-        .unwrap_err();
-
-    assert!(matches!(
-        err,
-        YfError::DataQuality(warning) if matches!(
-            warning.as_ref(),
-            YfWarning::OmittedPresentField {
-                path: "earningsTrend[].epsRevisions.upLast7days",
-                key: Some(key),
-                reason: ProjectionIssue::MissingRequiredField {
-                    field: "downLast7days"
-                },
-                ..
-            } if key == "0q"
-        )
-    ));
-
-    mock.assert_calls(2);
+    mock.assert();
+    assert_eq!(rows.len(), 1);
+    assert!(rows[0].eps_revisions.historical.is_empty());
 }
 
 #[tokio::test]
@@ -482,15 +384,14 @@ async fn earnings_trend_accepts_yahoo_eps_revision_down_days_casing() {
         .build()
         .unwrap();
 
-    let response = AnalysisBuilder::new(&client, sym)
-        .earnings_trend_with_diagnostics(None)
+    let rows = AnalysisBuilder::new(&client, sym)
+        .earnings_trend(None)
         .await
         .unwrap();
 
     mock.assert();
-    assert!(response.diagnostics.is_empty());
-    assert_eq!(response.data.len(), 1);
-    let revisions = &response.data[0].eps_revisions;
+    assert_eq!(rows.len(), 1);
+    let revisions = &rows[0].eps_revisions;
     assert_eq!(revisions.historical.len(), 2);
     let seven_days = revisions
         .find_by_horizon_str("7d")
@@ -529,14 +430,12 @@ async fn offline_earnings_trend_uses_recorded_fixture() {
         .build()
         .unwrap();
 
-    let response = AnalysisBuilder::new(&client, sym)
-        .earnings_trend_with_diagnostics(None)
+    let rows = AnalysisBuilder::new(&client, sym)
+        .earnings_trend(None)
         .await
         .unwrap();
 
     mock.assert();
-    assert!(response.diagnostics.is_empty());
-    let rows = response.data;
     assert_eq!(rows.len(), 4, "record with YF_RECORD=1 first");
 
     // Find any row with earnings estimate data

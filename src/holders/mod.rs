@@ -42,7 +42,7 @@ impl HoldersBuilder {
     /// # Errors
     ///
     /// Returns a `YfError` if the request fails or strict data-quality mode rejects a projection issue.
-    pub async fn major_holders_with_diagnostics(
+    pub(crate) async fn major_holders_with_diagnostics(
         &self,
     ) -> Result<YfResponse<Vec<MajorHolder>>, YfError> {
         api::major_holders(&self.client, &self.symbol, &self.options).await
@@ -65,7 +65,7 @@ impl HoldersBuilder {
     /// # Errors
     ///
     /// Returns a `YfError` if the request fails or strict data-quality mode rejects a projection issue.
-    pub async fn institutional_holders_with_diagnostics(
+    pub(crate) async fn institutional_holders_with_diagnostics(
         &self,
     ) -> Result<YfResponse<Vec<InstitutionalHolder>>, YfError> {
         api::institutional_holders(&self.client, &self.symbol, &self.options).await
@@ -88,7 +88,7 @@ impl HoldersBuilder {
     /// # Errors
     ///
     /// Returns a `YfError` if the request fails or strict data-quality mode rejects a projection issue.
-    pub async fn mutual_fund_holders_with_diagnostics(
+    pub(crate) async fn mutual_fund_holders_with_diagnostics(
         &self,
     ) -> Result<YfResponse<Vec<InstitutionalHolder>>, YfError> {
         api::mutual_fund_holders(&self.client, &self.symbol, &self.options).await
@@ -111,7 +111,7 @@ impl HoldersBuilder {
     /// # Errors
     ///
     /// Returns a `YfError` if the request fails or strict data-quality mode rejects a projection issue.
-    pub async fn insider_transactions_with_diagnostics(
+    pub(crate) async fn insider_transactions_with_diagnostics(
         &self,
     ) -> Result<YfResponse<Vec<InsiderTransaction>>, YfError> {
         api::insider_transactions(&self.client, &self.symbol, &self.options).await
@@ -134,7 +134,7 @@ impl HoldersBuilder {
     /// # Errors
     ///
     /// Returns a `YfError` if the request fails or strict data-quality mode rejects a projection issue.
-    pub async fn insider_roster_holders_with_diagnostics(
+    pub(crate) async fn insider_roster_holders_with_diagnostics(
         &self,
     ) -> Result<YfResponse<Vec<InsiderRosterHolder>>, YfError> {
         api::insider_roster_holders(&self.client, &self.symbol, &self.options).await
@@ -159,7 +159,7 @@ impl HoldersBuilder {
     /// # Errors
     ///
     /// Returns a `YfError` if the request fails or strict data-quality mode rejects a projection issue.
-    pub async fn net_share_purchase_activity_with_diagnostics(
+    pub(crate) async fn net_share_purchase_activity_with_diagnostics(
         &self,
     ) -> Result<YfResponse<Option<NetSharePurchaseActivity>>, YfError> {
         api::net_share_purchase_activity(&self.client, &self.symbol, &self.options).await

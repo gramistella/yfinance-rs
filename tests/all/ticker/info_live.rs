@@ -1,4 +1,4 @@
-use crate::common::{assert_fields_parse, live_or_record_enabled};
+use crate::common::live_or_record_enabled;
 use yfinance_rs::{Ticker, YfClient};
 
 /// Shape check for the combined quoteSummary request behind `info()`, which
@@ -11,13 +11,8 @@ async fn live_info_smoke_and_or_record() {
     }
 
     let client = YfClient::builder().build().unwrap();
-    let info = Ticker::new(&client, "MSFT")
-        .info_with_diagnostics()
-        .await
-        .unwrap();
+    let info = Ticker::new(&client, "MSFT").info().await.unwrap();
 
-    assert_fields_parse("info", &info.diagnostics);
-    let info = info.data;
     assert_eq!(info.snapshot.instrument.symbol.as_str(), "MSFT");
     assert!(info.snapshot.last.is_some(), "quote price");
     assert!(info.key_statistics.market_cap.is_some(), "summaryDetail");

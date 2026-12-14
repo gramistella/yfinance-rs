@@ -141,7 +141,7 @@ impl HistoryBuilder {
     ///
     /// Returns a `YfError` if the network request fails, the API returns an error,
     /// or strict data-quality mode rejects a projection issue.
-    pub async fn fetch_with_diagnostics(&self) -> Result<YfResponse<Vec<Candle>>, YfError> {
+    pub(crate) async fn fetch_with_diagnostics(&self) -> Result<YfResponse<Vec<Candle>>, YfError> {
         Ok(self
             .fetch_full_with_diagnostics()
             .await?
@@ -179,7 +179,7 @@ impl HistoryBuilder {
     ///
     /// Returns a `YfError` if the network request fails, the API returns an error,
     /// or strict data-quality mode rejects a projection issue.
-    pub async fn fetch_full_with_diagnostics(
+    pub(crate) async fn fetch_full_with_diagnostics(
         &self,
     ) -> Result<YfResponse<HistoryResponse>, YfError> {
         Ok(self

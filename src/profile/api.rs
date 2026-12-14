@@ -15,7 +15,7 @@ use serde::Deserialize;
 
 use super::{Address, Company, Fund, Profile, YahooProfileKind, resolve_fund_kind};
 
-pub async fn load_from_quote_summary_api_with_diagnostics(
+pub(crate) async fn load_from_quote_summary_api_with_diagnostics(
     client: &YfClient,
     symbol: &str,
     options: &CallOptions,

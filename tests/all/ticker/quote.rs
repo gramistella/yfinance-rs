@@ -2,7 +2,7 @@ use httpmock::Method::GET;
 use httpmock::MockServer;
 use url::Url;
 use yfinance_rs::core::conversions::*;
-use yfinance_rs::{ProjectionIssue, Ticker, YfClient, YfError, YfWarning};
+use yfinance_rs::{Ticker, YfClient, YfError};
 
 #[tokio::test]
 async fn quote_v7_happy_path() {
@@ -62,7 +62,7 @@ async fn quote_v7_happy_path() {
 }
 
 #[tokio::test]
-async fn quote_with_diagnostics_errors_on_invalid_required_currency() {
+async fn quote_errors_on_invalid_required_currency() {
     let server = MockServer::start();
 
     let body = r#"{
@@ -95,7 +95,7 @@ async fn quote_with_diagnostics_errors_on_invalid_required_currency() {
         .unwrap();
     let ticker = Ticker::new(&client, "AAPL");
 
-    let err = ticker.quote_with_diagnostics().await;
+    let err = ticker.quote().await;
     mock.assert();
 
     assert!(matches!(
@@ -106,7 +106,7 @@ async fn quote_with_diagnostics_errors_on_invalid_required_currency() {
 }
 
 #[tokio::test]
-async fn quote_with_diagnostics_reports_invalid_optional_provider_fields() {
+async fn quote_omits_invalid_optional_provider_fields() {
     let server = MockServer::start();
 
     let body = r#"{
@@ -141,27 +141,16 @@ async fn quote_with_diagnostics_reports_invalid_optional_provider_fields() {
         .unwrap();
     let ticker = Ticker::new(&client, "AAPL");
 
-    let response = ticker.quote_with_diagnostics().await.unwrap();
+    let quote = ticker.quote().await.unwrap();
     mock.assert();
 
-    assert!(response.data.instrument.exchange.is_none());
-    assert!(response.data.market_state.is_none());
-    assert!(response.data.as_of.is_none());
-    for path in ["fullExchangeName", "marketState", "regularMarketTime"] {
-        assert!(response.diagnostics.warnings.iter().any(|warning| matches!(
-            warning,
-            YfWarning::OmittedPresentField {
-                endpoint: "quote",
-                path: warning_path,
-                key: Some(key),
-                reason: ProjectionIssue::InvalidField { .. },
-            } if *warning_path == path && key == "AAPL"
-        )));
-    }
+    assert!(quote.instrument.exchange.is_none());
+    assert!(quote.market_state.is_none());
+    assert!(quote.as_of.is_none());
 }
 
 #[tokio::test]
-async fn quote_with_diagnostics_omits_malformed_optional_price() {
+async fn quote_omits_malformed_optional_price() {
     let server = MockServer::start();
 
     let body = r#"{
@@ -194,24 +183,12 @@ async fn quote_with_diagnostics_omits_malformed_optional_price() {
         .unwrap();
     let ticker = Ticker::new(&client, "AAPL");
 
-    let response = ticker.quote_with_diagnostics().await.unwrap();
+    let quote = ticker.quote().await.unwrap();
     mock.assert();
 
-    assert_eq!(response.data.instrument.symbol.as_str(), "AAPL");
-    assert!(response.data.price.is_none());
-    assert!(response.data.previous_close.is_some());
-    assert!(response.diagnostics.warnings.iter().any(|warning| matches!(
-        warning,
-        YfWarning::OmittedPresentField {
-            endpoint: "quote",
-            path: "regularMarketPrice",
-            key: Some(key),
-            reason: ProjectionIssue::InvalidField {
-                field: "regularMarketPrice",
-                ..
-            },
-        } if key == "AAPL"
-    )));
+    assert_eq!(quote.instrument.symbol.as_str(), "AAPL");
+    assert!(quote.price.is_none());
+    assert!(quote.previous_close.is_some());
 }
 
 #[tokio::test]
@@ -368,12 +345,7 @@ async fn live_quote_smoke() {
     let client = YfClient::builder().build().unwrap();
 
     for sym in ["AAPL", "MSFT"] {
-        let quote = Ticker::new(&client, sym)
-            .quote_with_diagnostics()
-            .await
-            .unwrap();
-        crate::common::assert_fields_parse("quote v7", &quote.diagnostics);
-        let q = quote.data;
+        let q = Ticker::new(&client, sym).quote().await.unwrap();
         assert_eq!(q.instrument.symbol.as_str(), sym);
         assert_eq!(q.currency.to_string(), "USD");
         assert_eq!(

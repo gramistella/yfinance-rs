@@ -137,16 +137,6 @@ impl Ticker {
         info::fetch_info(&self.client, &self.symbol, &self.options).await
     }
 
-    /// Fetches aggregate `Info` with projection diagnostics for optional submodules.
-    ///
-    /// # Errors
-    ///
-    /// This method will return an error if the required quote data cannot be fetched
-    /// or strict data-quality mode rejects a projection issue.
-    pub async fn info_with_diagnostics(&self) -> Result<YfResponse<Info>, YfError> {
-        info::fetch_info_with_diagnostics(&self.client, &self.symbol, &self.options).await
-    }
-
     /// Fetches aggregate `Info` and fails if any optional submodule cannot be loaded.
     ///
     /// # Errors
@@ -184,7 +174,7 @@ impl Ticker {
     /// Yahoo does not provide a supported profile for the symbol, or strict data-quality mode
     /// rejects a projection issue.
     #[cfg_attr(feature = "tracing", tracing::instrument(skip(self), err, fields(symbol = %self.symbol)))]
-    pub async fn profile_with_diagnostics(&self) -> Result<YfResponse<Profile>, YfError> {
+    pub(crate) async fn profile_with_diagnostics(&self) -> Result<YfResponse<Profile>, YfError> {
         crate::profile::load_profile_with_options_and_diagnostics(
             &self.client,
             &self.symbol,
@@ -206,16 +196,6 @@ impl Ticker {
         quote::fetch_quote(&self.client, &self.symbol, &self.options).await
     }
 
-    /// Fetches a detailed quote with projection diagnostics.
-    ///
-    /// # Errors
-    ///
-    /// This method will return an error if the request fails, the response cannot be parsed,
-    /// or strict data-quality mode rejects a projection issue.
-    pub async fn quote_with_diagnostics(&self) -> Result<YfResponse<Quote>, YfError> {
-        quote::fetch_quote_with_diagnostics(&self.client, &self.symbol, &self.options).await
-    }
-
     /// Fetches fast ticker information, including a quote snapshot and moving averages.
     ///
     /// # Errors
@@ -224,16 +204,6 @@ impl Ticker {
     /// or strict data-quality mode rejects a projection issue.
     pub async fn fast_info(&self) -> Result<FastInfo, YfError> {
         quote::fetch_fast_info(&self.client, &self.symbol, &self.options).await
-    }
-
-    /// Fetches fast ticker information with projection diagnostics.
-    ///
-    /// # Errors
-    ///
-    /// This method will return an error if the request fails, the response cannot be parsed,
-    /// or strict data-quality mode rejects a projection issue.
-    pub async fn fast_info_with_diagnostics(&self) -> Result<YfResponse<FastInfo>, YfError> {
-        quote::fetch_fast_info_with_diagnostics(&self.client, &self.symbol, &self.options).await
     }
 
     /// Fetches valuation, dividend, volume, and risk statistics for the ticker.
@@ -246,19 +216,6 @@ impl Ticker {
     /// or strict data-quality mode rejects a projection issue.
     pub async fn key_statistics(&self) -> Result<KeyStatistics, YfError> {
         quote::fetch_key_statistics(&self.client, &self.symbol, &self.options).await
-    }
-
-    /// Fetches valuation, dividend, volume, and risk statistics with projection diagnostics.
-    ///
-    /// # Errors
-    ///
-    /// This method will return an error if the request fails, the response cannot be parsed,
-    /// or strict data-quality mode rejects a projection issue.
-    pub async fn key_statistics_with_diagnostics(
-        &self,
-    ) -> Result<YfResponse<KeyStatistics>, YfError> {
-        quote::fetch_key_statistics_with_diagnostics(&self.client, &self.symbol, &self.options)
-            .await
     }
 
     /* ---------------- News convenience ---------------- */
@@ -288,7 +245,9 @@ impl Ticker {
     ///
     /// This method will return an error if the request fails or strict data-quality mode
     /// rejects a projection issue.
-    pub async fn news_with_diagnostics(&self) -> Result<YfResponse<Vec<NewsArticle>>, YfError> {
+    pub(crate) async fn news_with_diagnostics(
+        &self,
+    ) -> Result<YfResponse<Vec<NewsArticle>>, YfError> {
         self.news_builder().fetch_with_diagnostics().await
     }
 
@@ -342,7 +301,7 @@ impl Ticker {
     ///
     /// This method will return an error if the request fails, the response cannot be parsed,
     /// or strict data-quality mode rejects a projection issue.
-    pub async fn history_with_diagnostics(
+    pub(crate) async fn history_with_diagnostics(
         &self,
         range: Option<Range>,
         interval: Option<Interval>,
@@ -379,7 +338,7 @@ impl Ticker {
     ///
     /// This method will return an error if the request fails, the response cannot be parsed,
     /// or strict data-quality mode rejects a projection issue.
-    pub async fn actions_with_diagnostics(
+    pub(crate) async fn actions_with_diagnostics(
         &self,
         range: Option<Range>,
     ) -> Result<YfResponse<Vec<Action>>, YfError> {
@@ -419,7 +378,7 @@ impl Ticker {
     ///
     /// This method will return an error if the request fails, the response cannot be parsed,
     /// or strict data-quality mode rejects a projection issue.
-    pub async fn get_history_metadata_with_diagnostics(
+    pub(crate) async fn get_history_metadata_with_diagnostics(
         &self,
         range: Option<Range>,
     ) -> Result<YfResponse<Option<HistoryMeta>>, YfError> {
@@ -473,22 +432,6 @@ impl Ticker {
         options::option_chain(&self.client, &self.symbol, date, &self.options).await
     }
 
-    /// Fetches the full option chain with projection diagnostics.
-    ///
-    /// If `date` is `None`, fetches the chain for the nearest expiration date.
-    ///
-    /// # Errors
-    ///
-    /// This method will return an error if the request fails, the response cannot be parsed,
-    /// or strict data-quality mode rejects a projection issue.
-    pub async fn option_chain_with_diagnostics(
-        &self,
-        date: Option<i64>,
-    ) -> Result<YfResponse<OptionChain>, YfError> {
-        options::option_chain_with_diagnostics(&self.client, &self.symbol, date, &self.options)
-            .await
-    }
-
     /* ---------------- Holders convenience ---------------- */
 
     fn holders_builder(&self) -> HoldersBuilder {
@@ -513,7 +456,7 @@ impl Ticker {
     ///
     /// This method will return an error if the request fails or strict data-quality mode
     /// rejects a projection issue.
-    pub async fn major_holders_with_diagnostics(
+    pub(crate) async fn major_holders_with_diagnostics(
         &self,
     ) -> Result<YfResponse<Vec<MajorHolder>>, YfError> {
         self.holders_builder()
@@ -539,7 +482,7 @@ impl Ticker {
     ///
     /// This method will return an error if the request fails or strict data-quality mode
     /// rejects a projection issue.
-    pub async fn institutional_holders_with_diagnostics(
+    pub(crate) async fn institutional_holders_with_diagnostics(
         &self,
     ) -> Result<YfResponse<Vec<InstitutionalHolder>>, YfError> {
         self.holders_builder()
@@ -565,7 +508,7 @@ impl Ticker {
     ///
     /// This method will return an error if the request fails or strict data-quality mode
     /// rejects a projection issue.
-    pub async fn mutual_fund_holders_with_diagnostics(
+    pub(crate) async fn mutual_fund_holders_with_diagnostics(
         &self,
     ) -> Result<YfResponse<Vec<InstitutionalHolder>>, YfError> {
         self.holders_builder()
@@ -591,7 +534,7 @@ impl Ticker {
     ///
     /// This method will return an error if the request fails or strict data-quality mode
     /// rejects a projection issue.
-    pub async fn insider_transactions_with_diagnostics(
+    pub(crate) async fn insider_transactions_with_diagnostics(
         &self,
     ) -> Result<YfResponse<Vec<InsiderTransaction>>, YfError> {
         self.holders_builder()
@@ -617,7 +560,7 @@ impl Ticker {
     ///
     /// This method will return an error if the request fails or strict data-quality mode
     /// rejects a projection issue.
-    pub async fn insider_roster_holders_with_diagnostics(
+    pub(crate) async fn insider_roster_holders_with_diagnostics(
         &self,
     ) -> Result<YfResponse<Vec<InsiderRosterHolder>>, YfError> {
         self.holders_builder()
@@ -645,7 +588,7 @@ impl Ticker {
     ///
     /// This method will return an error if the request fails or strict data-quality mode
     /// rejects a projection issue.
-    pub async fn net_share_purchase_activity_with_diagnostics(
+    pub(crate) async fn net_share_purchase_activity_with_diagnostics(
         &self,
     ) -> Result<YfResponse<Option<NetSharePurchaseActivity>>, YfError> {
         self.holders_builder()
@@ -677,7 +620,7 @@ impl Ticker {
     ///
     /// This method will return an error if the request fails or strict data-quality mode
     /// rejects a projection issue.
-    pub async fn recommendations_with_diagnostics(
+    pub(crate) async fn recommendations_with_diagnostics(
         &self,
     ) -> Result<YfResponse<Vec<RecommendationRow>>, YfError> {
         self.analysis_builder()
@@ -703,7 +646,7 @@ impl Ticker {
     ///
     /// This method will return an error if the request fails or strict data-quality mode
     /// rejects a projection issue.
-    pub async fn recommendations_summary_with_diagnostics(
+    pub(crate) async fn recommendations_summary_with_diagnostics(
         &self,
     ) -> Result<YfResponse<RecommendationSummary>, YfError> {
         self.analysis_builder()
@@ -729,7 +672,7 @@ impl Ticker {
     ///
     /// This method will return an error if the request fails or strict data-quality mode
     /// rejects a projection issue.
-    pub async fn upgrades_downgrades_with_diagnostics(
+    pub(crate) async fn upgrades_downgrades_with_diagnostics(
         &self,
     ) -> Result<YfResponse<Vec<UpgradeDowngradeRow>>, YfError> {
         self.analysis_builder()
@@ -764,7 +707,7 @@ impl Ticker {
     ///
     /// This method will return an error if the request fails or strict data-quality mode
     /// rejects a projection issue.
-    pub async fn analyst_price_target_with_diagnostics(
+    pub(crate) async fn analyst_price_target_with_diagnostics(
         &self,
         override_currency: Option<Currency>,
     ) -> Result<YfResponse<PriceTarget>, YfError> {
@@ -804,7 +747,7 @@ impl Ticker {
     ///
     /// This method will return an error if the request fails or strict data-quality mode
     /// rejects a projection issue.
-    pub async fn earnings_trend_with_diagnostics(
+    pub(crate) async fn earnings_trend_with_diagnostics(
         &self,
         override_currency: Option<Currency>,
     ) -> Result<YfResponse<Vec<EarningsTrendRow>>, YfError> {
@@ -831,14 +774,6 @@ impl Ticker {
         self.esg_builder().fetch().await
     }
 
-    /// Fetches ESG scores and involvement data with projection diagnostics.
-    ///
-    /// # Errors
-    ///
-    /// This method will return an error if the request fails or strict data-quality mode rejects a projection issue.
-    pub async fn sustainability_with_diagnostics(&self) -> Result<YfResponse<EsgSummary>, YfError> {
-        self.esg_builder().fetch_with_diagnostics().await
-    }
     /* ---------------- Fundamentals convenience ---------------- */
 
     fn fundamentals_builder(&self) -> FundamentalsBuilder {
@@ -875,7 +810,7 @@ impl Ticker {
     ///
     /// This method will return an error if the request fails or strict data-quality mode
     /// rejects a projection issue.
-    pub async fn income_stmt_with_diagnostics(
+    pub(crate) async fn income_stmt_with_diagnostics(
         &self,
         override_currency: Option<Currency>,
     ) -> Result<YfResponse<Vec<IncomeStatementRow>>, YfError> {
@@ -911,7 +846,7 @@ impl Ticker {
     ///
     /// This method will return an error if the request fails or strict data-quality mode
     /// rejects a projection issue.
-    pub async fn quarterly_income_stmt_with_diagnostics(
+    pub(crate) async fn quarterly_income_stmt_with_diagnostics(
         &self,
         override_currency: Option<Currency>,
     ) -> Result<YfResponse<Vec<IncomeStatementRow>>, YfError> {
@@ -965,7 +900,7 @@ impl Ticker {
     ///
     /// This method will return an error if the request fails or strict data-quality mode
     /// rejects a projection issue.
-    pub async fn balance_sheet_with_diagnostics(
+    pub(crate) async fn balance_sheet_with_diagnostics(
         &self,
         override_currency: Option<Currency>,
     ) -> Result<YfResponse<Vec<BalanceSheetRow>>, YfError> {
@@ -1001,7 +936,7 @@ impl Ticker {
     ///
     /// This method will return an error if the request fails or strict data-quality mode
     /// rejects a projection issue.
-    pub async fn quarterly_balance_sheet_with_diagnostics(
+    pub(crate) async fn quarterly_balance_sheet_with_diagnostics(
         &self,
         override_currency: Option<Currency>,
     ) -> Result<YfResponse<Vec<BalanceSheetRow>>, YfError> {
@@ -1037,7 +972,7 @@ impl Ticker {
     ///
     /// This method will return an error if the request fails or strict data-quality mode
     /// rejects a projection issue.
-    pub async fn cashflow_with_diagnostics(
+    pub(crate) async fn cashflow_with_diagnostics(
         &self,
         override_currency: Option<Currency>,
     ) -> Result<YfResponse<Vec<CashflowRow>>, YfError> {
@@ -1073,7 +1008,7 @@ impl Ticker {
     ///
     /// This method will return an error if the request fails or strict data-quality mode
     /// rejects a projection issue.
-    pub async fn quarterly_cashflow_with_diagnostics(
+    pub(crate) async fn quarterly_cashflow_with_diagnostics(
         &self,
         override_currency: Option<Currency>,
     ) -> Result<YfResponse<Vec<CashflowRow>>, YfError> {
@@ -1124,7 +1059,7 @@ impl Ticker {
     ///
     /// This method will return an error if the request fails or strict data-quality mode
     /// rejects a projection issue.
-    pub async fn earnings_with_diagnostics(
+    pub(crate) async fn earnings_with_diagnostics(
         &self,
         override_currency: Option<Currency>,
     ) -> Result<YfResponse<Earnings>, YfError> {
@@ -1148,7 +1083,7 @@ impl Ticker {
     ///
     /// This method will return an error if the request fails or strict data-quality mode
     /// rejects a projection issue.
-    pub async fn calendar_with_diagnostics(&self) -> Result<YfResponse<Calendar>, YfError> {
+    pub(crate) async fn calendar_with_diagnostics(&self) -> Result<YfResponse<Calendar>, YfError> {
         self.fundamentals_builder()
             .calendar_with_diagnostics()
             .await
@@ -1177,7 +1112,9 @@ impl Ticker {
     ///
     /// This method will return an error if the request fails or strict data-quality mode
     /// rejects a projection issue.
-    pub async fn shares_with_diagnostics(&self) -> Result<YfResponse<Vec<ShareCount>>, YfError> {
+    pub(crate) async fn shares_with_diagnostics(
+        &self,
+    ) -> Result<YfResponse<Vec<ShareCount>>, YfError> {
         self.fundamentals_builder()
             .shares_with_diagnostics(false)
             .await
@@ -1206,7 +1143,7 @@ impl Ticker {
     ///
     /// This method will return an error if the date range is invalid, the request fails,
     /// or strict data-quality mode rejects a projection issue.
-    pub async fn shares_between_with_diagnostics(
+    pub(crate) async fn shares_between_with_diagnostics(
         &self,
         start: DateTime<Utc>,
         end: DateTime<Utc>,
@@ -1239,7 +1176,7 @@ impl Ticker {
     ///
     /// This method will return an error if the request fails or strict data-quality mode
     /// rejects a projection issue.
-    pub async fn quarterly_shares_with_diagnostics(
+    pub(crate) async fn quarterly_shares_with_diagnostics(
         &self,
     ) -> Result<YfResponse<Vec<ShareCount>>, YfError> {
         self.fundamentals_builder()
@@ -1270,7 +1207,7 @@ impl Ticker {
     ///
     /// This method will return an error if the date range is invalid, the request fails,
     /// or strict data-quality mode rejects a projection issue.
-    pub async fn quarterly_shares_between_with_diagnostics(
+    pub(crate) async fn quarterly_shares_between_with_diagnostics(
         &self,
         start: DateTime<Utc>,
         end: DateTime<Utc>,

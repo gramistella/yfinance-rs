@@ -1,4 +1,4 @@
-use crate::common::{assert_fields_parse, live_or_record_enabled};
+use crate::common::live_or_record_enabled;
 use paft::fundamentals::profile::Profile;
 use yfinance_rs::{Ticker, YfClient};
 
@@ -15,12 +15,8 @@ async fn live_profile_smoke_and_or_record() {
     let client = YfClient::builder().build().unwrap();
 
     for sym in ["AAPL", "MSFT", "TSCO.L"] {
-        let profile = Ticker::new(&client, sym)
-            .profile_with_diagnostics()
-            .await
-            .unwrap();
-        assert_fields_parse("company profile", &profile.diagnostics);
-        let Profile::Company(company) = profile.data else {
+        let profile = Ticker::new(&client, sym).profile().await.unwrap();
+        let Profile::Company(company) = profile else {
             panic!("{sym} should be a company profile");
         };
         assert!(!company.name.is_empty());
@@ -30,12 +26,8 @@ async fn live_profile_smoke_and_or_record() {
     }
 
     for sym in ["QQQ", "VTSAX"] {
-        let profile = Ticker::new(&client, sym)
-            .profile_with_diagnostics()
-            .await
-            .unwrap();
-        assert_fields_parse("fund profile", &profile.diagnostics);
-        let Profile::Fund(fund) = profile.data else {
+        let profile = Ticker::new(&client, sym).profile().await.unwrap();
+        let Profile::Fund(fund) = profile else {
             panic!("{sym} should be a fund profile");
         };
         assert!(!fund.name.is_empty());

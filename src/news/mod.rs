@@ -80,7 +80,9 @@ impl NewsBuilder {
     /// # Errors
     ///
     /// Returns a `YfError` if the request fails or strict data-quality mode rejects a projection issue.
-    pub async fn fetch_with_diagnostics(&self) -> Result<YfResponse<Vec<NewsArticle>>, YfError> {
+    pub(crate) async fn fetch_with_diagnostics(
+        &self,
+    ) -> Result<YfResponse<Vec<NewsArticle>>, YfError> {
         api::fetch_news(
             &self.client,
             &self.symbol,

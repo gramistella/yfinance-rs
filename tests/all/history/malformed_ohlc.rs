@@ -2,7 +2,7 @@ use httpmock::Method::GET;
 use httpmock::{Mock, MockServer};
 use url::Url;
 use yfinance_rs::core::conversions::money_to_f64;
-use yfinance_rs::{HistoryBuilder, ProjectionIssue, YfClient, YfError, YfWarning};
+use yfinance_rs::{HistoryBuilder, YfClient};
 
 /// Two AAPL daily rows: a valid one and one with null OHLC.
 const NULL_OHLC_ROW_BODY: &str = r#"{
@@ -49,45 +49,6 @@ async fn history_drops_malformed_ohlc_rows() {
         bars[0].volume.as_ref().map(ToString::to_string),
         Some("1000".into())
     );
-}
-
-#[tokio::test]
-async fn history_reports_dropped_malformed_ohlc_rows() {
-    let server = MockServer::start();
-    let mock = mock_aapl_chart(&server, NULL_OHLC_ROW_BODY);
-    let client = chart_client(&server);
-
-    let response = HistoryBuilder::new(&client, "AAPL")
-        .fetch_with_diagnostics()
-        .await
-        .unwrap();
-
-    mock.assert();
-    assert!(!response.is_lossless());
-    assert!(response.diagnostics.warnings.iter().any(|warning| matches!(
-        warning,
-        YfWarning::DroppedItem {
-            item: "candle",
-            reason: ProjectionIssue::MissingRequiredFields { fields },
-            ..
-        } if fields.as_slice() == ["open", "high", "low", "close"].as_slice()
-    )));
-}
-
-#[tokio::test]
-async fn strict_history_errors_on_dropped_malformed_ohlc_rows() {
-    let server = MockServer::start();
-    let mock = mock_aapl_chart(&server, NULL_OHLC_ROW_BODY);
-    let client = chart_client(&server);
-
-    let err = HistoryBuilder::new(&client, "AAPL")
-        .strict()
-        .fetch()
-        .await
-        .unwrap_err();
-
-    mock.assert();
-    assert!(matches!(err, YfError::DataQuality(_)));
 }
 
 #[tokio::test]

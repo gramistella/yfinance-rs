@@ -6,7 +6,7 @@ use serde_json::Value;
 use std::str::FromStr;
 use url::Url;
 use yfinance_rs::core::conversions::{CurrencyValue, DecimalValue, money_to_f64};
-use yfinance_rs::{ProjectionIssue, Ticker, YfClient, YfWarning};
+use yfinance_rs::{Ticker, YfClient};
 
 struct CurrencyScaleCase {
     symbol: &'static str,
@@ -506,7 +506,7 @@ async fn key_statistics_market_cap_uses_major_units_for_minor_unit_quote_currenc
 }
 
 #[tokio::test]
-async fn key_statistics_with_diagnostics_reports_invalid_financial_currency() {
+async fn key_statistics_omits_eps_when_financial_currency_is_invalid() {
     let server = MockServer::start();
     let sym = "AAPL";
     let crumb = "test-crumb";
@@ -553,30 +553,16 @@ async fn key_statistics_with_diagnostics_reports_invalid_financial_currency() {
         .build()
         .unwrap();
 
-    let response = Ticker::new(&client, sym)
-        .key_statistics_with_diagnostics()
-        .await
-        .unwrap();
+    let stats = Ticker::new(&client, sym).key_statistics().await.unwrap();
 
     quote_mock.assert();
     key_statistics_mock.assert();
-    assert!(response.data.market_cap.is_some());
-    assert!(response.data.eps_trailing_twelve_months.is_none());
-    assert!(response.diagnostics.warnings.iter().any(|warning| {
-        matches!(
-            warning,
-            YfWarning::OmittedPresentField {
-                endpoint: "key_statistics",
-                path: "epsTrailingTwelveMonths",
-                key: Some(key),
-                reason: ProjectionIssue::InvalidCurrency { code },
-            } if key == sym && code == "!!!"
-        )
-    }));
+    assert!(stats.market_cap.is_some());
+    assert!(stats.eps_trailing_twelve_months.is_none());
 }
 
 #[tokio::test]
-async fn key_statistics_with_diagnostics_omits_malformed_v7_market_cap() {
+async fn key_statistics_omits_malformed_v7_market_cap() {
     let server = MockServer::start();
     let sym = "AAPL";
     let crumb = "test-crumb";
@@ -622,30 +608,15 @@ async fn key_statistics_with_diagnostics_omits_malformed_v7_market_cap() {
         .build()
         .unwrap();
 
-    let response = Ticker::new(&client, sym)
-        .key_statistics_with_diagnostics()
-        .await
-        .unwrap();
+    let stats = Ticker::new(&client, sym).key_statistics().await.unwrap();
 
     quote_mock.assert();
     key_statistics_mock.assert();
-    assert!(response.data.market_cap.is_none());
+    assert!(stats.market_cap.is_none());
     assert_eq!(
-        response.data.pe_trailing_twelve_months,
+        stats.pe_trailing_twelve_months,
         Some(paft::Decimal::new(305, 1))
     );
-    assert!(response.diagnostics.warnings.iter().any(|warning| matches!(
-        warning,
-        YfWarning::OmittedPresentField {
-            endpoint: "key_statistics",
-            path: "marketCap",
-            key: Some(key),
-            reason: ProjectionIssue::InvalidField {
-                field: "marketCap",
-                ..
-            },
-        } if key == sym
-    )));
 }
 
 #[tokio::test]

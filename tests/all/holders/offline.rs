@@ -4,7 +4,7 @@ use paft::fundamentals::holders::TransactionType;
 use serde_json::Value;
 use url::Url;
 use yfinance_rs::core::conversions::*;
-use yfinance_rs::{HoldersBuilder, ProjectionIssue, Ticker, YfClient, YfWarning};
+use yfinance_rs::{HoldersBuilder, Ticker, YfClient};
 
 const INSTITUTION_OWNERSHIP: &str = "institutionOwnership";
 const FUND_OWNERSHIP: &str = "fundOwnership";
@@ -250,7 +250,7 @@ async fn recorded_insider_transaction_values_use_trading_major_currency() {
 }
 
 #[tokio::test]
-async fn recorded_blank_insider_transactions_are_preserved_without_drop_diagnostics() {
+async fn recorded_blank_insider_transactions_are_preserved() {
     let sym = "AAPL";
     let server = MockServer::start();
     let transactions_fixture = fixture("holders_api_insiderTransactions", sym);
@@ -260,31 +260,16 @@ async fn recorded_blank_insider_transactions_are_preserved_without_drop_diagnost
     let quote_mock = crate::common::mock_quote_v7(&server, sym);
     let client = holders_client(&server);
 
-    let response = HoldersBuilder::new(&client, sym)
-        .insider_transactions_with_diagnostics()
+    let rows = HoldersBuilder::new(&client, sym)
+        .insider_transactions()
         .await
         .unwrap();
 
     transactions_mock.assert();
     quote_mock.assert();
     assert!(blank_rows > 0, "fixture should contain Yahoo blank rows");
-    assert!(
-        !response.diagnostics.warnings.iter().any(|warning| matches!(
-            warning,
-            YfWarning::DroppedItem {
-                item: "insider_transaction",
-                reason: ProjectionIssue::MissingRequiredField {
-                    field: "transaction"
-                },
-                ..
-            }
-        )),
-        "{:#?}",
-        response.diagnostics.warnings
-    );
-    assert_eq!(response.data.len(), expected_rows);
-    let inferred_exercises = response
-        .data
+    assert_eq!(rows.len(), expected_rows);
+    let inferred_exercises = rows
         .iter()
         .filter(|row| row.transaction_type == TransactionType::Exercise && row.value.is_none())
         .count();

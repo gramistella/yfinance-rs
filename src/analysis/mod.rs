@@ -49,7 +49,7 @@ impl AnalysisBuilder {
     /// # Errors
     ///
     /// Returns an error if the request fails or strict data-quality mode rejects a projection issue.
-    pub async fn recommendations_with_diagnostics(
+    pub(crate) async fn recommendations_with_diagnostics(
         &self,
     ) -> Result<YfResponse<Vec<RecommendationRow>>, YfError> {
         api::recommendation_trend(&self.client, &self.symbol, &self.options).await
@@ -72,7 +72,7 @@ impl AnalysisBuilder {
     /// # Errors
     ///
     /// Returns an error if the request fails or strict data-quality mode rejects a projection issue.
-    pub async fn recommendations_summary_with_diagnostics(
+    pub(crate) async fn recommendations_summary_with_diagnostics(
         &self,
     ) -> Result<YfResponse<RecommendationSummary>, YfError> {
         api::recommendation_summary(&self.client, &self.symbol, &self.options).await
@@ -95,7 +95,7 @@ impl AnalysisBuilder {
     /// # Errors
     ///
     /// Returns an error if the request fails or strict data-quality mode rejects a projection issue.
-    pub async fn upgrades_downgrades_with_diagnostics(
+    pub(crate) async fn upgrades_downgrades_with_diagnostics(
         &self,
     ) -> Result<YfResponse<Vec<UpgradeDowngradeRow>>, YfError> {
         api::upgrades_downgrades(&self.client, &self.symbol, &self.options).await
@@ -124,7 +124,7 @@ impl AnalysisBuilder {
     /// # Errors
     ///
     /// Returns an error if the request fails or strict data-quality mode rejects a projection issue.
-    pub async fn analyst_price_target_with_diagnostics(
+    pub(crate) async fn analyst_price_target_with_diagnostics(
         &self,
         override_currency: Option<Currency>,
     ) -> Result<YfResponse<PriceTarget>, YfError> {
@@ -156,7 +156,7 @@ impl AnalysisBuilder {
     /// # Errors
     ///
     /// Returns an error if the request fails or strict data-quality mode rejects a projection issue.
-    pub async fn earnings_trend_with_diagnostics(
+    pub(crate) async fn earnings_trend_with_diagnostics(
         &self,
         override_currency: Option<Currency>,
     ) -> Result<YfResponse<Vec<EarningsTrendRow>>, YfError> {

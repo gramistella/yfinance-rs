@@ -190,13 +190,12 @@ pub use fundamentals::FundamentalsBuilder;
 pub use history::HistoryBuilder;
 pub use holders::HoldersBuilder;
 pub use news::{NewsBuilder, NewsTab};
-pub use quote::{QuotesBuilder, quotes, quotes_with_diagnostics};
+pub use quote::{QuotesBuilder, quotes};
 pub use screener::{
     EquityQuery, EquitySector, EtfCategory, EtfQuery, FundCategory, FundQuery, PercentPoints,
     PredefinedScreener, Rating, Region, ResultOffset, ScreenerBuilder, ScreenerCount,
     ScreenerNumber, ScreenerQuery, ScreenerResponse, ScreenerResult, SortDirection,
     YahooExchangeCode, YahooQuoteType, equity_fields, etf_fields, fund_fields, screen,
-    screen_with_diagnostics,
 };
 pub use search::{SearchBuilder, search};
 #[cfg(feature = "stream")]

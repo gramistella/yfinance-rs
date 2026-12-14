@@ -372,7 +372,9 @@ impl DownloadBuilder {
     /// Returns an error if parameters are invalid or strict data-quality mode rejects a
     /// diagnostic. In best-effort mode, individual symbol fetch failures are returned as
     /// diagnostics while successful symbols are still included in the response.
-    pub async fn run_with_diagnostics(&self) -> Result<YfResponse<DownloadResponse>, YfError> {
+    pub(crate) async fn run_with_diagnostics(
+        &self,
+    ) -> Result<YfResponse<DownloadResponse>, YfError> {
         if self.symbols.is_empty() {
             return Err(YfError::InvalidParams("no symbols specified".into()));
         }

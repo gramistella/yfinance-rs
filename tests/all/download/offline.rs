@@ -7,9 +7,7 @@ use url::Url;
 use crate::common;
 use yfinance_rs::core::conversions::*;
 use yfinance_rs::core::{Interval, Range};
-use yfinance_rs::{
-    DownloadBuilder, DownloadConcurrency, ProjectionIssue, YfClient, YfError, YfWarning,
-};
+use yfinance_rs::{DownloadBuilder, DownloadConcurrency, YfClient, YfError};
 
 fn has_more_than_decimals(x: f64, decimals: i32) -> bool {
     if !x.is_finite() {
@@ -121,7 +119,7 @@ async fn download_multi_symbols_happy_path() {
 }
 
 #[tokio::test]
-async fn best_effort_download_keeps_successes_when_symbol_fetch_fails() {
+async fn download_keeps_successes_when_symbol_fetch_fails() {
     let server = common::setup_server();
 
     let m_aapl = server.mock(|when, then| {
@@ -153,30 +151,19 @@ async fn best_effort_download_keeps_successes_when_symbol_fetch_fails() {
 
     let response = DownloadBuilder::new(&client)
         .symbols(["AAPL", "BROKEN"])
-        .run_with_diagnostics()
+        .run()
         .await
         .unwrap();
 
     m_aapl.assert();
     m_broken.assert();
 
-    assert_eq!(response.data.entries.len(), 1);
-    assert_eq!(response.data.entries[0].instrument.symbol.as_str(), "AAPL");
-    assert!(response.diagnostics.warnings.iter().any(|warning| matches!(
-        warning,
-        YfWarning::DroppedItem {
-            endpoint: "download",
-            item: "download_entry",
-            key: Some(key),
-            reason: ProjectionIssue::ProviderError { message },
-        } if key == "BROKEN"
-            && message.contains("history fetch failed: Not found at")
-            && message.contains("/v8/finance/chart/BROKEN")
-    )));
+    assert_eq!(response.entries.len(), 1);
+    assert_eq!(response.entries[0].instrument.symbol.as_str(), "AAPL");
 }
 
 #[tokio::test]
-async fn best_effort_download_uses_untyped_instrument_without_instrument_metadata() {
+async fn download_uses_untyped_instrument_without_instrument_metadata() {
     let server = common::setup_server();
 
     let m_aapl = server.mock(|when, then| {
@@ -210,23 +197,21 @@ async fn best_effort_download_uses_untyped_instrument_without_instrument_metadat
 
     let response = DownloadBuilder::new(&client)
         .symbols(["AAPL", "NOKIND"])
-        .run_with_diagnostics()
+        .run()
         .await
         .unwrap();
 
     m_aapl.assert();
     m_missing.assert();
 
-    assert_eq!(response.data.entries.len(), 2);
+    assert_eq!(response.entries.len(), 2);
     assert!(
         response
-            .data
             .entries
             .iter()
             .any(|entry| entry.instrument.symbol.as_str() == "AAPL")
     );
     let fallback = response
-        .data
         .entries
         .iter()
         .find(|entry| entry.instrument.symbol.as_str() == "NOKIND")
@@ -234,63 +219,10 @@ async fn best_effort_download_uses_untyped_instrument_without_instrument_metadat
     let fallback_kind: &str = fallback.instrument.kind.code();
     assert_eq!(fallback_kind, "YAHOO_DOWNLOAD_UNTYPED");
     assert_eq!(fallback.history.candles.len(), 1);
-    assert!(response.diagnostics.warnings.iter().any(|warning| matches!(
-        warning,
-        YfWarning::RepairedData {
-            endpoint: "download",
-            item: "download_entry",
-            key: Some(key),
-            repair: "used untyped Yahoo download instrument because chart.meta.instrumentType was missing",
-        } if key == "NOKIND"
-    )));
 }
 
 #[tokio::test]
-async fn strict_download_errors_without_instrument_metadata() {
-    let server = common::setup_server();
-
-    let m_missing = server.mock(|when, then| {
-        when.method(GET)
-            .path("/v8/finance/chart/NOKIND")
-            .query_param("range", "6mo")
-            .query_param("interval", "1d")
-            .query_param("includePrePost", "false")
-            .query_param("events", "div|split|capitalGains");
-        then.status(200)
-            .header("content-type", "application/json")
-            .body(chart_body_without_instrument_type());
-    });
-
-    let client = YfClient::builder()
-        .base_chart(Url::parse(&format!("{}/v8/finance/chart/", server.base_url())).unwrap())
-        .build()
-        .unwrap();
-
-    let err = DownloadBuilder::new(&client)
-        .symbols(["NOKIND"])
-        .strict()
-        .run()
-        .await
-        .unwrap_err();
-
-    m_missing.assert();
-
-    let YfError::DataQuality(warning) = err else {
-        panic!("expected data-quality error");
-    };
-    assert!(matches!(
-        &*warning,
-        YfWarning::RepairedData {
-            endpoint: "download",
-            item: "download_entry",
-            key: Some(key),
-            repair: "used untyped Yahoo download instrument because chart.meta.instrumentType was missing",
-        } if key == "NOKIND"
-    ));
-}
-
-#[tokio::test]
-async fn strict_download_uses_per_response_instruments_after_side_cache_eviction() {
+async fn download_uses_per_response_instruments_after_side_cache_eviction() {
     let server = common::setup_server();
 
     let m_aapl = server.mock(|when, then| {
@@ -326,8 +258,7 @@ async fn strict_download_uses_per_response_instruments_after_side_cache_eviction
     let response = DownloadBuilder::new(&client)
         .symbols(["AAPL", "MSFT"])
         .concurrency(DownloadConcurrency::new(1).unwrap())
-        .strict()
-        .run_with_diagnostics()
+        .run()
         .await
         .unwrap();
 
@@ -335,7 +266,6 @@ async fn strict_download_uses_per_response_instruments_after_side_cache_eviction
     m_msft.assert();
 
     let symbols: Vec<_> = response
-        .data
         .entries
         .iter()
         .map(|entry| entry.instrument.symbol.as_str())
@@ -343,7 +273,6 @@ async fn strict_download_uses_per_response_instruments_after_side_cache_eviction
     assert_eq!(symbols, vec!["AAPL", "MSFT"]);
     assert!(
         response
-            .data
             .entries
             .iter()
             .all(|entry| entry.instrument.kind.code() != "YAHOO_DOWNLOAD_UNTYPED")

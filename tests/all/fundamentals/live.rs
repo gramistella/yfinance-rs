@@ -1,4 +1,4 @@
-use crate::common::{assert_fields_parse, live_or_record_enabled};
+use crate::common::live_or_record_enabled;
 use yfinance_rs::{Ticker, YfClient};
 
 /// Shape check for the fundamentals timeseries and the `earnings` and
@@ -14,11 +14,10 @@ async fn live_fundamentals_smoke_and_or_record() {
     let client = YfClient::builder().build().unwrap();
 
     let balance = Ticker::new(&client, "MSFT")
-        .balance_sheet_with_diagnostics(None)
+        .balance_sheet(None)
         .await
         .unwrap();
-    assert_fields_parse("timeseries balance sheet", &balance.diagnostics);
-    let latest = balance.data.first().expect("MSFT balance sheet rows");
+    let latest = balance.first().expect("MSFT balance sheet rows");
     assert!(latest.total_assets.is_some(), "annualTotalAssets");
     assert!(
         latest.shares_outstanding.is_some(),
@@ -26,15 +25,11 @@ async fn live_fundamentals_smoke_and_or_record() {
     );
 
     let income = Ticker::new(&client, "TSCO.L")
-        .income_stmt_with_diagnostics(None)
+        .income_stmt(None)
         .await
         .unwrap();
-    assert_fields_parse("timeseries income statement", &income.diagnostics);
     assert!(
-        income
-            .data
-            .first()
-            .is_some_and(|row| row.net_income.is_some()),
+        income.first().is_some_and(|row| row.net_income.is_some()),
         "TSCO.L annual income rows with net income"
     );
 
@@ -45,29 +40,17 @@ async fn live_fundamentals_smoke_and_or_record() {
         "AMZN trailing income with net income"
     );
 
-    let earnings = amzn.earnings_with_diagnostics(None).await.unwrap();
-    assert_fields_parse("earnings", &earnings.diagnostics);
+    let earnings = amzn.earnings(None).await.unwrap();
     assert!(
-        earnings
-            .data
-            .yearly
-            .iter()
-            .any(|year| year.earnings.is_some()),
+        earnings.yearly.iter().any(|year| year.earnings.is_some()),
         "AMZN yearly earnings"
     );
-    assert!(
-        !earnings.data.quarterly_eps.is_empty(),
-        "AMZN quarterly EPS"
-    );
+    assert!(!earnings.quarterly_eps.is_empty(), "AMZN quarterly EPS");
 
     for sym in ["META", "MSFT"] {
-        let calendar = Ticker::new(&client, sym)
-            .calendar_with_diagnostics()
-            .await
-            .unwrap();
-        assert_fields_parse("calendarEvents", &calendar.diagnostics);
+        let calendar = Ticker::new(&client, sym).calendar().await.unwrap();
         assert!(
-            !calendar.data.earnings_dates.is_empty(),
+            !calendar.earnings_dates.is_empty(),
             "{sym} calendar earnings dates"
         );
     }

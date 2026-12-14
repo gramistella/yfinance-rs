@@ -39,7 +39,7 @@ impl EsgBuilder {
     /// # Errors
     ///
     /// Returns a `YfError` if the request fails or strict data-quality mode rejects a projection issue.
-    pub async fn fetch_with_diagnostics(&self) -> Result<YfResponse<EsgSummary>, YfError> {
+    pub(crate) async fn fetch_with_diagnostics(&self) -> Result<YfResponse<EsgSummary>, YfError> {
         api::fetch_esg_scores(&self.client, &self.symbol, &self.options).await
     }
 }

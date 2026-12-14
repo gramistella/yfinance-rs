@@ -134,7 +134,7 @@ pub async fn load_profile(client: &YfClient, symbol: &str) -> Result<Profile, Yf
 /// Returns `YfError` if the network request fails, the response cannot be parsed,
 /// the data for the symbol is not available, or strict data-quality mode rejects
 /// a projection issue.
-pub async fn load_profile_with_diagnostics(
+pub(crate) async fn load_profile_with_diagnostics(
     client: &YfClient,
     symbol: &str,
 ) -> Result<YfResponse<Profile>, YfError> {

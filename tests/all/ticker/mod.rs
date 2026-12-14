@@ -1,6 +1,5 @@
 mod actions;
 mod capital_gains;
-mod data_quality;
 mod fast_info;
 mod history_convenience;
 mod info_live;

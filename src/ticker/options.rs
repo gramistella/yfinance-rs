@@ -55,7 +55,7 @@ pub async fn option_chain(
 }
 
 #[allow(clippy::too_many_lines)]
-pub async fn option_chain_with_diagnostics(
+pub(crate) async fn option_chain_with_diagnostics(
     client: &YfClient,
     symbol: &str,
     date: Option<i64>,

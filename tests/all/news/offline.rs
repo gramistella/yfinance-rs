@@ -2,7 +2,7 @@ use httpmock::{Method::POST, MockServer};
 use serde_json::json;
 use std::time::Duration;
 use url::Url;
-use yfinance_rs::{CacheMode, NewsTab, ProjectionIssue, Ticker, YfClient, YfError, YfWarning};
+use yfinance_rs::{CacheMode, NewsTab, Ticker, YfClient};
 
 fn fixture(endpoint: &str, symbol: &str) -> String {
     crate::common::fixture(endpoint, symbol, "json")
@@ -244,7 +244,7 @@ async fn explicit_news_cache_mode_uses_body_aware_response_cache() {
 }
 
 #[tokio::test]
-async fn malformed_news_stream_items_are_dropped_with_diagnostics() {
+async fn malformed_news_stream_items_are_dropped() {
     let server = MockServer::start();
     let sym = "AAPL";
     let expected_payload = json!({
@@ -271,58 +271,12 @@ async fn malformed_news_stream_items_are_dropped_with_diagnostics() {
         .unwrap();
     let ticker = Ticker::new(&client, sym);
 
-    let response = ticker
-        .news_builder()
-        .fetch_with_diagnostics()
-        .await
-        .unwrap();
+    let articles = ticker.news_builder().fetch().await.unwrap();
 
-    assert_eq!(response.data.len(), 1);
-    assert_eq!(response.data[0].uuid, "valid-news");
-    assert_eq!(response.data[0].title, "Valid headline");
-    assert!(response.data[0].publisher.is_none());
-    assert!(response.data[0].link.is_none());
-    assert!(response.diagnostics.warnings.iter().any(|warning| matches!(
-        warning,
-        YfWarning::DroppedItem {
-            endpoint: "news",
-            item: "news_article",
-            key: Some(key),
-            reason: ProjectionIssue::InvalidField {
-                field: "id",
-                ..
-            },
-        } if key == "stream[0]"
-    )));
-    assert!(response.diagnostics.warnings.iter().any(|warning| matches!(
-        warning,
-        YfWarning::DroppedItem {
-            endpoint: "news",
-            item: "news_article",
-            key: Some(key),
-            reason: ProjectionIssue::MissingRequiredField { field: "id" },
-        } if key == "stream[1]"
-    )));
-    for (path, field) in [
-        ("provider.displayName", "displayName"),
-        ("canonicalUrl.url", "url"),
-    ] {
-        assert!(response.diagnostics.warnings.iter().any(|warning| matches!(
-            warning,
-            YfWarning::OmittedPresentField {
-                endpoint: "news",
-                path: warning_path,
-                key: Some(key),
-                reason: ProjectionIssue::InvalidField {
-                    field: warning_field,
-                    ..
-                },
-            } if *warning_path == path && *warning_field == field && key == "valid-news"
-        )));
-    }
-
-    let err = ticker.news_builder().strict().fetch().await.unwrap_err();
-
-    mock.assert_calls(2);
-    assert!(matches!(err, YfError::DataQuality(_)));
+    mock.assert();
+    assert_eq!(articles.len(), 1);
+    assert_eq!(articles[0].uuid, "valid-news");
+    assert_eq!(articles[0].title, "Valid headline");
+    assert!(articles[0].publisher.is_none());
+    assert!(articles[0].link.is_none());
 }

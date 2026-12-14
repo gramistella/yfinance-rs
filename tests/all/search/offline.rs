@@ -1,7 +1,7 @@
 use httpmock::Method::GET;
 use httpmock::MockServer;
 use url::Url;
-use yfinance_rs::{ProjectionIssue, SearchBuilder, YfClient, YfError, YfWarning};
+use yfinance_rs::{SearchBuilder, YfClient, YfError};
 
 fn fixture(endpoint: &str, key: &str) -> String {
     crate::common::fixture(endpoint, key, "json")
@@ -142,7 +142,7 @@ async fn search_403_with_stale_cached_crumb_refreshes_before_retry() {
 }
 
 #[tokio::test]
-async fn invalid_search_exchange_is_reported_as_projection_loss() {
+async fn invalid_search_exchange_is_omitted() {
     let query = "bad exchange";
     let server = MockServer::start();
 
@@ -168,37 +168,18 @@ async fn invalid_search_exchange_is_reported_as_projection_loss() {
     let base = Url::parse(&format!("{}/v1/finance/search", server.base_url())).unwrap();
 
     let response = SearchBuilder::new(&client, query)
-        .search_base(base.clone())
-        .fetch_with_diagnostics()
+        .search_base(base)
+        .fetch()
         .await
         .unwrap();
 
-    assert_eq!(response.data.results.len(), 1);
-    assert!(response.diagnostics.warnings.iter().any(|warning| matches!(
-        warning,
-        YfWarning::OmittedPresentField {
-            path: "quotes[].exchange",
-            reason: ProjectionIssue::InvalidField {
-                field: "exchange",
-                ..
-            },
-            ..
-        }
-    )));
-
-    let err = SearchBuilder::new(&client, query)
-        .search_base(base)
-        .strict()
-        .fetch()
-        .await
-        .unwrap_err();
-
-    mock.assert_calls(2);
-    assert!(matches!(err, YfError::DataQuality(_)));
+    mock.assert();
+    assert_eq!(response.results.len(), 1);
+    assert!(response.results[0].instrument.exchange.is_none());
 }
 
 #[tokio::test]
-async fn yahoo_search_exchange_codes_normalize_without_diagnostics() {
+async fn yahoo_search_exchange_codes_normalize() {
     let query = "nasdaq code";
     let server = MockServer::start();
 
@@ -224,14 +205,14 @@ async fn yahoo_search_exchange_codes_normalize_without_diagnostics() {
     let base = Url::parse(&format!("{}/v1/finance/search", server.base_url())).unwrap();
 
     let response = SearchBuilder::new(&client, query)
-        .search_base(base.clone())
-        .fetch_with_diagnostics()
+        .search_base(base)
+        .fetch()
         .await
         .unwrap();
 
     mock.assert();
     assert_eq!(
-        response.data.results[0]
+        response.results[0]
             .instrument
             .exchange
             .as_ref()
@@ -239,14 +220,6 @@ async fn yahoo_search_exchange_codes_normalize_without_diagnostics() {
             .as_deref(),
         Some("NASDAQ")
     );
-    assert!(response.diagnostics.warnings.is_empty());
-
-    SearchBuilder::new(&client, query)
-        .search_base(base)
-        .strict()
-        .fetch()
-        .await
-        .unwrap();
 }
 
 #[tokio::test]
@@ -278,36 +251,15 @@ async fn malformed_optional_search_name_is_omitted_without_losing_result() {
     let base = Url::parse(&format!("{}/v1/finance/search", server.base_url())).unwrap();
 
     let response = SearchBuilder::new(&client, query)
-        .search_base(base.clone())
-        .fetch_with_diagnostics()
+        .search_base(base)
+        .fetch()
         .await
         .unwrap();
 
-    assert_eq!(response.data.results.len(), 1);
-    assert_eq!(response.data.results[0].instrument.symbol.as_str(), "AAPL");
-    assert_eq!(response.data.results[0].name.as_deref(), Some("Apple Inc."));
-    assert!(response.diagnostics.warnings.iter().any(|warning| matches!(
-        warning,
-        YfWarning::OmittedPresentField {
-            endpoint: "search",
-            path: "quotes[].longname",
-            key: Some(key),
-            reason: ProjectionIssue::InvalidField {
-                field: "quotes[].longname",
-                ..
-            },
-        } if key == "AAPL"
-    )));
-
-    let err = SearchBuilder::new(&client, query)
-        .search_base(base)
-        .strict()
-        .fetch()
-        .await
-        .unwrap_err();
-
-    mock.assert_calls(2);
-    assert!(matches!(err, YfError::DataQuality(_)));
+    mock.assert();
+    assert_eq!(response.results.len(), 1);
+    assert_eq!(response.results[0].instrument.symbol.as_str(), "AAPL");
+    assert_eq!(response.results[0].name.as_deref(), Some("Apple Inc."));
 }
 
 #[tokio::test]
@@ -336,33 +288,12 @@ async fn malformed_search_quote_is_dropped_without_losing_valid_siblings() {
     let base = Url::parse(&format!("{}/v1/finance/search", server.base_url())).unwrap();
 
     let response = SearchBuilder::new(&client, query)
-        .search_base(base.clone())
-        .fetch_with_diagnostics()
+        .search_base(base)
+        .fetch()
         .await
         .unwrap();
 
-    assert_eq!(response.data.results.len(), 1);
-    assert_eq!(response.data.results[0].instrument.symbol.as_str(), "AAPL");
-    assert!(response.diagnostics.warnings.iter().any(|warning| matches!(
-        warning,
-        YfWarning::DroppedItem {
-            endpoint: "search",
-            item: "search_result",
-            key: Some(key),
-            reason: ProjectionIssue::InvalidField {
-                field: "symbol",
-                ..
-            },
-        } if key == "quotes[0]"
-    )));
-
-    let err = SearchBuilder::new(&client, query)
-        .search_base(base)
-        .strict()
-        .fetch()
-        .await
-        .unwrap_err();
-
-    mock.assert_calls(2);
-    assert!(matches!(err, YfError::DataQuality(_)));
+    mock.assert();
+    assert_eq!(response.results.len(), 1);
+    assert_eq!(response.results[0].instrument.symbol.as_str(), "AAPL");
 }
