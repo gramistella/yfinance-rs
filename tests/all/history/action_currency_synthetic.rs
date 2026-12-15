@@ -2,7 +2,7 @@ use httpmock::Method::GET;
 use httpmock::MockServer;
 use paft::money::{Currency, IsoCurrency};
 use url::Url;
-use yfinance_rs::{Action, HistoryBuilder, ProjectionIssue, YfClient, YfWarning};
+use yfinance_rs::{Action, HistoryBuilder, YfClient};
 
 #[tokio::test]
 async fn action_currency_prefers_event_then_chart_currency() {
@@ -97,7 +97,7 @@ async fn action_without_event_or_default_currency_is_omitted() {
 }
 
 #[tokio::test]
-async fn candles_without_resolved_currency_are_dropped_with_diagnostics() {
+async fn candles_without_resolved_currency_are_dropped() {
     let server = MockServer::start();
     let body = r#"{
       "chart":{"result":[{
@@ -135,25 +135,17 @@ async fn candles_without_resolved_currency_are_dropped_with_diagnostics() {
         .unwrap();
 
     let response = HistoryBuilder::new(&client, "NOCURRENCY")
-        .fetch_full_with_diagnostics()
+        .fetch_full()
         .await
         .unwrap();
 
     chart_mock.assert();
     quote_mock.assert();
-    assert!(response.data.candles.is_empty());
-    assert!(matches!(
-        response.diagnostics.warnings.first(),
-        Some(YfWarning::DroppedItem {
-            item: "candle",
-            reason: ProjectionIssue::CurrencyUnresolved,
-            ..
-        })
-    ));
+    assert!(response.candles.is_empty());
 }
 
 #[tokio::test]
-async fn candles_with_invalid_chart_currency_are_dropped_with_diagnostics() {
+async fn candles_with_invalid_chart_currency_are_dropped() {
     let server = MockServer::start();
     let body = r#"{
       "chart":{"result":[{
@@ -178,26 +170,10 @@ async fn candles_with_invalid_chart_currency_are_dropped_with_diagnostics() {
         .unwrap();
 
     let response = HistoryBuilder::new(&client, "BADCURRENCY")
-        .fetch_full_with_diagnostics()
-        .await
-        .expect("best-effort invalid chart currency should not abort history");
-
-    assert!(response.data.candles.is_empty());
-    assert!(matches!(
-        response.diagnostics.warnings.first(),
-        Some(YfWarning::DroppedItem {
-            item: "candle",
-            reason: ProjectionIssue::InvalidCurrency { code },
-            ..
-        }) if code == "!!!"
-    ));
-
-    let err = HistoryBuilder::new(&client, "BADCURRENCY")
-        .strict()
         .fetch_full()
         .await
-        .unwrap_err();
+        .expect("an invalid chart currency should not abort history");
 
-    mock.assert_calls(2);
-    assert!(matches!(err, yfinance_rs::YfError::DataQuality(_)));
+    mock.assert();
+    assert!(response.candles.is_empty());
 }

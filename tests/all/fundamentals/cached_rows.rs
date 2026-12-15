@@ -12,7 +12,7 @@ use std::collections::BTreeMap;
 use httpmock::Method::GET;
 use httpmock::MockServer;
 use url::Url;
-use yfinance_rs::{Ticker, YfClient};
+use yfinance_rs::{StatementPeriod, Ticker, YfClient};
 
 #[path = "cached_rows/bank_interest_expense.rs"]
 mod bank_interest_expense;
@@ -40,7 +40,7 @@ enum Statement {
 enum Period {
     Annual,
     Quarterly,
-    Trailing,
+    Ttm,
 }
 
 /// A statement row: its period and every field that has a value.
@@ -101,15 +101,15 @@ fn cash_flow_case(case: &Case) -> &'static Case {
     match (case.symbol, case.period) {
         ("GOOG", Period::Annual) => &goog::CASH_FLOW_ANNUAL,
         ("GOOG", Period::Quarterly) => &goog::CASH_FLOW_QUARTERLY,
-        ("GOOG", Period::Trailing) => &goog::CASH_FLOW_TRAILING,
+        ("GOOG", Period::Ttm) => &goog::CASH_FLOW_TTM,
         ("JPM", Period::Annual) => &jpm::CASH_FLOW_ANNUAL,
-        ("JPM", Period::Trailing) => &jpm::CASH_FLOW_TRAILING,
+        ("JPM", Period::Ttm) => &jpm::CASH_FLOW_TTM,
         ("PGR", Period::Annual) => &pgr::CASH_FLOW_ANNUAL,
         ("PGR", Period::Quarterly) => &pgr::CASH_FLOW_QUARTERLY,
-        ("PGR", Period::Trailing) => &pgr::CASH_FLOW_TRAILING,
+        ("PGR", Period::Ttm) => &pgr::CASH_FLOW_TTM,
         ("NVO", Period::Annual) => &nvo::CASH_FLOW_ANNUAL,
         ("NVO", Period::Quarterly) => &nvo::CASH_FLOW_QUARTERLY,
-        ("NVO", Period::Trailing) => &nvo::CASH_FLOW_TRAILING,
+        ("NVO", Period::Ttm) => &nvo::CASH_FLOW_TTM,
         (symbol, _) => panic!("no cash flow case for {symbol}"),
     }
 }
@@ -224,18 +224,18 @@ async fn actual_rows(case: &Case) -> Vec<(String, Values)> {
 }
 
 /// The rows the fork builds from the fixture for `symbol`, statement and period, serialized.
+/// The TTM is the newest row only, which is the one Tenable reads.
 async fn fork_rows(symbol: &str, statement: Statement, period: Period) -> Vec<serde_json::Value> {
-    let endpoint = match statement {
-        Statement::Income => "income_statement",
-        Statement::Balance => "balance_sheet",
-        Statement::CashFlow => "cash_flow",
+    let (prefix, statement_period) = match period {
+        Period::Annual => ("annual", StatementPeriod::Annual),
+        Period::Quarterly => ("quarterly", StatementPeriod::Quarterly),
+        Period::Ttm => ("ttm", StatementPeriod::Ttm),
     };
-    let prefix = match period {
-        Period::Annual => "annual",
-        Period::Quarterly => "quarterly",
-        Period::Trailing => "trailing",
-    };
-    let body = crate::common::fixture(&format!("timeseries_{endpoint}_{prefix}"), symbol, "json");
+    let body = crate::common::fixture(
+        &format!("timeseries_financial_statements_{prefix}"),
+        symbol,
+        "json",
+    );
     let server = MockServer::start();
     let mock = server.mock(|when, then| {
         when.method(GET)
@@ -258,38 +258,25 @@ async fn fork_rows(symbol: &str, statement: Statement, period: Period) -> Vec<se
         ._preauth("cookie", "crumb")
         .build()
         .unwrap();
-    let ticker = Ticker::new(&client, symbol);
-
-    let rows = match (statement, period) {
-        (Statement::Income, Period::Annual) => serialized(ticker.income_stmt(None).await),
-        (Statement::Income, Period::Quarterly) => {
-            serialized(ticker.quarterly_income_stmt(None).await)
-        }
-        (Statement::Income, Period::Trailing) => {
-            serialized(ticker.ttm_income_stmt().await.map(Vec::from_iter))
-        }
-        (Statement::Balance, Period::Annual) => serialized(ticker.balance_sheet(None).await),
-        (Statement::Balance, Period::Quarterly) => {
-            serialized(ticker.quarterly_balance_sheet(None).await)
-        }
-        (Statement::Balance, Period::Trailing) => unreachable!("no trailing balance sheet"),
-        (Statement::CashFlow, Period::Annual) => serialized(ticker.cashflow(None).await),
-        (Statement::CashFlow, Period::Quarterly) => {
-            serialized(ticker.quarterly_cashflow(None).await)
-        }
-        (Statement::CashFlow, Period::Trailing) => {
-            serialized(ticker.ttm_cashflow().await.map(Vec::from_iter))
-        }
-    };
+    let statements = Ticker::new(&client, symbol)
+        .financial_statements(statement_period, None)
+        .await
+        .unwrap();
     mock.assert();
+
+    let mut rows = match statement {
+        Statement::Income => serialized(&statements.income_statement),
+        Statement::Balance => serialized(&statements.balance_sheet),
+        Statement::CashFlow => serialized(&statements.cashflow),
+    };
+    if period == Period::Ttm {
+        rows.truncate(1);
+    }
     rows
 }
 
-fn serialized<T: serde::Serialize>(
-    rows: Result<Vec<T>, yfinance_rs::core::YfError>,
-) -> Vec<serde_json::Value> {
-    rows.unwrap()
-        .iter()
+fn serialized<T: serde::Serialize>(rows: &[T]) -> Vec<serde_json::Value> {
+    rows.iter()
         .map(|row| serde_json::to_value(row).unwrap())
         .collect()
 }
@@ -313,34 +300,34 @@ macro_rules! cached_row_tests {
 cached_row_tests! {
     goog_income_annual => goog::INCOME_ANNUAL,
     goog_income_quarterly => goog::INCOME_QUARTERLY,
-    goog_income_trailing => goog::INCOME_TRAILING,
+    goog_income_ttm => goog::INCOME_TTM,
     goog_balance_annual => goog::BALANCE_ANNUAL,
     goog_balance_quarterly => goog::BALANCE_QUARTERLY,
     goog_cash_flow_annual => goog::CASH_FLOW_ANNUAL,
     goog_cash_flow_quarterly => goog::CASH_FLOW_QUARTERLY,
-    goog_cash_flow_trailing => goog::CASH_FLOW_TRAILING,
+    goog_cash_flow_ttm => goog::CASH_FLOW_TTM,
     jpm_income_annual => jpm::INCOME_ANNUAL,
-    jpm_income_trailing => jpm::INCOME_TRAILING,
+    jpm_income_ttm => jpm::INCOME_TTM,
     jpm_balance_annual => jpm::BALANCE_ANNUAL,
     jpm_balance_quarterly => jpm::BALANCE_QUARTERLY,
     jpm_cash_flow_annual => jpm::CASH_FLOW_ANNUAL,
-    jpm_cash_flow_trailing => jpm::CASH_FLOW_TRAILING,
+    jpm_cash_flow_ttm => jpm::CASH_FLOW_TTM,
     pgr_income_annual => pgr::INCOME_ANNUAL,
     pgr_income_quarterly => pgr::INCOME_QUARTERLY,
-    pgr_income_trailing => pgr::INCOME_TRAILING,
+    pgr_income_ttm => pgr::INCOME_TTM,
     pgr_balance_annual => pgr::BALANCE_ANNUAL,
     pgr_balance_quarterly => pgr::BALANCE_QUARTERLY,
     pgr_cash_flow_annual => pgr::CASH_FLOW_ANNUAL,
     pgr_cash_flow_quarterly => pgr::CASH_FLOW_QUARTERLY,
-    pgr_cash_flow_trailing => pgr::CASH_FLOW_TRAILING,
+    pgr_cash_flow_ttm => pgr::CASH_FLOW_TTM,
     nvo_income_annual => nvo::INCOME_ANNUAL,
     nvo_income_quarterly => nvo::INCOME_QUARTERLY,
-    nvo_income_trailing => nvo::INCOME_TRAILING,
+    nvo_income_ttm => nvo::INCOME_TTM,
     nvo_balance_annual => nvo::BALANCE_ANNUAL,
     nvo_balance_quarterly => nvo::BALANCE_QUARTERLY,
     nvo_cash_flow_annual => nvo::CASH_FLOW_ANNUAL,
     nvo_cash_flow_quarterly => nvo::CASH_FLOW_QUARTERLY,
-    nvo_cash_flow_trailing => nvo::CASH_FLOW_TRAILING,
+    nvo_cash_flow_ttm => nvo::CASH_FLOW_TTM,
 }
 
 /// LEN's fiscal year ends in November.

@@ -346,20 +346,21 @@ If you need deltas, day-boundary handling, or provider-adjustment detection, der
 ### Financial Statements
 
 ```rust
-use yfinance_rs::{Ticker, YfClient};
+use yfinance_rs::{StatementPeriod, Ticker, YfClient};
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let client = YfClient::default();
     let ticker = Ticker::new(&client, "AAPL");
 
-    let income_stmt = ticker.quarterly_income_stmt(None).await?;
-    let balance_sheet = ticker.quarterly_balance_sheet(None).await?;
-    let cashflow = ticker.quarterly_cashflow(None).await?;
+    // One request returns the period's income statement, balance sheet and cash flow.
+    let statements = ticker
+        .financial_statements(StatementPeriod::Quarterly, None)
+        .await?;
 
-    println!("Found {} quarterly income statements.", income_stmt.len());
-    println!("Found {} quarterly balance sheet statements.", balance_sheet.len());
-    println!("Found {} quarterly cashflow statements.", cashflow.len());
+    println!("Found {} quarterly income statements.", statements.income_statement.len());
+    println!("Found {} quarterly balance sheet statements.", statements.balance_sheet.len());
+    println!("Found {} quarterly cashflow statements.", statements.cashflow.len());
 
     let shares = ticker.quarterly_shares().await?;
     if let Some(latest) = shares.first() {

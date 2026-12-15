@@ -2,7 +2,7 @@ use paft::domain::AssetKind;
 use serde_json::Value;
 use url::Url;
 use yfinance_rs::core::conversions::{money_to_currency_str, money_to_f64};
-use yfinance_rs::{ProjectionIssue, Ticker, YfClient, YfError, YfWarning};
+use yfinance_rs::{Ticker, YfClient, YfError};
 
 const OPTIONS_WITH_BAD_STRIKES_AND_OPTIONAL_FIELDS: &str = r#"{
   "optionChain": {
@@ -157,7 +157,7 @@ async fn option_chain_for_specific_date() {
 }
 
 #[tokio::test]
-async fn option_chain_with_diagnostics_surfaces_yahoo_error() {
+async fn option_chain_surfaces_yahoo_error() {
     let server = crate::common::setup_server();
     let date = 1_737_072_000_i64;
 
@@ -183,10 +183,7 @@ async fn option_chain_with_diagnostics_surfaces_yahoo_error() {
         .unwrap();
     let ticker = Ticker::new(&client, "AAPL");
 
-    let err = ticker
-        .option_chain_with_diagnostics(Some(date))
-        .await
-        .unwrap_err();
+    let err = ticker.option_chain(Some(date)).await.unwrap_err();
     mock.assert();
 
     assert_yahoo_api_error(err, "No data found");
@@ -310,7 +307,7 @@ async fn option_contract_counter_fields_accept_numeric_strings() {
 }
 
 #[tokio::test]
-async fn option_chain_with_diagnostics_drops_contract_when_direct_currency_is_invalid() {
+async fn option_chain_drops_contract_when_direct_currency_is_invalid() {
     let server = crate::common::setup_server();
     let date = 1_737_072_000_i64;
 
@@ -352,22 +349,13 @@ async fn option_chain_with_diagnostics_drops_contract_when_direct_currency_is_in
         .unwrap();
     let ticker = Ticker::new(&client, "AAPL");
 
-    let response = ticker
-        .option_chain_with_diagnostics(Some(date))
+    let chain = ticker
+        .option_chain(Some(date))
         .await
         .expect("best-effort invalid direct option-chain currency should drop affected contracts");
     mock.assert();
 
-    assert!(response.data.contracts.is_empty());
-    assert!(response.diagnostics.warnings.iter().any(|warning| matches!(
-        warning,
-        YfWarning::DroppedItem {
-            item: "option_contract",
-            key: Some(key),
-            reason: ProjectionIssue::InvalidCurrency { code },
-            ..
-        } if key == "AAPL250117C00180000" && code == "!!!"
-    )));
+    assert!(chain.contracts.is_empty());
 }
 
 #[tokio::test]
@@ -544,14 +532,11 @@ async fn option_chain_skips_bad_strikes_and_keeps_valid_contracts() {
         .unwrap();
     let ticker = Ticker::new(&client, "AAPL");
 
-    let response = ticker
-        .option_chain_with_diagnostics(Some(date))
-        .await
-        .unwrap();
+    let chain = ticker.option_chain(Some(date)).await.unwrap();
     mock.assert();
 
-    let calls = response.data.calls().collect::<Vec<_>>();
-    let puts_count = response.data.puts().count();
+    let calls = chain.calls().collect::<Vec<_>>();
+    let puts_count = chain.puts().count();
 
     assert_eq!(
         calls.len(),
@@ -559,38 +544,6 @@ async fn option_chain_skips_bad_strikes_and_keeps_valid_contracts() {
         "contracts with malformed or unrepresentable strikes are skipped"
     );
     assert_eq!(puts_count, 1, "valid sibling put survives");
-    assert!(response.diagnostics.warnings.iter().any(|warning| matches!(
-        warning,
-        YfWarning::DroppedItem {
-            endpoint: "options",
-            item: "option_contract",
-            key: Some(key),
-            reason: ProjectionIssue::InvalidField {
-                field: "strike",
-                ..
-            },
-        } if key == "AAPL250117C00175000"
-    )));
-    for (path, field) in [
-        ("lastPrice", "lastPrice"),
-        ("ask", "ask"),
-        ("impliedVolatility", "impliedVolatility"),
-    ] {
-        assert!(response.diagnostics.warnings.iter().any(|warning| matches!(
-            warning,
-            YfWarning::OmittedPresentField {
-                endpoint: "options",
-                path: warning_path,
-                key: Some(key),
-                reason: ProjectionIssue::InvalidField {
-                    field: warning_field,
-                    ..
-                },
-            } if *warning_path == path
-                && *warning_field == field
-                && key == "AAPL250117C00180000"
-        )));
-    }
 
     let call = calls[0];
     assert!((money_to_f64(&call.key.strike) - 180.0).abs() < 1e-9);

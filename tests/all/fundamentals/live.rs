@@ -1,5 +1,18 @@
-use crate::common::{assert_fields_parse, live_or_record_enabled};
-use yfinance_rs::{Ticker, YfClient};
+use crate::common::live_or_record_enabled;
+use yfinance_rs::{StatementPeriod, Ticker, YfClient};
+
+const PERIODS: [StatementPeriod; 3] = [
+    StatementPeriod::Annual,
+    StatementPeriod::Quarterly,
+    StatementPeriod::Ttm,
+];
+
+/// Fetches the statements of every period, which records one fixture for each.
+async fn fetch_every_period(ticker: &Ticker) {
+    for period in PERIODS {
+        ticker.financial_statements(period, None).await.unwrap();
+    }
+}
 
 /// Shape check for the fundamentals timeseries and the `earnings` and
 /// `calendarEvents` quoteSummary modules. With `YF_RECORD=1` it records the
@@ -14,11 +27,11 @@ async fn live_fundamentals_smoke_and_or_record() {
     let client = YfClient::builder().build().unwrap();
 
     let balance = Ticker::new(&client, "MSFT")
-        .balance_sheet_with_diagnostics(None)
+        .financial_statements(StatementPeriod::Annual, None)
         .await
-        .unwrap();
-    assert_fields_parse("timeseries balance sheet", &balance.diagnostics);
-    let latest = balance.data.first().expect("MSFT balance sheet rows");
+        .unwrap()
+        .balance_sheet;
+    let latest = balance.first().expect("MSFT balance sheet rows");
     assert!(latest.total_assets.is_some(), "annualTotalAssets");
     assert!(
         latest.shares_outstanding.is_some(),
@@ -26,48 +39,38 @@ async fn live_fundamentals_smoke_and_or_record() {
     );
 
     let income = Ticker::new(&client, "TSCO.L")
-        .income_stmt_with_diagnostics(None)
+        .financial_statements(StatementPeriod::Annual, None)
         .await
-        .unwrap();
-    assert_fields_parse("timeseries income statement", &income.diagnostics);
+        .unwrap()
+        .income_statement;
     assert!(
-        income
-            .data
-            .first()
-            .is_some_and(|row| row.net_income.is_some()),
+        income.first().is_some_and(|row| row.net_income.is_some()),
         "TSCO.L annual income rows with net income"
     );
 
     let amzn = Ticker::new(&client, "AMZN");
-    let ttm = amzn.ttm_income_stmt().await.unwrap();
+    let ttm = amzn
+        .financial_statements(StatementPeriod::Ttm, None)
+        .await
+        .unwrap();
     assert!(
-        ttm.is_some_and(|row| row.net_income.is_some()),
-        "AMZN trailing income with net income"
+        ttm.income_statement
+            .first()
+            .is_some_and(|row| row.net_income.is_some()),
+        "AMZN TTM income with net income"
     );
 
-    let earnings = amzn.earnings_with_diagnostics(None).await.unwrap();
-    assert_fields_parse("earnings", &earnings.diagnostics);
+    let earnings = amzn.earnings(None).await.unwrap();
     assert!(
-        earnings
-            .data
-            .yearly
-            .iter()
-            .any(|year| year.earnings.is_some()),
+        earnings.yearly.iter().any(|year| year.earnings.is_some()),
         "AMZN yearly earnings"
     );
-    assert!(
-        !earnings.data.quarterly_eps.is_empty(),
-        "AMZN quarterly EPS"
-    );
+    assert!(!earnings.quarterly_eps.is_empty(), "AMZN quarterly EPS");
 
     for sym in ["META", "MSFT"] {
-        let calendar = Ticker::new(&client, sym)
-            .calendar_with_diagnostics()
-            .await
-            .unwrap();
-        assert_fields_parse("calendarEvents", &calendar.diagnostics);
+        let calendar = Ticker::new(&client, sym).calendar().await.unwrap();
         assert!(
-            !calendar.data.earnings_dates.is_empty(),
+            !calendar.earnings_dates.is_empty(),
             "{sym} calendar earnings dates"
         );
     }
@@ -88,27 +91,18 @@ async fn live_cached_rows_statements_for_record() {
     // GOOG, JPM and PGR use Yahoo's N, B and I statement templates; NVO reports in DKK; O is a
     // REIT with AFFO.
     for symbol in ["GOOG", "JPM", "PGR", "NVO", "O"] {
-        let t = Ticker::new(&client, symbol);
-        t.income_stmt(None).await.unwrap();
-        t.quarterly_income_stmt(None).await.unwrap();
-        t.ttm_income_stmt().await.unwrap();
-        t.balance_sheet(None).await.unwrap();
-        t.quarterly_balance_sheet(None).await.unwrap();
-        t.cashflow(None).await.unwrap();
-        t.quarterly_cashflow(None).await.unwrap();
-        t.ttm_cashflow().await.unwrap();
+        fetch_every_period(&Ticker::new(&client, symbol)).await;
     }
 
     // LEN's fiscal year ends in November.
-    let len = Ticker::new(&client, "LEN");
-    len.income_stmt(None).await.unwrap();
-    len.balance_sheet(None).await.unwrap();
-    len.cashflow(None).await.unwrap();
+    Ticker::new(&client, "LEN")
+        .financial_statements(StatementPeriod::Annual, None)
+        .await
+        .unwrap();
 }
 
-/// Checks that the bank income statements `bank_interest_expense.rs` reads
-/// still parse. With `YF_RECORD=1` it records them without re-recording the
-/// other statements of `live_cached_rows_statements_for_record`.
+/// Checks that the bank statements `bank_interest_expense.rs` reads still parse. With
+/// `YF_RECORD=1` it records them.
 #[tokio::test]
 #[ignore = "exercise live Yahoo Finance API"]
 async fn live_bank_income_statements_for_record() {
@@ -119,17 +113,13 @@ async fn live_bank_income_statements_for_record() {
     let client = YfClient::builder().build().unwrap();
 
     for symbol in ["JPM", "HSBC"] {
-        let t = Ticker::new(&client, symbol);
-        t.income_stmt(None).await.unwrap();
-        t.quarterly_income_stmt(None).await.unwrap();
-        t.ttm_income_stmt().await.unwrap();
+        fetch_every_period(&Ticker::new(&client, symbol)).await;
     }
 }
 
 /// Checks that the statements `net_income_and_equity_fields.rs` reads still parse. With
-/// `YF_RECORD=1` it records them: every statement of DIS (minority interests), BAC (preferred
-/// dividends, common equity) and AVGO (acquisitions), and GOOG's income statements, without
-/// re-recording GOOG's other statements. Yahoo blocks the machine for over half an hour after
+/// `YF_RECORD=1` it records them: DIS (minority interests), BAC (preferred dividends, common
+/// equity), AVGO (acquisitions) and GOOG. Yahoo blocks the machine for over half an hour after
 /// a burst of requests, so the requests are spaced out.
 #[tokio::test]
 #[ignore = "exercise live Yahoo Finance API"]
@@ -141,26 +131,11 @@ async fn live_net_income_and_equity_statements_for_record() {
     let client = YfClient::builder().build().unwrap();
     let pause = || tokio::time::sleep(std::time::Duration::from_secs(5));
 
-    for symbol in ["DIS", "BAC", "AVGO"] {
-        let t = Ticker::new(&client, symbol);
-        t.balance_sheet(None).await.unwrap();
-        pause().await;
-        t.quarterly_balance_sheet(None).await.unwrap();
-        pause().await;
-        t.cashflow(None).await.unwrap();
-        pause().await;
-        t.quarterly_cashflow(None).await.unwrap();
-        pause().await;
-        t.ttm_cashflow().await.unwrap();
-        pause().await;
-    }
     for symbol in ["DIS", "BAC", "AVGO", "GOOG"] {
         let t = Ticker::new(&client, symbol);
-        t.income_stmt(None).await.unwrap();
-        pause().await;
-        t.quarterly_income_stmt(None).await.unwrap();
-        pause().await;
-        t.ttm_income_stmt().await.unwrap();
-        pause().await;
+        for period in PERIODS {
+            t.financial_statements(period, None).await.unwrap();
+            pause().await;
+        }
     }
 }

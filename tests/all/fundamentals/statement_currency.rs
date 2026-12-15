@@ -3,7 +3,7 @@ use httpmock::MockServer;
 use paft::money::{Currency, IsoCurrency, Money};
 use url::Url;
 use yfinance_rs::core::conversions::money_from_f64;
-use yfinance_rs::{FundamentalsBuilder, ProjectionIssue, Ticker, YfClient, YfError, YfWarning};
+use yfinance_rs::{FundamentalsBuilder, StatementPeriod, Ticker, YfClient};
 
 fn gbp(value: f64) -> Money {
     money_from_f64(value, Currency::Iso(IsoCurrency::GBP)).expect("known-good GBP literal")
@@ -75,10 +75,11 @@ async fn statements_use_first_valid_currency_code_and_compare_units() {
         .build()
         .unwrap();
 
-    let response = FundamentalsBuilder::new(&client, sym)
-        .income_statement_with_diagnostics(false, None)
+    let rows = FundamentalsBuilder::new(&client, sym)
+        .financial_statements(StatementPeriod::Annual, None)
         .await
-        .expect("best-effort invalid direct value should not poison later valid values");
+        .expect("best-effort invalid direct value should not poison later valid values")
+        .income_statement;
 
     timeseries_mock.assert();
     assert_eq!(
@@ -86,20 +87,17 @@ async fn statements_use_first_valid_currency_code_and_compare_units() {
         0,
         "valid same-payload currencyCode should avoid quote enrichment"
     );
-    assert_eq!(response.data.len(), 3);
+    assert_eq!(rows.len(), 3);
 
-    let invalid = response
-        .data
+    let invalid = rows
         .iter()
         .find(|row| row.period.to_string() == "2024-01-01")
         .unwrap();
-    let first_valid = response
-        .data
+    let first_valid = rows
         .iter()
         .find(|row| row.period.to_string() == "2025-01-01")
         .unwrap();
-    let equivalent = response
-        .data
+    let equivalent = rows
         .iter()
         .find(|row| row.period.to_string() == "2026-01-01")
         .unwrap();
@@ -107,15 +105,6 @@ async fn statements_use_first_valid_currency_code_and_compare_units() {
     assert!(invalid.total_revenue.is_none());
     assert_eq!(first_valid.total_revenue, Some(gbp(42.0)));
     assert_eq!(equivalent.total_revenue, Some(gbp(43.0)));
-    assert!(response.diagnostics.warnings.iter().any(|warning| matches!(
-        warning,
-        YfWarning::OmittedPresentField {
-            path: "timeseries.value",
-            key: Some(key),
-            reason: ProjectionIssue::InvalidCurrency { code },
-            ..
-        } if key == "EQT07_12M@2024-01-01" && code == "!!!"
-    )));
 }
 
 #[tokio::test]
@@ -173,7 +162,11 @@ async fn statements_use_timeseries_currency_code_before_enrichment() {
         .build()
         .unwrap();
 
-    let rows = Ticker::new(&client, sym).income_stmt(None).await.unwrap();
+    let rows = Ticker::new(&client, sym)
+        .financial_statements(StatementPeriod::Annual, None)
+        .await
+        .unwrap()
+        .income_statement;
 
     timeseries_mock.assert();
     assert_eq!(quote_mock.calls(), 0);
@@ -186,7 +179,7 @@ async fn statements_use_timeseries_currency_code_before_enrichment() {
 }
 
 #[tokio::test]
-async fn conflicting_timeseries_currency_codes_omit_only_conflicting_values() {
+async fn values_in_different_currency_codes_each_keep_their_own_currency() {
     let server = MockServer::start();
     let sym = "MIXEDCURRENCY";
     let body = r#"{
@@ -237,53 +230,39 @@ async fn conflicting_timeseries_currency_codes_omit_only_conflicting_values() {
         .build()
         .unwrap();
 
-    let response = FundamentalsBuilder::new(&client, sym)
-        .income_statement_with_diagnostics(false, None)
+    let rows = FundamentalsBuilder::new(&client, sym)
+        .financial_statements(StatementPeriod::Annual, None)
         .await
-        .expect("best-effort currency conflict should not abort the statement");
+        .expect("a currency change should not abort the statement")
+        .income_statement;
 
-    assert_eq!(response.data.len(), 2);
-    let valid = response
-        .data
+    assert_eq!(rows.len(), 2);
+    let earlier = rows
         .iter()
         .find(|row| row.period.to_string() == "2024-01-01")
         .unwrap();
-    let conflicting = response
-        .data
+    let later = rows
         .iter()
         .find(|row| row.period.to_string() == "2025-01-01")
         .unwrap();
     assert_eq!(
-        valid.total_revenue.as_ref().map(Money::currency),
-        Some(&Currency::Iso(IsoCurrency::USD))
+        earlier.total_revenue,
+        Some(
+            money_from_f64(42.0, Currency::Iso(IsoCurrency::USD)).expect("known-good USD literal")
+        )
     );
-    assert!(conflicting.total_revenue.is_none());
-    assert!(response.diagnostics.warnings.iter().any(|warning| matches!(
-        warning,
-        YfWarning::OmittedPresentField {
-            path: "timeseries.value",
-            key: Some(key),
-            reason: ProjectionIssue::InvalidField {
-                field: "currencyCode",
-                details,
-            },
-            ..
-        } if key == "EQT07_12M@2025-01-01"
-            && details.contains("conflicting timeseries currencyCode values")
-    )));
+    assert_eq!(
+        later.total_revenue,
+        Some(
+            money_from_f64(43.0, Currency::Iso(IsoCurrency::EUR)).expect("known-good EUR literal")
+        )
+    );
 
-    let err = FundamentalsBuilder::new(&client, sym)
-        .strict()
-        .income_statement(false, None)
-        .await
-        .unwrap_err();
-
-    mock.assert_calls(2);
-    assert!(matches!(err, YfError::DataQuality(_)));
+    mock.assert();
 }
 
 #[tokio::test]
-async fn invalid_timeseries_currency_code_is_best_effort_diagnostic() {
+async fn invalid_timeseries_currency_code_omits_the_value() {
     let server = MockServer::start();
     let sym = "BADCURRENCY";
     let body = r#"{
@@ -337,23 +316,16 @@ async fn invalid_timeseries_currency_code_is_best_effort_diagnostic() {
         .build()
         .unwrap();
 
-    let response = FundamentalsBuilder::new(&client, sym)
-        .income_statement_with_diagnostics(false, None)
+    let rows = FundamentalsBuilder::new(&client, sym)
+        .financial_statements(StatementPeriod::Annual, None)
         .await
-        .expect("best-effort invalid direct timeseries currency should not fail");
+        .expect("best-effort invalid direct timeseries currency should not fail")
+        .income_statement;
 
     timeseries_mock.assert();
     assert_eq!(quote_mock.calls(), 0);
-    assert_eq!(response.data.len(), 1);
-    assert!(response.data[0].total_revenue.is_none());
-    assert!(response.diagnostics.warnings.iter().any(|warning| matches!(
-        warning,
-        YfWarning::OmittedPresentField {
-            path: "timeseries.value",
-            reason: ProjectionIssue::InvalidCurrency { code },
-            ..
-        } if code == "!!!"
-    )));
+    assert_eq!(rows.len(), 1);
+    assert!(rows[0].total_revenue.is_none());
 }
 
 #[tokio::test]
@@ -415,21 +387,14 @@ async fn statements_omit_values_when_enriched_currency_is_invalid() {
         .build()
         .unwrap();
 
-    let response = FundamentalsBuilder::new(&client, sym)
-        .income_statement_with_diagnostics(false, None)
+    let rows = FundamentalsBuilder::new(&client, sym)
+        .financial_statements(StatementPeriod::Annual, None)
         .await
-        .unwrap();
+        .unwrap()
+        .income_statement;
 
     timeseries_mock.assert();
     quote_mock.assert();
-    assert_eq!(response.data.len(), 1);
-    assert!(response.data[0].total_revenue.is_none());
-    assert!(response.diagnostics.warnings.iter().any(|warning| matches!(
-        warning,
-        YfWarning::OmittedPresentField {
-            path: "timeseries.value",
-            reason: ProjectionIssue::InvalidCurrency { code },
-            ..
-        } if code == "!!!"
-    )));
+    assert_eq!(rows.len(), 1);
+    assert!(rows[0].total_revenue.is_none());
 }

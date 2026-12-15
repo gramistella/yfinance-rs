@@ -179,13 +179,6 @@ impl CurrencyEvidence {
     pub(super) const fn is_trusted(self) -> bool {
         matches!(self, Self::Trusted(_))
     }
-
-    pub(crate) const fn inference(self) -> Option<CurrencyInference> {
-        match self {
-            Self::Trusted(_) => None,
-            Self::Inferred(inference) => Some(inference),
-        }
-    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -290,6 +283,7 @@ impl ResolvedCurrency {
         self
     }
 
+    #[cfg(any(test, feature = "tracing"))]
     pub(crate) const fn evidence(&self) -> CurrencyEvidence {
         self.evidence
     }
@@ -312,6 +306,7 @@ impl ResolvedCurrency {
         self
     }
 
+    #[cfg(test)]
     pub(super) fn invalid_evidence(&self) -> &[InvalidCurrencyEvidence] {
         &self.invalid_evidence
     }

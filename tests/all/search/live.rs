@@ -1,4 +1,4 @@
-use crate::common::{assert_fields_parse, live_or_record_enabled};
+use crate::common::live_or_record_enabled;
 use yfinance_rs::{SearchBuilder, YfClient};
 
 /// Shape check for the search endpoint. With `YF_RECORD=1` it records
@@ -11,14 +11,9 @@ async fn live_search_smoke_and_or_record() {
     }
 
     let client = YfClient::builder().build().unwrap();
-    let resp = SearchBuilder::new(&client, "apple")
-        .fetch_with_diagnostics()
-        .await
-        .unwrap();
+    let resp = SearchBuilder::new(&client, "apple").fetch().await.unwrap();
 
-    assert_fields_parse("search", &resp.diagnostics);
     let aapl = resp
-        .data
         .results
         .iter()
         .find(|q| q.instrument.symbol.as_str() == "AAPL")

@@ -28,10 +28,6 @@ pub struct RawDate {
     pub(crate) raw: Option<i64>,
 }
 
-pub fn from_raw_date(r: Option<RawDate>) -> Option<i64> {
-    r.and_then(|d| d.raw)
-}
-
 #[derive(Deserialize, Clone, Copy, Debug)]
 pub struct RawNumU64 {
     #[serde(default, deserialize_with = "de_u64_from_json")]

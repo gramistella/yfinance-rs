@@ -3,9 +3,7 @@ use httpmock::MockServer;
 use url::Url;
 use yfinance_rs::core::Interval;
 use yfinance_rs::core::conversions::*;
-use yfinance_rs::{
-    Action, HistoryBuilder, OhlcPriceBasis, PriceBasis, YfClient, YfError, YfWarning,
-};
+use yfinance_rs::{Action, HistoryBuilder, OhlcPriceBasis, PriceBasis, YfClient};
 
 fn date_from_ts(timestamp: i64) -> chrono::NaiveDate {
     chrono::DateTime::from_timestamp(timestamp, 0)
@@ -14,7 +12,7 @@ fn date_from_ts(timestamp: i64) -> chrono::NaiveDate {
 }
 
 #[tokio::test]
-async fn sparse_adjclose_uses_one_split_adjusted_basis_with_diagnostic() {
+async fn sparse_adjclose_uses_one_split_adjusted_basis() {
     let server = MockServer::start();
 
     let body = r#"{
@@ -59,14 +57,14 @@ async fn sparse_adjclose_uses_one_split_adjusted_basis_with_diagnostic() {
         .build()
         .unwrap();
 
-    let response = HistoryBuilder::new(&client, "TEST")
+    let resp = HistoryBuilder::new(&client, "TEST")
         .interval(Interval::D1)
         .auto_adjust(true)
-        .fetch_full_with_diagnostics()
+        .fetch_full()
         .await
         .unwrap();
 
-    let resp = response.data;
+    mock.assert();
     assert_eq!(
         resp.price_basis,
         OhlcPriceBasis::uniform(PriceBasis::split_adjusted_latest())
@@ -75,44 +73,6 @@ async fn sparse_adjclose_uses_one_split_adjusted_basis_with_diagnostic() {
     assert!((money_to_f64(&resp.candles[0].ohlc.close) - 50.0).abs() < 1e-9);
     assert!((money_to_f64(&resp.candles[1].ohlc.close) - 100.0).abs() < 1e-9);
     assert!((money_to_f64(&resp.candles[2].ohlc.close) - 100.0).abs() < 1e-9);
-    assert!(
-        response
-            .diagnostics
-            .warnings
-            .iter()
-            .any(|warning| matches!(
-                warning,
-                YfWarning::RepairedData {
-                    endpoint: "history_chart",
-                    item: "candle_adjustment",
-                    repair:
-                        "ignored sparse chart.indicators.adjclose and used split-only adjustment for all candles",
-                    ..
-                }
-            ))
-    );
-
-    let err = HistoryBuilder::new(&client, "TEST")
-        .interval(Interval::D1)
-        .auto_adjust(true)
-        .strict()
-        .fetch_full()
-        .await
-        .unwrap_err();
-
-    mock.assert_calls(2);
-    assert!(matches!(
-        err,
-        YfError::DataQuality(warning)
-            if matches!(
-                *warning,
-                YfWarning::RepairedData {
-                    endpoint: "history_chart",
-                    item: "candle_adjustment",
-                    ..
-                }
-            )
-    ));
 }
 
 #[tokio::test]

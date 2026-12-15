@@ -4,7 +4,7 @@ use std::time::Duration;
 use url::Url;
 use yfinance_rs::core::Range;
 use yfinance_rs::core::conversions::money_to_f64;
-use yfinance_rs::{HistoryBuilder, ProjectionIssue, Ticker, YfClient, YfError, YfWarning};
+use yfinance_rs::{HistoryBuilder, Ticker, YfClient, YfError};
 
 fn meta_body() -> String {
     r#"{
@@ -203,17 +203,15 @@ async fn missing_timestamp_with_empty_chart_series_returns_empty_history() {
 
     let response = HistoryBuilder::new(&client, "AAPL")
         .range(Range::D1)
-        .fetch_full_with_diagnostics()
+        .fetch_full()
         .await
         .unwrap();
 
     mock.assert();
-    assert!(response.diagnostics.is_empty());
-    assert!(response.data.candles.is_empty());
-    assert!(response.data.actions.is_empty());
+    assert!(response.candles.is_empty());
+    assert!(response.actions.is_empty());
     assert_eq!(
         response
-            .data
             .meta
             .as_ref()
             .and_then(|meta| meta.timezone.as_ref())
@@ -223,7 +221,7 @@ async fn missing_timestamp_with_empty_chart_series_returns_empty_history() {
 }
 
 #[tokio::test]
-async fn mismatched_chart_granularity_is_rejected_in_every_quality_mode() {
+async fn mismatched_chart_granularity_is_rejected() {
     let server = MockServer::start();
 
     let mock = server.mock(|when, then| {
@@ -242,22 +240,18 @@ async fn mismatched_chart_granularity_is_rejected_in_every_quality_mode() {
         .build()
         .unwrap();
 
-    for strict in [false, true] {
-        let builder = HistoryBuilder::new(&client, "AAPL").range(Range::D1);
-        let err = if strict {
-            builder.strict().fetch_full().await.unwrap_err()
-        } else {
-            builder.fetch_full().await.unwrap_err()
-        };
+    let err = HistoryBuilder::new(&client, "AAPL")
+        .range(Range::D1)
+        .fetch_full()
+        .await
+        .unwrap_err();
 
-        assert!(matches!(
-            err,
-            YfError::InvalidData(message)
-                if message.contains("3mo") && message.contains("1d")
-        ));
-    }
-
-    mock.assert_calls(2);
+    mock.assert();
+    assert!(matches!(
+        err,
+        YfError::InvalidData(message)
+            if message.contains("3mo") && message.contains("1d")
+    ));
 }
 
 #[tokio::test]
@@ -309,18 +303,17 @@ async fn malformed_history_instrument_type_does_not_abort_candles() {
         .unwrap();
 
     let response = HistoryBuilder::new(&client, "BADTYPE")
-        .fetch_full_with_diagnostics()
+        .fetch_full()
         .await
         .unwrap();
 
     mock.assert();
-    assert!(response.diagnostics.is_empty());
-    assert_eq!(response.data.candles.len(), 1);
-    assert!((money_to_f64(&response.data.candles[0].ohlc.close) - 100.5).abs() < 1e-9);
+    assert_eq!(response.candles.len(), 1);
+    assert!((money_to_f64(&response.candles[0].ohlc.close) - 100.5).abs() < 1e-9);
 }
 
 #[tokio::test]
-async fn history_metadata_uses_exchange_timezone_name_without_warning() {
+async fn history_metadata_uses_exchange_timezone_name() {
     let server = MockServer::start();
 
     let mock = server.mock(|when, then| {
@@ -342,15 +335,13 @@ async fn history_metadata_uses_exchange_timezone_name_without_warning() {
     let response = Ticker::new(&client, "MSFT")
         .history_builder()
         .range(Range::D1)
-        .fetch_full_with_diagnostics()
+        .fetch_full()
         .await
         .unwrap();
 
     mock.assert();
-    assert!(response.diagnostics.is_empty());
     assert_eq!(
         response
-            .data
             .meta
             .as_ref()
             .and_then(|meta| meta.timezone.as_ref())
@@ -360,7 +351,7 @@ async fn history_metadata_uses_exchange_timezone_name_without_warning() {
 }
 
 #[tokio::test]
-async fn malformed_history_timezone_is_reported_as_projection_loss() {
+async fn malformed_history_timezone_is_omitted() {
     let server = MockServer::start();
 
     let mock = server.mock(|when, then| {
@@ -382,38 +373,15 @@ async fn malformed_history_timezone_is_reported_as_projection_loss() {
     let response = Ticker::new(&client, "MSFT")
         .history_builder()
         .range(Range::D1)
-        .fetch_full_with_diagnostics()
+        .fetch_full()
         .await
         .unwrap();
 
-    assert!(response.data.meta.is_some());
+    mock.assert();
     assert!(
         response
-            .data
             .meta
             .as_ref()
             .is_some_and(|meta| meta.timezone.is_none())
     );
-    assert!(response.diagnostics.warnings.iter().any(|warning| matches!(
-        warning,
-        YfWarning::OmittedPresentField {
-            path: "chart.meta.timezone",
-            reason: ProjectionIssue::InvalidField {
-                field: "timezone",
-                ..
-            },
-            ..
-        }
-    )));
-
-    let err = Ticker::new(&client, "MSFT")
-        .history_builder()
-        .strict()
-        .range(Range::D1)
-        .fetch_full()
-        .await
-        .unwrap_err();
-
-    mock.assert_calls(2);
-    assert!(matches!(err, YfError::DataQuality(_)));
 }

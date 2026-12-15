@@ -1,5 +1,5 @@
 use std::fmt::Display;
-use yfinance_rs::{FundamentalsBuilder, HoldersBuilder, SearchBuilder, YfClient};
+use yfinance_rs::{FundamentalsBuilder, HoldersBuilder, SearchBuilder, StatementPeriod, YfClient};
 
 fn display_opt<T: Display>(value: Option<&T>) -> String {
     value.map_or_else(|| "N/A".to_string(), ToString::to_string)
@@ -18,7 +18,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("--- Fetching Fundamentals for {symbol} ---");
     let fundamentals = FundamentalsBuilder::new(&client, symbol);
 
-    let annual_income_stmt = fundamentals.income_statement(false, None).await?;
+    let annual_income_stmt = fundamentals
+        .financial_statements(StatementPeriod::Annual, None)
+        .await?
+        .income_statement;
     println!(
         "Latest Annual Income Statement ({} periods):",
         annual_income_stmt.len()
@@ -31,7 +34,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         );
     }
 
-    let quarterly_balance_sheet = fundamentals.balance_sheet(true, None).await?;
+    let quarterly_balance_sheet = fundamentals
+        .financial_statements(StatementPeriod::Quarterly, None)
+        .await?
+        .balance_sheet;
     println!(
         "Latest Quarterly Balance Sheet ({} periods):",
         quarterly_balance_sheet.len()

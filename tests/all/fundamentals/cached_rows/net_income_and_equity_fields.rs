@@ -23,7 +23,7 @@ const BALANCE_FIELDS: &[(&str, &str)] = &[
 
 const CASH_FLOW_FIELDS: &[(&str, &str)] = &[("purchase_of_business", "EQJ61")];
 
-const ALL_PERIODS: &[Period] = &[Period::Annual, Period::Quarterly, Period::Trailing];
+const ALL_PERIODS: &[Period] = &[Period::Annual, Period::Quarterly, Period::Ttm];
 
 /// `(symbols, statement, periods, fields)`. The balance sheet has no TTM rows.
 type StatementFields = (

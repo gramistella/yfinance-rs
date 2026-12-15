@@ -1,7 +1,7 @@
-use crate::common::{assert_fields_parse, live_or_record_enabled};
+use crate::common::live_or_record_enabled;
 use yfinance_rs::{
     EquityQuery, PredefinedScreener, Region, ResultOffset, ScreenerBuilder, ScreenerCount,
-    ScreenerResponse, YfClient, equity_fields, screen_with_diagnostics,
+    ScreenerResponse, YfClient, equity_fields, screen,
 };
 
 /// Shape check for the predefined and custom screener endpoints. With
@@ -15,11 +15,10 @@ async fn live_predefined_and_custom_smoke() {
     }
 
     let client = YfClient::default();
-    let predefined = screen_with_diagnostics(&client, PredefinedScreener::DayGainers)
+    let predefined = screen(&client, PredefinedScreener::DayGainers)
         .await
         .unwrap();
-    assert_fields_parse("predefined screener", &predefined.diagnostics);
-    assert_results_have_quotes("day gainers", &predefined.data);
+    assert_results_have_quotes("day gainers", &predefined);
 
     let query = EquityQuery::and(vec![
         equity_fields::REGION.eq(Region::Us),
@@ -29,11 +28,10 @@ async fn live_predefined_and_custom_smoke() {
     let custom = ScreenerBuilder::equity(&client, query)
         .count(ScreenerCount::new(5).unwrap())
         .offset(ResultOffset::new(0))
-        .fetch_with_diagnostics()
+        .fetch()
         .await
         .unwrap();
-    assert_fields_parse("custom screener", &custom.diagnostics);
-    assert_results_have_quotes("custom equity", &custom.data);
+    assert_results_have_quotes("custom equity", &custom);
 }
 
 fn assert_results_have_quotes(label: &str, response: &ScreenerResponse) {

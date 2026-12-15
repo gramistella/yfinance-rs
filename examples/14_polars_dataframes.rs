@@ -8,7 +8,7 @@
 use polars::prelude::*;
 
 #[cfg(feature = "dataframe")]
-use yfinance_rs::{Ticker, YfClient};
+use yfinance_rs::{StatementPeriod, Ticker, YfClient};
 
 #[cfg(feature = "dataframe")]
 use yfinance_rs::core::{Interval, Range};
@@ -90,7 +90,11 @@ async fn section_recommendations_df(ticker: &Ticker) -> Result<(), Box<dyn std::
 #[cfg(feature = "dataframe")]
 async fn section_income_df(ticker: &Ticker) -> Result<(), Box<dyn std::error::Error>> {
     println!("💰 4. Financial Statements to DataFrame");
-    match ticker.income_stmt(None).await {
+    match ticker
+        .financial_statements(StatementPeriod::Annual, None)
+        .await
+        .map(|statements| statements.income_statement)
+    {
         Ok(financials) => {
             if financials.is_empty() {
                 println!("   No financial data available");

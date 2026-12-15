@@ -8,12 +8,12 @@ pub use model::{
     EarningsTrendRow, PriceTarget, RecommendationRow, RecommendationSummary, UpgradeDowngradeRow,
 };
 
-use crate::core::{CallOptions, YfClient, YfError, YfResponse};
+use crate::core::{CallOptions, YfClient, YfError};
 use paft::money::Currency;
 
 pub(crate) struct InfoAnalysisParts {
-    pub(crate) price_target: Result<YfResponse<PriceTarget>, YfError>,
-    pub(crate) recommendation_summary: Result<YfResponse<RecommendationSummary>, YfError>,
+    pub(crate) price_target: Option<PriceTarget>,
+    pub(crate) recommendation_summary: Option<RecommendationSummary>,
 }
 
 /// A builder for fetching analyst-related data for a specific symbol.
@@ -41,17 +41,6 @@ impl AnalysisBuilder {
     ///
     /// Returns an error if the request fails or the data is malformed.
     pub async fn recommendations(&self) -> Result<Vec<RecommendationRow>, YfError> {
-        Ok(self.recommendations_with_diagnostics().await?.into_data())
-    }
-
-    /// Fetches analyst recommendation trends with projection diagnostics.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error if the request fails or strict data-quality mode rejects a projection issue.
-    pub async fn recommendations_with_diagnostics(
-        &self,
-    ) -> Result<YfResponse<Vec<RecommendationRow>>, YfError> {
         api::recommendation_trend(&self.client, &self.symbol, &self.options).await
     }
 
@@ -61,20 +50,6 @@ impl AnalysisBuilder {
     ///
     /// Returns an error if the request fails or the data is malformed.
     pub async fn recommendations_summary(&self) -> Result<RecommendationSummary, YfError> {
-        Ok(self
-            .recommendations_summary_with_diagnostics()
-            .await?
-            .into_data())
-    }
-
-    /// Fetches the latest analyst recommendation summary with projection diagnostics.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error if the request fails or strict data-quality mode rejects a projection issue.
-    pub async fn recommendations_summary_with_diagnostics(
-        &self,
-    ) -> Result<YfResponse<RecommendationSummary>, YfError> {
         api::recommendation_summary(&self.client, &self.symbol, &self.options).await
     }
 
@@ -84,20 +59,6 @@ impl AnalysisBuilder {
     ///
     /// Returns an error if the request fails or the data is malformed.
     pub async fn upgrades_downgrades(&self) -> Result<Vec<UpgradeDowngradeRow>, YfError> {
-        Ok(self
-            .upgrades_downgrades_with_diagnostics()
-            .await?
-            .into_data())
-    }
-
-    /// Fetches analyst upgrades and downgrades with projection diagnostics.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error if the request fails or strict data-quality mode rejects a projection issue.
-    pub async fn upgrades_downgrades_with_diagnostics(
-        &self,
-    ) -> Result<YfResponse<Vec<UpgradeDowngradeRow>>, YfError> {
         api::upgrades_downgrades(&self.client, &self.symbol, &self.options).await
     }
 
@@ -113,21 +74,6 @@ impl AnalysisBuilder {
         &self,
         override_currency: Option<Currency>,
     ) -> Result<PriceTarget, YfError> {
-        Ok(self
-            .analyst_price_target_with_diagnostics(override_currency)
-            .await?
-            .into_data())
-    }
-
-    /// Fetches analyst price targets with projection diagnostics.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error if the request fails or strict data-quality mode rejects a projection issue.
-    pub async fn analyst_price_target_with_diagnostics(
-        &self,
-        override_currency: Option<Currency>,
-    ) -> Result<YfResponse<PriceTarget>, YfError> {
         api::analyst_price_target(&self.client, &self.symbol, override_currency, &self.options)
             .await
     }
@@ -145,21 +91,6 @@ impl AnalysisBuilder {
         &self,
         override_currency: Option<Currency>,
     ) -> Result<Vec<EarningsTrendRow>, YfError> {
-        Ok(self
-            .earnings_trend_with_diagnostics(override_currency)
-            .await?
-            .into_data())
-    }
-
-    /// Fetches earnings trend data with projection diagnostics.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error if the request fails or strict data-quality mode rejects a projection issue.
-    pub async fn earnings_trend_with_diagnostics(
-        &self,
-        override_currency: Option<Currency>,
-    ) -> Result<YfResponse<Vec<EarningsTrendRow>>, YfError> {
         api::earnings_trend(&self.client, &self.symbol, override_currency, &self.options).await
     }
 }

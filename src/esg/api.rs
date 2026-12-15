@@ -1,8 +1,9 @@
 use crate::{
     core::{
-        CallOptions, DataQuality, ProjectionContext, YfClient, YfError, YfResponse,
-        diagnostics::{WireProjection, optional_decimal_f64},
+        CallOptions, YfClient, YfError,
+        conversions::decimal_from_f64,
         quotesummary,
+        wire::{RawNum, WireValue},
     },
     esg::wire::V10Result,
 };
@@ -12,69 +13,29 @@ pub(super) async fn fetch_esg_scores(
     client: &YfClient,
     symbol: &str,
     options: &CallOptions,
-) -> Result<YfResponse<EsgSummary>, YfError> {
+) -> Result<EsgSummary, YfError> {
     let root: V10Result =
         quotesummary::fetch_module_result(client, symbol, "esgScores", "esg", options).await?;
 
-    map_esg_scores(symbol, root, options.data_quality())
+    Ok(map_esg_scores(root))
 }
 
-fn map_esg_scores(
-    symbol: &str,
-    root: V10Result,
-    data_quality: DataQuality,
-) -> Result<YfResponse<EsgSummary>, YfError> {
-    let mut ctx = ProjectionContext::new("esg", data_quality);
+fn map_esg_scores(root: V10Result) -> EsgSummary {
     let Some(esg) = root.esg_scores else {
-        ctx.unavailable_feature("esgScores")?;
-        return Ok(ctx.finish(EsgSummary {
+        return EsgSummary {
             scores: None,
             involvement: Vec::new(),
-        }));
+        };
     };
 
-    let environmental = esg.environment_score.optional_raw_field(
-        &mut ctx,
-        "esgScores.environmentScore",
-        Some(symbol),
-        "environmentScore",
-    )?;
-    let social = esg.social_score.optional_raw_field(
-        &mut ctx,
-        "esgScores.socialScore",
-        Some(symbol),
-        "socialScore",
-    )?;
-    let governance = esg.governance_score.optional_raw_field(
-        &mut ctx,
-        "esgScores.governanceScore",
-        Some(symbol),
-        "governanceScore",
-    )?;
+    let score = |value: Option<f64>| value.and_then(decimal_from_f64);
+    let raw = |value: &WireValue<RawNum<f64>>| value.as_ref().and_then(|score| score.raw);
 
     // Map to paft types: paft::fundamentals::EsgScores now has only environmental/social/governance.
     let scores = EsgScores {
-        environmental: optional_decimal_f64(
-            &mut ctx,
-            "esgScores.environmentScore",
-            Some(symbol),
-            environmental,
-            "ESG score",
-        )?,
-        social: optional_decimal_f64(
-            &mut ctx,
-            "esgScores.socialScore",
-            Some(symbol),
-            social,
-            "ESG score",
-        )?,
-        governance: optional_decimal_f64(
-            &mut ctx,
-            "esgScores.governanceScore",
-            Some(symbol),
-            governance,
-            "ESG score",
-        )?,
+        environmental: score(raw(&esg.environment_score)),
+        social: score(raw(&esg.social_score)),
+        governance: score(raw(&esg.governance_score)),
     };
 
     // Collect involvement booleans as individual entries with simple categories.
@@ -107,8 +68,8 @@ fn map_esg_scores(
     push_flag("tobacco", esg.tobacco);
 
     // Return scores together with involvement in a single summary
-    Ok(ctx.finish(EsgSummary {
+    EsgSummary {
         scores: Some(scores),
         involvement,
-    }))
+    }
 }

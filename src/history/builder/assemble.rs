@@ -1,5 +1,4 @@
 use crate::core::conversions::{i64_to_datetime, quantity_from_u64};
-use crate::core::{ProjectionContext, ProjectionIssue, YfError};
 use crate::core::{conversions::decimal_from_f64, currency_resolver::ResolvedCurrencyUnit};
 use crate::history::wire::QuoteBlock;
 use paft::market::responses::history::{Candle, Ohlc};
@@ -13,25 +12,12 @@ pub fn assemble_candles(
     adjustment_plan: Option<&AdjustmentPlan>,
     cum_split_after: &[f64],
     currency: &ResolvedCurrencyUnit,
-    ctx: &mut ProjectionContext,
-) -> Result<Vec<Candle>, YfError> {
+) -> Vec<Candle> {
     let mut out = Vec::with_capacity(candle_capacity_upper_bound(ts, q));
 
     for (i, &t) in ts.iter().enumerate() {
-        let ts = match i64_to_datetime(t) {
-            Ok(ts) => ts,
-            Err(err) => {
-                let key = t.to_string();
-                ctx.dropped_item(
-                    "candle",
-                    Some(&key),
-                    ProjectionIssue::InvalidField {
-                        field: "timestamp",
-                        details: err.to_string(),
-                    },
-                )?;
-                continue;
-            }
+        let Ok(ts) = i64_to_datetime(t) else {
+            continue;
         };
         let getter_f64 = |v: &Vec<Option<f64>>| v.get(i).and_then(|x| *x);
         let open = getter_f64(&q.open);
@@ -40,28 +26,15 @@ pub fn assemble_candles(
         let close = getter_f64(&q.close);
         let volume0 = q.volume.get(i).and_then(|x| *x);
 
-        let (mut open, mut high, mut low, mut close) = match raw_ohlc_values(open, high, low, close)
-        {
-            Ok(values) => values,
-            Err(reason) => {
-                let key = t.to_string();
-                ctx.dropped_item("candle", Some(&key), reason)?;
-                continue;
-            }
+        let Some((mut open, mut high, mut low, mut close)) =
+            raw_ohlc_values(open, high, low, close)
+        else {
+            continue;
         };
         let raw_close = close;
 
         if let Some(adjustment_plan) = adjustment_plan {
             let Some(pf) = adjustment_plan.factor_for_row(i, cum_split_after) else {
-                let key = t.to_string();
-                ctx.dropped_item(
-                    "candle",
-                    Some(&key),
-                    ProjectionIssue::InvalidField {
-                        field: "adjclose",
-                        details: "missing precomputed adjustment factor".into(),
-                    },
-                )?;
                 continue;
             };
 
@@ -72,46 +45,26 @@ pub fn assemble_candles(
         }
 
         let Some((open, high, low, close)) = candle_prices(open, high, low, close, currency) else {
-            let key = t.to_string();
-            ctx.dropped_item(
-                "candle",
-                Some(&key),
-                ProjectionIssue::ConversionFailed {
-                    target: "candle prices",
-                },
-            )?;
             continue;
         };
-        let close_unadj = currency.price_amount_from_f64(raw_close);
-        if close_unadj.is_none() {
-            let key = t.to_string();
-            ctx.omitted_present_field(
-                "quote.close_unadj",
-                Some(&key),
-                ProjectionIssue::ConversionFailed {
-                    target: "unadjusted close price",
-                },
-            )?;
-        }
         out.push(Candle {
             ts,
             currency: currency.currency().clone(),
             ohlc: Ohlc::new(open, high, low, close),
-            close_unadj,
+            close_unadj: currency.price_amount_from_f64(raw_close),
             volume: volume0.and_then(quantity_from_u64),
             provider: (),
         });
     }
 
-    Ok(out)
+    out
 }
 
 pub fn adjustment_plan_for_series(
     q: &QuoteBlock,
     adj: &[Option<f64>],
     len: usize,
-    ctx: &mut ProjectionContext,
-) -> Result<AdjustmentPlan, YfError> {
+) -> AdjustmentPlan {
     let mut emitted_rows = 0usize;
     let mut provider_adjusted_rows = 0usize;
     let mut row_factors = vec![None; len];
@@ -122,7 +75,7 @@ pub fn adjustment_plan_for_series(
         let low = q.low.get(i).and_then(|value| *value);
         let close = q.close.get(i).and_then(|value| *value);
 
-        let Ok((_, _, _, close)) = raw_ohlc_values(open, high, low, close) else {
+        let Some((_, _, _, close)) = raw_ohlc_values(open, high, low, close) else {
             continue;
         };
 
@@ -136,20 +89,14 @@ pub fn adjustment_plan_for_series(
     }
 
     if provider_adjusted_rows == 0 {
-        return Ok(AdjustmentPlan::SplitAdjusted);
+        return AdjustmentPlan::SplitAdjusted;
     }
 
     if provider_adjusted_rows == emitted_rows {
-        return Ok(AdjustmentPlan::ProviderAdjusted { row_factors });
+        return AdjustmentPlan::ProviderAdjusted { row_factors };
     }
 
-    ctx.repaired_data(
-        "candle_adjustment",
-        None,
-        "ignored sparse chart.indicators.adjclose and used split-only adjustment for all candles",
-    )?;
-
-    Ok(AdjustmentPlan::SplitAdjusted)
+    AdjustmentPlan::SplitAdjusted
 }
 
 fn candle_capacity_upper_bound(ts: &[i64], q: &QuoteBlock) -> usize {
@@ -158,44 +105,15 @@ fn candle_capacity_upper_bound(ts: &[i64], q: &QuoteBlock) -> usize {
         .fold(ts.len(), usize::min)
 }
 
+/// The four OHLC values of a row, or `None` when one is missing or not representable as a decimal.
 fn raw_ohlc_values(
     open: Option<f64>,
     high: Option<f64>,
     low: Option<f64>,
     close: Option<f64>,
-) -> Result<(f64, f64, f64, f64), ProjectionIssue> {
-    let mut missing = Vec::with_capacity(4);
-    if open.is_none() {
-        missing.push("open");
-    }
-    if high.is_none() {
-        missing.push("high");
-    }
-    if low.is_none() {
-        missing.push("low");
-    }
-    if close.is_none() {
-        missing.push("close");
-    }
-    if !missing.is_empty() {
-        return Err(ProjectionIssue::MissingRequiredFields { fields: missing });
-    }
-
-    Ok((
-        valid_decimal_value("open", open.expect("checked above"))?,
-        valid_decimal_value("high", high.expect("checked above"))?,
-        valid_decimal_value("low", low.expect("checked above"))?,
-        valid_decimal_value("close", close.expect("checked above"))?,
-    ))
-}
-
-fn valid_decimal_value(field: &'static str, value: f64) -> Result<f64, ProjectionIssue> {
-    decimal_from_f64(value)
-        .map(|_| value)
-        .ok_or_else(|| ProjectionIssue::InvalidField {
-            field,
-            details: format!("non-finite or not representable as Decimal: {value}"),
-        })
+) -> Option<(f64, f64, f64, f64)> {
+    let valid = |value: Option<f64>| value.filter(|value| decimal_from_f64(*value).is_some());
+    Some((valid(open)?, valid(high)?, valid(low)?, valid(close)?))
 }
 
 fn candle_prices(
@@ -239,10 +157,8 @@ mod tests {
             close: vec![Some(100.0), Some(101.0)],
             volume: vec![Some(1), Some(1)],
         };
-        let mut ctx = ProjectionContext::new("history_chart", crate::core::DataQuality::BestEffort);
 
-        let plan =
-            adjustment_plan_for_series(&quote, &[Some(50.0), Some(101.0)], 2, &mut ctx).unwrap();
+        let plan = adjustment_plan_for_series(&quote, &[Some(50.0), Some(101.0)], 2);
 
         assert_eq!(
             plan.factor_for_row(0, &[1.0, 1.0]),

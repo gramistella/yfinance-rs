@@ -102,9 +102,5 @@ required-features = ["stream"]
 name = "14_polars_dataframes"
 required-features = ["dataframe"]
 
-[[example]]
-name = "16_diagnostics_audit"
-required-features = ["stream"]
-
 [profile.dev.package."*"]
 debug = "line-tables-only"

@@ -4,14 +4,12 @@ mod assemble;
 mod fetch;
 
 use crate::core::yahoo_vocab::{first_parsed_yahoo_exchange, parse_yahoo_quote_type};
-use crate::core::{
-    CallOptions, DataQuality, ProjectionContext, ProjectionIssue, YfClient, YfError, YfResponse,
-};
+use crate::core::{CallOptions, YfClient, YfError};
 use crate::core::{
     client::normalize_symbol,
     currency_resolver::{
-        CorporateActionCurrencyEvidence, CurrencyHints, CurrencyPurpose, ResolvedCurrencyUnit,
-        TradingCurrencyEvidence, project_currency_resolution,
+        CorporateActionCurrencyEvidence, CurrencyHints, ResolvedCurrency, ResolvedCurrencyUnit,
+        TradingCurrencyEvidence,
     },
 };
 use crate::history::YahooHistoryResponse;
@@ -132,20 +130,7 @@ impl HistoryBuilder {
     ///
     /// Returns a `YfError` if the network request fails or the API response cannot be parsed.
     pub async fn fetch(&self) -> Result<Vec<Candle>, YfError> {
-        Ok(self.fetch_with_diagnostics().await?.into_data())
-    }
-
-    /// Executes the request and returns candles with projection diagnostics.
-    ///
-    /// # Errors
-    ///
-    /// Returns a `YfError` if the network request fails, the API returns an error,
-    /// or strict data-quality mode rejects a projection issue.
-    pub async fn fetch_with_diagnostics(&self) -> Result<YfResponse<Vec<Candle>>, YfError> {
-        Ok(self
-            .fetch_full_with_diagnostics()
-            .await?
-            .map(|resp| resp.candles))
+        Ok(self.fetch_full_yahoo().await?.response.candles)
     }
 
     /// Executes the request and returns the full response, including candles, actions, and metadata.
@@ -170,28 +155,10 @@ impl HistoryBuilder {
         )
     )]
     pub async fn fetch_full(&self) -> Result<HistoryResponse, YfError> {
-        Ok(self.fetch_full_with_diagnostics().await?.into_data())
+        Ok(self.fetch_full_yahoo().await?.response)
     }
 
-    /// Executes the request and returns the full response with projection diagnostics.
-    ///
-    /// # Errors
-    ///
-    /// Returns a `YfError` if the network request fails, the API returns an error,
-    /// or strict data-quality mode rejects a projection issue.
-    pub async fn fetch_full_with_diagnostics(
-        &self,
-    ) -> Result<YfResponse<HistoryResponse>, YfError> {
-        Ok(self
-            .fetch_full_yahoo_with_diagnostics()
-            .await?
-            .map(|history| history.response))
-    }
-
-    pub(crate) async fn fetch_full_yahoo_with_diagnostics(
-        &self,
-    ) -> Result<YfResponse<YahooHistoryResponse>, YfError> {
-        let mut ctx = ProjectionContext::new("history_chart", self.options.data_quality());
+    pub(crate) async fn fetch_full_yahoo(&self) -> Result<YahooHistoryResponse, YfError> {
         let symbol = normalize_symbol(&self.symbol)?;
 
         // 1) Fetch and parse the /chart payload into owned blocks
@@ -215,14 +182,7 @@ impl HistoryBuilder {
         let chart_currency = fetched.meta.as_ref().and_then(|m| m.currency.as_deref());
         let has_complete_candle = has_complete_ohlc_row(&fetched.quote, fetched.ts.len());
         let currency = if has_complete_candle {
-            history_trading_currency(
-                &self.client,
-                &symbol,
-                chart_currency,
-                &self.options,
-                &mut ctx,
-            )
-            .await?
+            history_trading_currency(&self.client, &symbol, chart_currency, &self.options).await
         } else {
             None
         };
@@ -233,12 +193,11 @@ impl HistoryBuilder {
             chart_currency,
             currency.as_ref(),
             &self.options,
-            &mut ctx,
         )
-        .await?;
+        .await;
 
         let (mut actions_out, split_events) =
-            extract_actions(fetched.events.as_ref(), action_currency.as_ref(), &mut ctx)?;
+            extract_actions(fetched.events.as_ref(), action_currency.as_ref());
 
         // 3) Cumulative split factors after each bar
         let cum_split_after = cumulative_split_after(&fetched.ts, &split_events);
@@ -251,8 +210,7 @@ impl HistoryBuilder {
                 &fetched.quote,
                 &fetched.adjclose,
                 fetched.ts.len(),
-                &mut ctx,
-            )?;
+            );
             adjustment_basis = adjustment_plan.as_ref().map(AdjustmentPlan::basis);
             assemble_candles(
                 &fetched.ts,
@@ -260,18 +218,8 @@ impl HistoryBuilder {
                 adjustment_plan.as_ref(),
                 &cum_split_after,
                 currency,
-                &mut ctx,
-            )?
+            )
         } else {
-            if !has_complete_candle && has_any_ohlc_value(&fetched.quote, fetched.ts.len()) {
-                ctx.dropped_item(
-                    "candle",
-                    None,
-                    ProjectionIssue::MissingRequiredFields {
-                        fields: vec!["open", "high", "low", "close"],
-                    },
-                )?;
-            }
             Vec::new()
         };
 
@@ -279,14 +227,14 @@ impl HistoryBuilder {
         actions_out.sort_by_key(action_sort_key);
 
         // 5) Map metadata
-        let meta_out = map_meta(fetched.meta.as_ref(), &mut ctx)?;
+        let meta_out = map_meta(fetched.meta.as_ref());
         let price_hint = fetched
             .meta
             .as_ref()
             .and_then(|meta| u32::try_from(meta.price_hint?).ok());
         let price_basis = history_price_basis(adjustment_basis, &cum_split_after);
 
-        Ok(ctx.finish(YahooHistoryResponse {
+        Ok(YahooHistoryResponse {
             response: HistoryResponse {
                 candles,
                 actions: actions_out,
@@ -297,7 +245,7 @@ impl HistoryBuilder {
             price_hint,
             currency_unit: currency,
             instrument,
-        }))
+        })
     }
 }
 
@@ -309,15 +257,6 @@ fn has_complete_ohlc_row(quote: &crate::history::wire::QuoteBlock, len: usize) -
             && quote.high.get(idx).and_then(|value| *value).is_some()
             && quote.low.get(idx).and_then(|value| *value).is_some()
             && quote.close.get(idx).and_then(|value| *value).is_some()
-    })
-}
-
-fn has_any_ohlc_value(quote: &crate::history::wire::QuoteBlock, len: usize) -> bool {
-    (0..len).any(|idx| {
-        quote.open.get(idx).and_then(|value| *value).is_some()
-            || quote.high.get(idx).and_then(|value| *value).is_some()
-            || quote.low.get(idx).and_then(|value| *value).is_some()
-            || quote.close.get(idx).and_then(|value| *value).is_some()
     })
 }
 
@@ -377,13 +316,8 @@ fn history_adjustment_plan(
     quote: &crate::history::wire::QuoteBlock,
     adjclose: &[Option<f64>],
     len: usize,
-    ctx: &mut ProjectionContext,
-) -> Result<Option<AdjustmentPlan>, YfError> {
-    if auto_adjust {
-        adjustment_plan_for_series(quote, adjclose, len, ctx).map(Some)
-    } else {
-        Ok(None)
-    }
+) -> Option<AdjustmentPlan> {
+    auto_adjust.then(|| adjustment_plan_for_series(quote, adjclose, len))
 }
 
 async fn history_trading_currency(
@@ -391,34 +325,17 @@ async fn history_trading_currency(
     symbol: &str,
     chart_currency: Option<&str>,
     options: &CallOptions,
-    ctx: &mut ProjectionContext,
-) -> Result<Option<ResolvedCurrencyUnit>, YfError> {
-    let projected = project_currency_resolution(
-        ctx,
-        symbol,
-        CurrencyPurpose::Trading,
-        chart_currency,
-        client
-            .resolve_trading_currency(
-                symbol,
-                None,
-                TradingCurrencyEvidence::ChartMeta(chart_currency),
-                options,
-            )
-            .await,
-    )?;
-
-    let issue = projected.issue().cloned();
-    if let Some(currency) = projected.into_unit() {
-        return Ok(Some(currency));
-    }
-
-    ctx.dropped_item(
-        "candle",
-        None,
-        issue.unwrap_or(ProjectionIssue::CurrencyUnresolved),
-    )?;
-    Ok(None)
+) -> Option<ResolvedCurrencyUnit> {
+    client
+        .resolve_trading_currency(
+            symbol,
+            None,
+            TradingCurrencyEvidence::ChartMeta(chart_currency),
+            options,
+        )
+        .await
+        .ok()
+        .map(ResolvedCurrency::into_unit)
 }
 
 async fn action_default_currency(
@@ -428,17 +345,16 @@ async fn action_default_currency(
     chart_currency: Option<&str>,
     trading_currency: Option<&ResolvedCurrencyUnit>,
     options: &CallOptions,
-    ctx: &mut ProjectionContext,
-) -> Result<Option<ResolvedCurrencyUnit>, YfError> {
+) -> Option<ResolvedCurrencyUnit> {
     if !events_need_default_currency(events) {
-        return Ok(trading_currency.cloned());
+        return trading_currency.cloned();
     }
 
     if let Some(currency) = trading_currency {
-        return Ok(Some(currency.clone()));
+        return Some(currency.clone());
     }
 
-    match client
+    client
         .resolve_corporate_action_currency(
             symbol,
             None,
@@ -446,26 +362,8 @@ async fn action_default_currency(
             options,
         )
         .await
-    {
-        Ok(currency) => {
-            ctx.currency_resolution(symbol, CurrencyPurpose::CorporateAction, &currency)?;
-            Ok(Some(currency.into_unit()))
-        }
-        Err(err) => {
-            if ctx.policy() == DataQuality::Strict {
-                Err(err)
-            } else {
-                ctx.omitted_present_field(
-                    "chart.meta.currency",
-                    None,
-                    ProjectionIssue::ProviderError {
-                        message: err.to_string(),
-                    },
-                )?;
-                Ok(None)
-            }
-        }
-    }
+        .ok()
+        .map(ResolvedCurrency::into_unit)
 }
 
 fn events_need_default_currency(events: Option<&crate::history::wire::Events>) -> bool {
@@ -488,54 +386,26 @@ fn is_missing_currency(currency: Option<&str>) -> bool {
     currency.is_none_or(|currency| currency.trim().is_empty())
 }
 
-fn map_meta(
-    meta: Option<&MetaNode>,
-    ctx: &mut ProjectionContext,
-) -> Result<Option<HistoryMeta>, YfError> {
-    let Some(meta) = meta else {
-        return Ok(None);
-    };
+fn map_meta(meta: Option<&MetaNode>) -> Option<HistoryMeta> {
+    let meta = meta?;
 
-    let timezone = parse_history_timezone(meta, ctx)?;
-
-    Ok(Some(HistoryMeta {
-        timezone,
+    Some(HistoryMeta {
+        timezone: parse_history_timezone(meta),
         utc_offset_seconds: meta.gmtoffset,
-    }))
+    })
 }
 
-fn parse_history_timezone(
-    meta: &MetaNode,
-    ctx: &mut ProjectionContext,
-) -> Result<Option<Tz>, YfError> {
-    for (path, field, value) in [
-        (
-            "chart.meta.exchangeTimezoneName",
-            "exchangeTimezoneName",
-            meta.exchange_timezone_name.as_deref(),
-        ),
-        ("chart.meta.timezone", "timezone", meta.timezone.as_deref()),
-    ] {
-        let Some(timezone) = value.map(str::trim).filter(|timezone| !timezone.is_empty()) else {
-            continue;
-        };
-
-        match timezone.parse::<Tz>() {
-            Ok(timezone) => return Ok(Some(timezone)),
-            Err(err) => {
-                ctx.omitted_present_field(
-                    path,
-                    meta.symbol.as_deref(),
-                    ProjectionIssue::InvalidField {
-                        field,
-                        details: err.to_string(),
-                    },
-                )?;
-            }
-        }
-    }
-
-    Ok(None)
+/// The first parsable timezone of `exchangeTimezoneName` then `timezone`.
+fn parse_history_timezone(meta: &MetaNode) -> Option<Tz> {
+    [
+        meta.exchange_timezone_name.as_deref(),
+        meta.timezone.as_deref(),
+    ]
+    .into_iter()
+    .flatten()
+    .map(str::trim)
+    .filter(|timezone| !timezone.is_empty())
+    .find_map(|timezone| timezone.parse::<Tz>().ok())
 }
 
 fn history_instrument_from_meta(

@@ -4,8 +4,8 @@ use serde_json::json;
 use std::time::Duration;
 use url::Url;
 use yfinance_rs::{
-    CacheMode, EquityQuery, PredefinedScreener, ProjectionIssue, Region, ScreenerBuilder,
-    YahooExchangeCode, YfClient, YfError, YfWarning, equity_fields,
+    CacheMode, EquityQuery, PredefinedScreener, Region, ScreenerBuilder, YahooExchangeCode,
+    YfClient, YfError, equity_fields,
 };
 
 fn fixture(endpoint: &str, key: &str) -> String {
@@ -205,7 +205,7 @@ async fn predefined_screener_regular_market_volume_accepts_numeric_string() {
 }
 
 #[tokio::test]
-async fn predefined_screener_with_diagnostics_reports_invalid_currency_for_present_price() {
+async fn predefined_screener_omits_price_when_currency_is_invalid() {
     let server = MockServer::start();
     let body = r#"{
       "finance": {
@@ -245,28 +245,17 @@ async fn predefined_screener_with_diagnostics_reports_invalid_currency_for_prese
     let response = ScreenerBuilder::predefined(&client, PredefinedScreener::DayGainers)
         .predefined_screener_base(base)
         .cache_mode(CacheMode::Bypass)
-        .fetch_with_diagnostics()
+        .fetch()
         .await
         .unwrap();
 
     mock.assert();
-    assert!(response.data.results[0].price.is_none());
-    assert!(response.data.results[0].market_cap.is_none());
-    assert!(response.diagnostics.warnings.iter().any(|warning| {
-        matches!(
-            warning,
-            YfWarning::OmittedPresentField {
-                endpoint: "screener",
-                path: "regularMarketPrice",
-                key: Some(key),
-                reason: ProjectionIssue::InvalidCurrency { code },
-            } if key == "BADCUR" && code == "!!!"
-        )
-    }));
+    assert!(response.results[0].price.is_none());
+    assert!(response.results[0].market_cap.is_none());
 }
 
 #[tokio::test]
-async fn screener_yahoo_exchange_codes_normalize_without_diagnostics() {
+async fn screener_yahoo_exchange_codes_normalize() {
     let server = MockServer::start();
     let body = r#"{
       "finance": {
@@ -304,14 +293,15 @@ async fn screener_yahoo_exchange_codes_normalize_without_diagnostics() {
     ))
     .unwrap();
     let response = ScreenerBuilder::predefined(&client, PredefinedScreener::DayGainers)
-        .predefined_screener_base(base.clone())
+        .predefined_screener_base(base)
         .cache_mode(CacheMode::Bypass)
-        .fetch_with_diagnostics()
+        .fetch()
         .await
         .unwrap();
 
+    mock.assert();
     assert_eq!(
-        response.data.results[0]
+        response.results[0]
             .exchange
             .as_ref()
             .map(std::string::ToString::to_string)
@@ -319,20 +309,9 @@ async fn screener_yahoo_exchange_codes_normalize_without_diagnostics() {
         Some("NASDAQ")
     );
     assert_eq!(
-        response.data.results[0].yahoo_exchange,
+        response.results[0].yahoo_exchange,
         Some(YahooExchangeCode::Ngm)
     );
-    assert!(response.diagnostics.warnings.is_empty());
-
-    ScreenerBuilder::predefined(&client, PredefinedScreener::DayGainers)
-        .predefined_screener_base(base)
-        .cache_mode(CacheMode::Bypass)
-        .strict()
-        .fetch()
-        .await
-        .unwrap();
-
-    mock.assert_calls(2);
 }
 
 #[tokio::test]
@@ -379,39 +358,17 @@ async fn malformed_screener_optional_field_is_omitted_without_losing_result() {
     ))
     .unwrap();
     let response = ScreenerBuilder::predefined(&client, PredefinedScreener::DayGainers)
-        .predefined_screener_base(base.clone())
+        .predefined_screener_base(base)
         .cache_mode(CacheMode::Bypass)
-        .fetch_with_diagnostics()
+        .fetch()
         .await
         .unwrap();
 
-    assert_eq!(response.data.results.len(), 2);
-    assert_eq!(response.data.results[0].symbol.as_deref(), Some("BADQUOTE"));
-    assert!(response.data.results[0].price.is_none());
-    assert_eq!(response.data.results[1].symbol.as_deref(), Some("AAPL"));
-    assert!(response.diagnostics.warnings.iter().any(|warning| matches!(
-        warning,
-        YfWarning::OmittedPresentField {
-            endpoint: "screener",
-            path: "regularMarketPrice",
-            key: Some(key),
-            reason: ProjectionIssue::InvalidField {
-                field: "regularMarketPrice",
-                ..
-            },
-        } if key == "BADQUOTE"
-    )));
-
-    let err = ScreenerBuilder::predefined(&client, PredefinedScreener::DayGainers)
-        .predefined_screener_base(base)
-        .cache_mode(CacheMode::Bypass)
-        .strict()
-        .fetch()
-        .await
-        .unwrap_err();
-
-    mock.assert_calls(2);
-    assert!(matches!(err, YfError::DataQuality(_)));
+    mock.assert();
+    assert_eq!(response.results.len(), 2);
+    assert_eq!(response.results[0].symbol.as_deref(), Some("BADQUOTE"));
+    assert!(response.results[0].price.is_none());
+    assert_eq!(response.results[1].symbol.as_deref(), Some("AAPL"));
 }
 
 #[tokio::test]

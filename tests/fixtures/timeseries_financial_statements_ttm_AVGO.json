@@ -1,0 +1,747 @@
+{
+  "timeseries": {
+    "error": null,
+    "result": [
+      {
+        "EQIEA_TTM": [
+          {
+            "asOfDate": "2026-07-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQIEA",
+            "periodType": "TTM",
+            "restatedValue": {
+              "fmt": "43.24B",
+              "raw": 43237000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "AVGO"
+          ],
+          "type": [
+            "EQIEA_TTM"
+          ]
+        },
+        "timestamp": [
+          1785456000
+        ]
+      },
+      {
+        "EQ7WE_TTM": [
+          {
+            "asOfDate": "2026-07-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ7WE",
+            "periodType": "TTM",
+            "restatedValue": {
+              "fmt": "38.27B",
+              "raw": 38265000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "AVGO"
+          ],
+          "type": [
+            "EQ7WE_TTM"
+          ]
+        },
+        "timestamp": [
+          1785456000
+        ]
+      },
+      {
+        "EQT07_TTM": [
+          {
+            "asOfDate": "2026-07-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQT07",
+            "periodType": "TTM",
+            "restatedValue": {
+              "fmt": "89.10B",
+              "raw": 89104000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "AVGO"
+          ],
+          "type": [
+            "EQT07_TTM"
+          ]
+        },
+        "timestamp": [
+          1785456000
+        ]
+      },
+      {
+        "EQ4ZG_TTM": [
+          {
+            "asOfDate": "2026-07-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ4ZG",
+            "periodType": "TTM",
+            "restatedValue": {
+              "fmt": "0.05",
+              "raw": 0.054461
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "AVGO"
+          ],
+          "type": [
+            "EQ4ZG_TTM"
+          ]
+        },
+        "timestamp": [
+          1785456000
+        ]
+      },
+      {
+        "EQYWG_TTM": [
+          {
+            "asOfDate": "2026-07-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQYWG",
+            "periodType": "TTM",
+            "restatedValue": {
+              "fmt": "-4.18B",
+              "raw": -4177000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "AVGO"
+          ],
+          "type": [
+            "EQYWG_TTM"
+          ]
+        },
+        "timestamp": [
+          1785456000
+        ]
+      },
+      {
+        "EQ8Y4_TTM": [
+          {
+            "asOfDate": "2026-07-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ8Y4",
+            "periodType": "TTM",
+            "restatedValue": {
+              "fmt": "-27.83B",
+              "raw": -27827000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "AVGO"
+          ],
+          "type": [
+            "EQ8Y4_TTM"
+          ]
+        },
+        "timestamp": [
+          1785456000
+        ]
+      },
+      {
+        "EQWH1_TTM": [
+          {
+            "asOfDate": "2026-07-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQWH1",
+            "periodType": "TTM",
+            "restatedValue": {
+              "fmt": "-11.84B",
+              "raw": -11836000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "AVGO"
+          ],
+          "type": [
+            "EQWH1_TTM"
+          ]
+        },
+        "timestamp": [
+          1785456000
+        ]
+      },
+      {
+        "EQ41Y_TTM": [
+          {
+            "asOfDate": "2026-07-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ41Y",
+            "periodType": "TTM",
+            "restatedValue": {
+              "fmt": "8.76B",
+              "raw": 8764000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "AVGO"
+          ],
+          "type": [
+            "EQ41Y_TTM"
+          ]
+        },
+        "timestamp": [
+          1785456000
+        ]
+      },
+      {
+        "EQHQA_TTM": [
+          {
+            "asOfDate": "2026-07-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQHQA",
+            "periodType": "TTM",
+            "restatedValue": {
+              "fmt": "48.34B",
+              "raw": 48345000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "AVGO"
+          ],
+          "type": [
+            "EQHQA_TTM"
+          ]
+        },
+        "timestamp": [
+          1785456000
+        ]
+      },
+      {
+        "EQQWX_TTM": [
+          {
+            "asOfDate": "2026-07-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQQWX",
+            "periodType": "TTM",
+            "restatedValue": {
+              "fmt": "43.24B",
+              "raw": 43238000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "AVGO"
+          ],
+          "type": [
+            "EQQWX_TTM"
+          ]
+        },
+        "timestamp": [
+          1785456000
+        ]
+      },
+      {
+        "EQTCY_TTM": [
+          {
+            "asOfDate": "2025-10-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQTCY",
+            "periodType": "TTM",
+            "restatedValue": {
+              "fmt": "347.00M",
+              "raw": 347000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "AVGO"
+          ],
+          "type": [
+            "EQTCY_TTM"
+          ]
+        },
+        "timestamp": [
+          1761868800
+        ]
+      },
+      {
+        "EQ2LG_TTM": [
+          {
+            "asOfDate": "2026-07-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ2LG",
+            "periodType": "TTM",
+            "restatedValue": {
+              "fmt": "8.48B",
+              "raw": 8482000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "AVGO"
+          ],
+          "type": [
+            "EQ2LG_TTM"
+          ]
+        },
+        "timestamp": [
+          1785456000
+        ]
+      },
+      {
+        "EQGH5_TTM": [
+          {
+            "asOfDate": "2026-07-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQGH5",
+            "periodType": "TTM",
+            "restatedValue": {
+              "fmt": "38.27B",
+              "raw": 38265000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "AVGO"
+          ],
+          "type": [
+            "EQGH5_TTM"
+          ]
+        },
+        "timestamp": [
+          1785456000
+        ]
+      },
+      {
+        "EQAKX_TTM": [
+          {
+            "asOfDate": "2026-07-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQAKX",
+            "periodType": "TTM",
+            "restatedValue": {
+              "fmt": "9.09B",
+              "raw": 9086000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "AVGO"
+          ],
+          "type": [
+            "EQAKX_TTM"
+          ]
+        },
+        "timestamp": [
+          1785456000
+        ]
+      },
+      {
+        "EQUVT_TTM": [
+          {
+            "asOfDate": "2026-07-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQUVT",
+            "periodType": "TTM",
+            "restatedValue": {
+              "fmt": "38.27B",
+              "raw": 38265000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "AVGO"
+          ],
+          "type": [
+            "EQUVT_TTM"
+          ]
+        },
+        "timestamp": [
+          1785456000
+        ]
+      },
+      {
+        "EQVHZ_TTM": [
+          {
+            "asOfDate": "2026-07-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQVHZ",
+            "periodType": "TTM",
+            "restatedValue": {
+              "fmt": "38.27B",
+              "raw": 38265000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "AVGO"
+          ],
+          "type": [
+            "EQVHZ_TTM"
+          ]
+        },
+        "timestamp": [
+          1785456000
+        ]
+      },
+      {
+        "EQNHK_TTM": [
+          {
+            "asOfDate": "2026-07-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQNHK",
+            "periodType": "TTM",
+            "restatedValue": {
+              "fmt": "494.83M",
+              "raw": 494832646.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "AVGO"
+          ],
+          "type": [
+            "EQNHK_TTM"
+          ]
+        },
+        "timestamp": [
+          1785456000
+        ]
+      },
+      {
+        "EQ46Q_TTM": [
+          {
+            "asOfDate": "2026-07-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ46Q",
+            "periodType": "TTM",
+            "restatedValue": {
+              "fmt": "61.28B",
+              "raw": 61277000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "AVGO"
+          ],
+          "type": [
+            "EQ46Q_TTM"
+          ]
+        },
+        "timestamp": [
+          1785456000
+        ]
+      },
+      {
+        "EQYDI_TTM": [
+          {
+            "asOfDate": "2026-07-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQYDI",
+            "periodType": "TTM",
+            "restatedValue": {
+              "fmt": "-2.20B",
+              "raw": -2204000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "AVGO"
+          ],
+          "type": [
+            "EQYDI_TTM"
+          ]
+        },
+        "timestamp": [
+          1785456000
+        ]
+      },
+      {
+        "EQC28_TTM": [
+          {
+            "asOfDate": "2026-07-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQC28",
+            "periodType": "TTM",
+            "restatedValue": {
+              "fmt": "-3.12B",
+              "raw": -3116000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "AVGO"
+          ],
+          "type": [
+            "EQC28_TTM"
+          ]
+        },
+        "timestamp": [
+          1785456000
+        ]
+      },
+      {
+        "EQAFC_TTM": [
+          {
+            "asOfDate": "2026-07-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQAFC",
+            "periodType": "TTM",
+            "restatedValue": {
+              "fmt": "4.89B",
+              "raw": 4885250028.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "AVGO"
+          ],
+          "type": [
+            "EQAFC_TTM"
+          ]
+        },
+        "timestamp": [
+          1785456000
+        ]
+      },
+      {
+        "meta": {
+          "symbol": [
+            "AVGO"
+          ],
+          "type": [
+            "EQFK8_TTM"
+          ]
+        }
+      },
+      {
+        "meta": {
+          "symbol": [
+            "AVGO"
+          ],
+          "type": [
+            "EQDM0_TTM"
+          ]
+        }
+      },
+      {
+        "EQXNQ_TTM": [
+          {
+            "asOfDate": "2026-07-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQXNQ",
+            "periodType": "TTM",
+            "restatedValue": {
+              "fmt": "-11.30B",
+              "raw": -11305000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "AVGO"
+          ],
+          "type": [
+            "EQXNQ_TTM"
+          ]
+        },
+        "timestamp": [
+          1785456000
+        ]
+      },
+      {
+        "EQB2X_TTM": [
+          {
+            "asOfDate": "2026-07-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQB2X",
+            "periodType": "TTM",
+            "restatedValue": {
+              "fmt": "-8.45B",
+              "raw": -8450000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "AVGO"
+          ],
+          "type": [
+            "EQB2X_TTM"
+          ]
+        },
+        "timestamp": [
+          1785456000
+        ]
+      },
+      {
+        "EQ9RO_TTM": [
+          {
+            "asOfDate": "2026-07-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ9RO",
+            "periodType": "TTM",
+            "restatedValue": {
+              "fmt": "40.65B",
+              "raw": 40653000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "AVGO"
+          ],
+          "type": [
+            "EQ9RO_TTM"
+          ]
+        },
+        "timestamp": [
+          1785456000
+        ]
+      },
+      {
+        "EQJ61_TTM": [
+          {
+            "asOfDate": "2025-10-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQJ61",
+            "periodType": "TTM",
+            "restatedValue": {
+              "fmt": "0.00",
+              "raw": 0.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "AVGO"
+          ],
+          "type": [
+            "EQJ61_TTM"
+          ]
+        },
+        "timestamp": [
+          1761868800
+        ]
+      },
+      {
+        "EQUZ0_TTM": [
+          {
+            "asOfDate": "2026-07-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQUZ0",
+            "periodType": "TTM",
+            "restatedValue": {
+              "fmt": "1.25B",
+              "raw": 1250000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "AVGO"
+          ],
+          "type": [
+            "EQUZ0_TTM"
+          ]
+        },
+        "timestamp": [
+          1785456000
+        ]
+      },
+      {
+        "EQ2GM_TTM": [
+          {
+            "asOfDate": "2026-07-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQ2GM",
+            "periodType": "TTM",
+            "restatedValue": {
+              "fmt": "-2.98B",
+              "raw": -2983000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "AVGO"
+          ],
+          "type": [
+            "EQ2GM_TTM"
+          ]
+        },
+        "timestamp": [
+          1785456000
+        ]
+      },
+      {
+        "EQQUA_TTM": [
+          {
+            "asOfDate": "2026-07-31",
+            "currencyCode": "USD",
+            "dataIdV2": "EQQUA",
+            "periodType": "TTM",
+            "restatedValue": {
+              "fmt": "-12.08B",
+              "raw": -12078000000.0
+            }
+          }
+        ],
+        "meta": {
+          "symbol": [
+            "AVGO"
+          ],
+          "type": [
+            "EQQUA_TTM"
+          ]
+        },
+        "timestamp": [
+          1785456000
+        ]
+      },
+      {
+        "meta": {
+          "symbol": [
+            "AVGO"
+          ],
+          "type": [
+            "EQX6C_TTM"
+          ]
+        }
+      },
+      {
+        "meta": {
+          "symbol": [
+            "AVGO"
+          ],
+          "type": [
+            "EQR84_TTM"
+          ]
+        }
+      }
+    ]
+  }
+}

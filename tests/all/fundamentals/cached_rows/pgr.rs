@@ -236,10 +236,10 @@ pub(super) const INCOME_QUARTERLY: Case = Case {
     ],
 };
 
-pub(super) const INCOME_TRAILING: Case = Case {
+pub(super) const INCOME_TTM: Case = Case {
     symbol: "PGR",
     statement: Statement::Income,
-    period: Period::Trailing,
+    period: Period::Ttm,
     currency: "USD",
     cached: &[Row {
         period: "2026-09-30",
@@ -691,10 +691,10 @@ pub(super) const CASH_FLOW_QUARTERLY: Case = Case {
     dropped_periods: &[],
 };
 
-pub(super) const CASH_FLOW_TRAILING: Case = Case {
+pub(super) const CASH_FLOW_TTM: Case = Case {
     symbol: "PGR",
     statement: Statement::CashFlow,
-    period: Period::Trailing,
+    period: Period::Ttm,
     currency: "USD",
     cached: &[Row {
         period: "2026-09-30",

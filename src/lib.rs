@@ -168,9 +168,8 @@ pub mod ticker;
 
 // Core types that are provider-specific
 pub use core::{
-    Backoff, CacheEndpoint, CacheMode, DataQuality, HistoryRequest, HistoryService,
-    ProjectionIssue, RetryConfig, YfClient, YfClientBuilder, YfCurrencyInference,
-    YfCurrencyPurpose, YfDiagnostics, YfError, YfResponse, YfWarning,
+    Backoff, CacheEndpoint, CacheMode, HistoryRequest, HistoryService, RetryConfig, YfClient,
+    YfClientBuilder, YfError,
 };
 
 /// `DataFrame` conversion traits re-exported from `paft`.
@@ -186,17 +185,16 @@ pub use dataframe::{Columnar, Decimal128Encode, ToDataFrame, ToDataFrameVec};
 pub use analysis::AnalysisBuilder;
 pub use download::{DownloadAdjustment, DownloadBuilder, DownloadConcurrency};
 pub use esg::EsgBuilder;
-pub use fundamentals::FundamentalsBuilder;
+pub use fundamentals::{FinancialStatementRows, FundamentalsBuilder, StatementPeriod};
 pub use history::HistoryBuilder;
 pub use holders::HoldersBuilder;
 pub use news::{NewsBuilder, NewsTab};
-pub use quote::{QuotesBuilder, quotes, quotes_with_diagnostics};
+pub use quote::{QuotesBuilder, quotes};
 pub use screener::{
     EquityQuery, EquitySector, EtfCategory, EtfQuery, FundCategory, FundQuery, PercentPoints,
     PredefinedScreener, Rating, Region, ResultOffset, ScreenerBuilder, ScreenerCount,
     ScreenerNumber, ScreenerQuery, ScreenerResponse, ScreenerResult, SortDirection,
     YahooExchangeCode, YahooQuoteType, equity_fields, etf_fields, fund_fields, screen,
-    screen_with_diagnostics,
 };
 pub use search::{SearchBuilder, search};
 #[cfg(feature = "stream")]

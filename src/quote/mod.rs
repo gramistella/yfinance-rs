@@ -1,6 +1,4 @@
-use crate::core::{
-    CallOptions, ProjectionContext, Quote, YfClient, YfError, YfResponse, quotes as core_quotes,
-};
+use crate::core::{CallOptions, Quote, YfClient, YfError, quotes as core_quotes};
 
 /// Fetches quotes for multiple symbols.
 ///
@@ -14,26 +12,6 @@ where
     S: Into<String>,
 {
     QuotesBuilder::new(client).symbols(symbols).fetch().await
-}
-
-/// Fetches quotes for multiple symbols with projection diagnostics.
-///
-/// # Errors
-///
-/// Returns `YfError` if the network request fails, the response cannot be parsed,
-/// or strict data-quality mode rejects a projection issue.
-pub async fn quotes_with_diagnostics<I, S>(
-    client: &YfClient,
-    symbols: I,
-) -> Result<YfResponse<Vec<Quote>>, YfError>
-where
-    I: IntoIterator<Item = S>,
-    S: Into<String>,
-{
-    QuotesBuilder::new(client)
-        .symbols(symbols)
-        .fetch_with_diagnostics()
-        .await
 }
 
 /// A builder for fetching quotes for one or more symbols.
@@ -54,9 +32,7 @@ impl QuotesBuilder {
         }
     }
 
-    crate::core::impl_call_option_setters!(
-        strict_doc = "Fails when Yahoo quote data cannot be projected losslessly."
-    );
+    crate::core::impl_call_option_setters!();
 
     /// Replaces the current list of symbols with a new list.
     #[must_use]
@@ -83,18 +59,6 @@ impl QuotesBuilder {
     /// Returns `YfError` if no symbols were provided, the network request fails,
     /// the response cannot be parsed, or data for the symbols is not available.
     pub async fn fetch(&self) -> Result<Vec<crate::core::Quote>, crate::core::YfError> {
-        Ok(self.fetch_with_diagnostics().await?.into_data())
-    }
-
-    /// Fetches the quotes for the configured symbols with projection diagnostics.
-    ///
-    /// # Errors
-    ///
-    /// Returns `YfError` if no symbols were provided, the network request fails,
-    /// the response cannot be parsed, or strict data-quality mode rejects a projection issue.
-    pub async fn fetch_with_diagnostics(
-        &self,
-    ) -> Result<YfResponse<Vec<crate::core::Quote>>, crate::core::YfError> {
         if self.symbols.is_empty() {
             return Err(crate::core::YfError::InvalidParams(
                 "symbols list cannot be empty".into(),
@@ -104,22 +68,11 @@ impl QuotesBuilder {
         let symbol_slices: Vec<&str> = self.symbols.iter().map(AsRef::as_ref).collect();
         let results =
             core_quotes::fetch_v7_quote_values(&self.client, &symbol_slices, &self.options).await?;
+        let nodes = core_quotes::quote_nodes_from_values(&self.client, &symbol_slices, results);
 
-        let mut ctx = ProjectionContext::new("quotes", self.options.data_quality());
-        core_quotes::report_missing_requested_quote_values(&symbol_slices, &results, &mut ctx)?;
-        let nodes = core_quotes::quote_nodes_from_values_with_context(
-            &self.client,
-            &symbol_slices,
-            results,
-            &mut ctx,
-        )?;
-        let mut quotes = Vec::with_capacity(nodes.len());
-        for result in nodes {
-            if let Some(quote) = result.to_quote_item_with_context(&mut ctx)? {
-                quotes.push(quote);
-            }
-        }
-
-        Ok(ctx.finish(quotes))
+        Ok(nodes
+            .iter()
+            .filter_map(crate::core::quotes::V7QuoteNode::to_quote_item)
+            .collect())
     }
 }

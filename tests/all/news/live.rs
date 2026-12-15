@@ -1,4 +1,4 @@
-use crate::common::{assert_fields_parse, live_or_record_enabled};
+use crate::common::live_or_record_enabled;
 use yfinance_rs::{NewsTab, Ticker, YfClient};
 
 /// Shape check for the news endpoint. With `YF_RECORD=1` it records the
@@ -14,14 +14,8 @@ async fn live_news_smoke_and_or_record() {
     let ticker = Ticker::new(&client, "AAPL");
 
     for tab in [NewsTab::News, NewsTab::PressReleases] {
-        let news = ticker
-            .news_builder()
-            .tab(tab)
-            .fetch_with_diagnostics()
-            .await
-            .unwrap();
-        assert_fields_parse("news", &news.diagnostics);
-        let article = news.data.first().expect("AAPL news articles");
+        let news = ticker.news_builder().tab(tab).fetch().await.unwrap();
+        let article = news.first().expect("AAPL news articles");
         assert!(!article.uuid.is_empty());
         assert!(!article.title.is_empty());
         assert!(article.published_at.timestamp() > 1_000_000_000);

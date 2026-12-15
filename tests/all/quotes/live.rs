@@ -1,4 +1,4 @@
-use crate::common::{assert_fields_parse, live_or_record_enabled};
+use crate::common::live_or_record_enabled;
 use yfinance_rs::{QuotesBuilder, YfClient};
 
 /// Shape check for a batch quote v7 request. With `YF_RECORD=1` it records
@@ -12,15 +12,13 @@ async fn record_multi_quotes_live() {
     }
 
     let client = YfClient::builder().build().unwrap();
-    let response = QuotesBuilder::new(&client)
+    let quotes = QuotesBuilder::new(&client)
         .symbols(["AAPL", "MSFT"])
-        .fetch_with_diagnostics()
+        .fetch()
         .await
         .unwrap();
 
-    assert_fields_parse("batch quote v7", &response.diagnostics);
-    let mut symbols: Vec<_> = response
-        .data
+    let mut symbols: Vec<_> = quotes
         .iter()
         .map(|q| q.instrument.symbol.as_str())
         .collect();

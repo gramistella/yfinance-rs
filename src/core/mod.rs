@@ -11,13 +11,13 @@ pub(crate) mod call_options;
 pub mod client;
 pub(crate) mod currency;
 pub(crate) mod currency_resolver;
-/// Provider projection diagnostics.
-pub mod diagnostics;
 /// The primary error type (`YfError`) for the crate.
 pub mod error;
 pub(crate) mod logging;
 /// Shared data models used across multiple API modules (e.g., `Quote`, `Candle`).
 pub mod models;
+/// Helpers for reading Yahoo wire values into `paft` types.
+pub(crate) mod projection;
 pub(crate) mod quotes;
 pub(crate) mod quotesummary;
 pub(crate) mod redaction;
@@ -43,11 +43,6 @@ pub(crate) mod net;
 // convenient re-exports so most code can just `use crate::core::YfClient`
 pub(crate) use call_options::{CallOptions, impl_call_option_setters};
 pub use client::{Backoff, CacheEndpoint, CacheMode, RetryConfig, YfClient, YfClientBuilder};
-pub(crate) use diagnostics::ProjectionContext;
-pub use diagnostics::{
-    DataQuality, ProjectionIssue, YfCurrencyInference, YfCurrencyPurpose, YfDiagnostics,
-    YfResponse, YfWarning,
-};
 pub use error::YfError;
 pub use models::{
     Action, AdjustmentAnchor, AdjustmentMethod, Candle, CorporateActionAdjustmentCause,

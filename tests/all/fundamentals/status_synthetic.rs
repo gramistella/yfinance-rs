@@ -3,10 +3,10 @@ use std::time::Duration;
 use httpmock::{Method::GET, MockServer};
 use paft::money::{Currency, IsoCurrency};
 use url::Url;
-use yfinance_rs::{FundamentalsBuilder, ProjectionIssue, Ticker, YfClient, YfError, YfWarning};
+use yfinance_rs::{FundamentalsBuilder, StatementPeriod, Ticker, YfClient, YfError};
 
 #[tokio::test]
-async fn missing_earnings_module_is_provider_unavailable() {
+async fn missing_earnings_module_gives_empty_earnings() {
     let server = MockServer::start();
     let sym = "NOEARN";
 
@@ -28,33 +28,15 @@ async fn missing_earnings_module_is_provider_unavailable() {
         .build()
         .unwrap();
 
-    let response = FundamentalsBuilder::new(&client, sym)
-        .earnings_with_diagnostics(None)
+    let earnings = FundamentalsBuilder::new(&client, sym)
+        .earnings(None)
         .await
         .unwrap();
 
-    assert!(response.data.yearly.is_empty());
-    assert!(response.data.quarterly.is_empty());
-    assert!(response.data.quarterly_eps.is_empty());
-    assert!(matches!(
-        response.diagnostics.warnings.first(),
-        Some(YfWarning::ProviderFeatureUnavailable {
-            feature: "earnings",
-            reason: ProjectionIssue::ProviderUnavailable {
-                feature: "earnings"
-            },
-            ..
-        })
-    ));
-
-    let err = FundamentalsBuilder::new(&client, sym)
-        .strict()
-        .earnings(None)
-        .await
-        .unwrap_err();
-
-    mock.assert_calls(2);
-    assert!(matches!(err, YfError::DataQuality(_)));
+    mock.assert();
+    assert!(earnings.yearly.is_empty());
+    assert!(earnings.quarterly.is_empty());
+    assert!(earnings.quarterly_eps.is_empty());
 }
 
 #[tokio::test]
@@ -398,7 +380,7 @@ async fn fundamentals_timeseries_yahoo_error_returns_api_error() {
         .unwrap();
 
     let err = Ticker::new(&client, sym)
-        .income_stmt(None)
+        .financial_statements(StatementPeriod::Annual, None)
         .await
         .unwrap_err();
 
@@ -512,7 +494,7 @@ async fn fundamentals_timeseries_missing_result_is_missing_data() {
 }
 
 #[tokio::test]
-async fn malformed_timeseries_value_is_reported_without_dropping_valid_periods() {
+async fn malformed_timeseries_value_does_not_drop_valid_periods() {
     let server = MockServer::start();
     let sym = "BADVALUE";
 
@@ -568,45 +550,26 @@ async fn malformed_timeseries_value_is_reported_without_dropping_valid_periods()
         .build()
         .unwrap();
 
-    let response = FundamentalsBuilder::new(&client, sym)
-        .income_statement_with_diagnostics(false, None)
+    let rows = FundamentalsBuilder::new(&client, sym)
+        .financial_statements(StatementPeriod::Annual, None)
         .await
-        .unwrap();
+        .unwrap()
+        .income_statement;
 
-    assert_eq!(response.data.len(), 1);
-    assert_eq!(response.data[0].period.to_string(), "2025-01-01");
+    mock.assert();
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].period.to_string(), "2025-01-01");
     assert_eq!(
-        response.data[0]
+        rows[0]
             .total_revenue
             .as_ref()
             .map(paft::money::Money::currency),
         Some(&Currency::Iso(IsoCurrency::USD))
     );
-    assert!(response.diagnostics.warnings.iter().any(|warning| matches!(
-        warning,
-        YfWarning::OmittedPresentField {
-            path: "timeseries.restatedValue",
-            key: Some(key),
-            reason: ProjectionIssue::InvalidField {
-                field: "restatedValue",
-                ..
-            },
-            ..
-        } if key == "EQT07_12M@2024-01-01"
-    )));
-
-    let err = FundamentalsBuilder::new(&client, sym)
-        .strict()
-        .income_statement(false, None)
-        .await
-        .unwrap_err();
-
-    mock.assert_calls(2);
-    assert!(matches!(err, YfError::DataQuality(_)));
 }
 
 #[tokio::test]
-async fn malformed_calendar_dates_are_reported_as_projection_loss() {
+async fn calendar_omits_out_of_range_dates() {
     let server = MockServer::start();
     let sym = "BADCAL";
 
@@ -646,41 +609,19 @@ async fn malformed_calendar_dates_are_reported_as_projection_loss() {
         .build()
         .unwrap();
 
-    let response = FundamentalsBuilder::new(&client, sym)
-        .calendar_with_diagnostics()
+    let calendar = FundamentalsBuilder::new(&client, sym)
+        .calendar()
         .await
         .unwrap();
 
     mock.assert();
-    assert_eq!(response.data.earnings_dates.len(), 1);
-    assert!(response.data.ex_dividend_date.is_none());
-    assert!(response.data.dividend_payment_date.is_some());
-    assert!(response.diagnostics.warnings.iter().any(|warning| matches!(
-        warning,
-        YfWarning::DroppedItem {
-            item: "calendar_earnings_date",
-            reason: ProjectionIssue::InvalidField {
-                field: "earningsDate",
-                ..
-            },
-            ..
-        }
-    )));
-    assert!(response.diagnostics.warnings.iter().any(|warning| matches!(
-        warning,
-        YfWarning::OmittedPresentField {
-            path: "calendarEvents.exDividendDate",
-            reason: ProjectionIssue::InvalidField {
-                field: "exDividendDate",
-                ..
-            },
-            ..
-        }
-    )));
+    assert_eq!(calendar.earnings_dates.len(), 1);
+    assert!(calendar.ex_dividend_date.is_none());
+    assert!(calendar.dividend_payment_date.is_some());
 }
 
 #[tokio::test]
-async fn calendar_wrong_type_optional_date_is_diagnostic_not_json() {
+async fn calendar_omits_wrong_type_optional_date() {
     let server = MockServer::start();
     let sym = "BADCALTYPE";
 
@@ -717,84 +658,19 @@ async fn calendar_wrong_type_optional_date_is_diagnostic_not_json() {
         .build()
         .unwrap();
 
-    let response = FundamentalsBuilder::new(&client, sym)
-        .calendar_with_diagnostics()
-        .await
-        .unwrap();
-
-    assert_eq!(response.data.earnings_dates.len(), 1);
-    assert!(response.data.ex_dividend_date.is_none());
-    assert!(response.data.dividend_payment_date.is_some());
-    assert!(response.diagnostics.warnings.iter().any(|warning| matches!(
-        warning,
-        YfWarning::OmittedPresentField {
-            path: "calendarEvents.exDividendDate",
-            reason: ProjectionIssue::InvalidField {
-                field: "exDividendDate",
-                ..
-            },
-            ..
-        }
-    )));
-
-    let err = FundamentalsBuilder::new(&client, sym)
-        .strict()
+    let calendar = FundamentalsBuilder::new(&client, sym)
         .calendar()
         .await
-        .unwrap_err();
-
-    mock.assert_calls(2);
-    assert!(matches!(err, YfError::DataQuality(_)));
-}
-
-#[tokio::test]
-async fn strict_calendar_errors_on_malformed_date() {
-    let server = MockServer::start();
-    let sym = "BADCAL";
-
-    let mock = server.mock(|when, then| {
-        when.method(GET)
-            .path(format!("/v10/finance/quoteSummary/{sym}"))
-            .query_param("modules", "calendarEvents")
-            .query_param("crumb", "crumb");
-        then.status(200)
-            .header("content-type", "application/json")
-            .body(
-                r#"{
-                  "quoteSummary": {
-                    "result": [{
-                      "calendarEvents": {
-                        "earnings": {
-                          "earningsDate": [{ "raw": 9223372036854775807 }]
-                        }
-                      }
-                    }],
-                    "error": null
-                  }
-                }"#,
-            );
-    });
-
-    let client = YfClient::builder()
-        .base_quote_api(
-            Url::parse(&format!("{}/v10/finance/quoteSummary/", server.base_url())).unwrap(),
-        )
-        ._preauth("cookie", "crumb")
-        .build()
         .unwrap();
-
-    let err = FundamentalsBuilder::new(&client, sym)
-        .strict()
-        .calendar()
-        .await
-        .unwrap_err();
 
     mock.assert();
-    assert!(matches!(err, YfError::DataQuality(_)));
+    assert_eq!(calendar.earnings_dates.len(), 1);
+    assert!(calendar.ex_dividend_date.is_none());
+    assert!(calendar.dividend_payment_date.is_some());
 }
 
 #[tokio::test]
-async fn malformed_share_dates_are_reported_as_projection_loss() {
+async fn shares_with_malformed_as_of_date_are_dropped() {
     let server = MockServer::start();
     let sym = "BADSHARES";
 
@@ -837,32 +713,13 @@ async fn malformed_share_dates_are_reported_as_projection_loss() {
         .build()
         .unwrap();
 
-    let response = FundamentalsBuilder::new(&client, sym)
-        .shares_with_diagnostics(false)
+    let shares = FundamentalsBuilder::new(&client, sym)
+        .shares(false)
         .await
         .unwrap();
 
-    assert!(response.data.is_empty());
-    assert!(response.diagnostics.warnings.iter().any(|warning| matches!(
-        warning,
-        YfWarning::DroppedItem {
-            item: "timeseries_value",
-            reason: ProjectionIssue::InvalidField {
-                field: "asOfDate",
-                ..
-            },
-            ..
-        }
-    )));
-
-    let err = FundamentalsBuilder::new(&client, sym)
-        .strict()
-        .shares(false)
-        .await
-        .unwrap_err();
-
-    mock.assert_calls(2);
-    assert!(matches!(err, YfError::DataQuality(_)));
+    mock.assert();
+    assert!(shares.is_empty());
 }
 
 #[tokio::test]
@@ -909,32 +766,12 @@ async fn malformed_share_values_do_not_drop_valid_siblings() {
         .build()
         .unwrap();
 
-    let response = FundamentalsBuilder::new(&client, sym)
-        .shares_with_diagnostics(false)
+    let shares = FundamentalsBuilder::new(&client, sym)
+        .shares(false)
         .await
         .unwrap();
 
-    assert_eq!(response.data.len(), 1);
-    assert_eq!(response.data[0].shares, 100);
-    assert!(response.diagnostics.warnings.iter().any(|warning| matches!(
-        warning,
-        YfWarning::OmittedPresentField {
-            endpoint: "shares",
-            path: "timeseries.restatedValue",
-            key: Some(key),
-            reason: ProjectionIssue::InvalidField {
-                field: "restatedValue",
-                ..
-            },
-        } if key == "EQIZJ_12M@2024-12-31"
-    )));
-
-    let err = FundamentalsBuilder::new(&client, sym)
-        .strict()
-        .shares(false)
-        .await
-        .unwrap_err();
-
-    mock.assert_calls(2);
-    assert!(matches!(err, YfError::DataQuality(_)));
+    mock.assert();
+    assert_eq!(shares.len(), 1);
+    assert_eq!(shares[0].shares, 100);
 }

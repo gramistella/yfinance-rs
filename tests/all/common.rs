@@ -8,7 +8,7 @@ use std::{
     path::{Path, PathBuf},
     time::Duration,
 };
-use yfinance_rs::{Backoff, ProjectionIssue, RetryConfig, YfDiagnostics, YfWarning};
+use yfinance_rs::{Backoff, RetryConfig};
 
 pub const KEY_STATISTICS_MODULES: &str = "summaryDetail,defaultKeyStatistics";
 pub const KEY_STATISTICS_FIXTURE_ENDPOINT: &str =
@@ -244,36 +244,6 @@ pub fn live_or_record_enabled() -> bool {
     let live = std::env::var("YF_LIVE").ok().as_deref() == Some("1");
     let record = std::env::var("YF_RECORD").ok().as_deref() == Some("1");
     live || record
-}
-
-/// Live shape check: fails when Yahoo sent a field the parsers read in a form
-/// they could not parse. Warnings for absent or null data are not shape
-/// changes, so callers check presence on the parsed data instead.
-///
-/// # Panics
-///
-/// Panics if any warning reports a present but malformed field or item.
-pub fn assert_fields_parse(label: &str, diagnostics: &YfDiagnostics) {
-    let malformed: Vec<&YfWarning> = diagnostics
-        .warnings
-        .iter()
-        .filter(|warning| {
-            matches!(
-                warning,
-                YfWarning::OmittedPresentField { .. }
-                    | YfWarning::DroppedItem {
-                        reason: ProjectionIssue::InvalidField { .. }
-                            | ProjectionIssue::ConversionFailed { .. }
-                            | ProjectionIssue::InvalidCurrency { .. },
-                        ..
-                    }
-            )
-        })
-        .collect();
-    assert!(
-        malformed.is_empty(),
-        "{label}: Yahoo sent fields the parsers could not read: {malformed:?}"
-    );
 }
 
 #[must_use]

@@ -1,4 +1,4 @@
-use crate::common::{assert_fields_parse, live_or_record_enabled};
+use crate::common::live_or_record_enabled;
 use yfinance_rs::core::{Action, Range};
 use yfinance_rs::{Ticker, YfClient};
 
@@ -26,22 +26,18 @@ async fn live_ticker_key_statistics_smoke_and_or_record() {
         ("TSCO.L", true, false),
     ];
     for (sym, has_equity_stats, has_dividend_yield) in cases {
-        let stats = Ticker::new(&client, sym)
-            .key_statistics_with_diagnostics()
-            .await
-            .unwrap();
-        assert_fields_parse("key statistics", &stats.diagnostics);
+        let stats = Ticker::new(&client, sym).key_statistics().await.unwrap();
         assert!(
-            stats.data.fifty_two_week_high.is_some(),
+            stats.fifty_two_week_high.is_some(),
             "{sym} summaryDetail.fiftyTwoWeekHigh"
         );
         if has_equity_stats {
-            assert!(stats.data.market_cap.is_some(), "{sym} marketCap");
-            assert!(stats.data.beta.is_some(), "{sym} beta");
+            assert!(stats.market_cap.is_some(), "{sym} marketCap");
+            assert!(stats.beta.is_some(), "{sym} beta");
         }
         if has_dividend_yield {
             assert!(
-                stats.data.dividend_yield_forward.is_some(),
+                stats.dividend_yield_forward.is_some(),
                 "{sym} summaryDetail.dividendYield"
             );
         }
@@ -63,12 +59,10 @@ async fn live_ticker_options_for_record() {
     let expiries = t.options().await.unwrap();
     let first = *expiries.first().expect("AAPL option expirations");
 
-    let chain = t.option_chain_with_diagnostics(Some(first)).await.unwrap();
-    assert_fields_parse("options", &chain.diagnostics);
+    let chain = t.option_chain(Some(first)).await.unwrap();
     let contract = chain
-        .data
         .calls()
-        .chain(chain.data.puts())
+        .chain(chain.puts())
         .next()
         .expect("AAPL option contracts");
     assert_eq!(
@@ -95,13 +89,11 @@ async fn live_ticker_shares_for_record() {
     let client = YfClient::builder().build().unwrap();
     let t = Ticker::new(&client, "MSFT");
 
-    let annual = t.shares_with_diagnostics().await.unwrap();
-    assert_fields_parse("annual shares", &annual.diagnostics);
-    assert!(!annual.data.is_empty(), "annual share counts");
+    let annual = t.shares().await.unwrap();
+    assert!(!annual.is_empty(), "annual share counts");
 
-    let quarterly = t.quarterly_shares_with_diagnostics().await.unwrap();
-    assert_fields_parse("quarterly shares", &quarterly.diagnostics);
-    assert!(!quarterly.data.is_empty(), "quarterly share counts");
+    let quarterly = t.quarterly_shares().await.unwrap();
+    assert!(!quarterly.is_empty(), "quarterly share counts");
 }
 
 /// Shape check for the chart events of a fund. With `YF_RECORD=1` it records
@@ -117,14 +109,12 @@ async fn live_ticker_capital_gains_for_record() {
 
     let client = YfClient::builder().build().unwrap();
     let actions = Ticker::new(&client, "VFINX")
-        .actions_with_diagnostics(Some(Range::Max))
+        .actions(Some(Range::Max))
         .await
         .unwrap();
 
-    assert_fields_parse("chart events", &actions.diagnostics);
     assert!(
         actions
-            .data
             .iter()
             .any(|action| matches!(action, Action::Dividend { .. })),
         "VFINX dividends"
