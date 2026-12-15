@@ -1,7 +1,9 @@
 use httpmock::{Method::GET, MockServer};
 use paft::money::{Currency, IsoCurrency};
 use url::Url;
-use yfinance_rs::{StatementPeriod, Ticker, YfClient, analysis::AnalysisBuilder};
+use yfinance_rs::{
+    OptionLineItemExt, StatementPeriod, Ticker, YfClient, analysis::AnalysisBuilder,
+};
 
 fn fixture(endpoint: &str, symbol: &str) -> String {
     crate::common::fixture(endpoint, symbol, "json")
@@ -536,7 +538,7 @@ async fn earnings_trend_revenue_currency_does_not_poison_reporting_currency_cach
         .income_statement;
     let reporting_currency = income
         .first()
-        .and_then(|row| row.total_revenue.as_ref())
+        .and_then(|row| row.total_revenue.value())
         .map(|money| money.currency().clone());
     assert_eq!(reporting_currency, Some(Currency::Iso(IsoCurrency::GBP)));
 

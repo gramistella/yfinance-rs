@@ -1,5 +1,5 @@
 use std::fmt::Display;
-use yfinance_rs::{StatementPeriod, Ticker, YfClient};
+use yfinance_rs::{OptionLineItemExt, StatementPeriod, Ticker, YfClient};
 
 fn display_opt<T: Display>(value: Option<&T>) -> String {
     value.map_or_else(|| "N/A".to_string(), ToString::to_string)
@@ -19,7 +19,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     if let Some(latest) = statements.income_statement.first() {
         println!(
             "Latest quarterly revenue: {} (from {})",
-            display_opt(latest.total_revenue.as_ref()),
+            display_opt(latest.total_revenue.value()),
             latest.period
         );
     } else {
@@ -30,7 +30,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     if let Some(latest) = statements.balance_sheet.first() {
         println!(
             "Latest quarterly total assets: {} (from {})",
-            display_opt(latest.total_assets.as_ref()),
+            display_opt(latest.total_assets.value()),
             latest.period
         );
     } else {
@@ -41,7 +41,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     if let Some(latest) = statements.cashflow.first() {
         println!(
             "Latest quarterly operating cash flow: {} (from {})",
-            display_opt(latest.operating_cashflow.as_ref()),
+            display_opt(latest.operating_cashflow.value()),
             latest.period
         );
     } else {

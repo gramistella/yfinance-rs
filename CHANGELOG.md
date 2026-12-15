@@ -8,6 +8,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Changed
 
+- Statement rows hold each line item in its own type, from paft's new
+  `LineItem` module: `row.total_revenue` is an `Option<TotalRevenue>`, not an
+  `Option<Money>`. Read a field with `.value()` (an `Option<&Money>`, from
+  `OptionLineItemExt`) and build one with `.into()`. The rules for filling a
+  field are unchanged, and a row serializes to the same JSON. `LineItem`,
+  `OptionLineItemExt` and the line item types are re-exported from the crate
+  root. The `dataframe` columns of `tax_rate`, `shares_outstanding` and
+  `treasury_shares` become `tax_rate.field_0`, `shares_outstanding.field_0` and
+  `treasury_shares.field_0`.
 - Statements keep every value as `Money` in its own `currencyCode`. Before, a
   statements call built every amount in the first currency code it saw and
   dropped each value with a different code, so a company that changed its

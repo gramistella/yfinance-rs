@@ -6,8 +6,25 @@ mod timeseries_types;
 mod wire;
 
 pub use model::{
-    BalanceSheetRow, Calendar, CashflowRow, Earnings, EarningsQuarter, EarningsQuarterEps,
-    EarningsYear, FinancialStatementRows, IncomeStatementRow, MaturitySchedule, ShareCount,
+    AccountsPayable, AccountsReceivable, BalanceSheetRow, BasicAverageShares, BasicEps, Calendar,
+    CapitalExpenditures, Cash, CashAndShortTermInvestments, CashDividendsPaid, CashflowRow,
+    ChangeInWorkingCapital, CommonStock, CommonStockEquity, CostOfRevenue, CurrentAssets,
+    CurrentDebt, CurrentLiabilities, DebtMaturities, DepreciationAndAmortization,
+    DilutedAdjustedFundsFromOperations, DilutedAdjustedFundsFromOperationsPerShare,
+    DilutedAverageShares, DilutedEps, Earnings, EarningsQuarter, EarningsQuarterEps, EarningsYear,
+    Ebit, Ebitda, EndCashPosition, FinancialStatementRows, FinancingCashflow, FreeCashFlow,
+    Goodwill, GrossProfit, IncomeStatementRow, IncomeTaxExpense, IncomeTaxesPaid, IntangibleAssets,
+    InterestExpense, InterestIncome, Inventory, InvestedCapital, InvestingCashflow, IssuanceOfDebt,
+    LineItem, LongTermDebt, MaturitySchedule, MinorityInterest, NetIncome,
+    NetIncomeCommonStockholders, NetIncomeFromContinuingOperations,
+    NetIncomeIncludingNoncontrollingInterests, NetInterestIncome, NetPropertyPlantEquipment,
+    NormalizedNetIncome, OperatingCashflow, OperatingExpenses, OperatingIncome,
+    OperatingLeaseMaturities, OptionLineItemExt, OtherCurrentAssets, OtherCurrentLiabilities,
+    PretaxIncome, PurchaseOfBusiness, RepaymentOfDebt, RepurchaseOfCapitalStock,
+    ResearchAndDevelopment, RetainedEarnings, SellingGeneralAndAdministrative, ShareCount,
+    SharesOutstanding, StockBasedCompensation, TangibleBookValue, TaxEffectOfUnusualItems, TaxRate,
+    TotalAssets, TotalDebt, TotalEquity, TotalLiabilities, TotalRevenue, TotalUnusualItems,
+    TreasuryShares, TreasuryStock, WorkingCapital,
 };
 
 use crate::core::{CallOptions, YfClient, YfError};

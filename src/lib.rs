@@ -239,6 +239,25 @@ pub use paft::fundamentals::holders::{
     InsiderPosition, InsiderRosterHolder, InsiderTransaction, InstitutionalHolder, MajorHolder,
     NetSharePurchaseActivity, TransactionType,
 };
+pub use paft::fundamentals::line_item::{
+    AccountsPayable, AccountsReceivable, BasicAverageShares, BasicEps, CapitalExpenditures, Cash,
+    CashAndShortTermInvestments, CashDividendsPaid, ChangeInWorkingCapital, CommonStock,
+    CommonStockEquity, CostOfRevenue, CurrentAssets, CurrentDebt, CurrentLiabilities,
+    DebtMaturities, DepreciationAndAmortization, DilutedAdjustedFundsFromOperations,
+    DilutedAdjustedFundsFromOperationsPerShare, DilutedAverageShares, DilutedEps, Ebit, Ebitda,
+    EndCashPosition, FinancingCashflow, FreeCashFlow, Goodwill, GrossProfit, IncomeTaxExpense,
+    IncomeTaxesPaid, IntangibleAssets, InterestExpense, InterestIncome, Inventory, InvestedCapital,
+    InvestingCashflow, IssuanceOfDebt, LineItem, LongTermDebt, MinorityInterest, NetIncome,
+    NetIncomeCommonStockholders, NetIncomeFromContinuingOperations,
+    NetIncomeIncludingNoncontrollingInterests, NetInterestIncome, NetPropertyPlantEquipment,
+    NormalizedNetIncome, OperatingCashflow, OperatingExpenses, OperatingIncome,
+    OperatingLeaseMaturities, OptionLineItemExt, OtherCurrentAssets, OtherCurrentLiabilities,
+    PretaxIncome, PurchaseOfBusiness, RepaymentOfDebt, RepurchaseOfCapitalStock,
+    ResearchAndDevelopment, RetainedEarnings, SellingGeneralAndAdministrative, SharesOutstanding,
+    StockBasedCompensation, TangibleBookValue, TaxEffectOfUnusualItems, TaxRate, TotalAssets,
+    TotalDebt, TotalEquity, TotalLiabilities, TotalRevenue, TotalUnusualItems, TreasuryShares,
+    TreasuryStock, WorkingCapital,
+};
 pub use paft::fundamentals::profile::{
     Address, CompanyProfile as Company, FundKind, FundProfile as Fund, Profile, ShareCount,
 };

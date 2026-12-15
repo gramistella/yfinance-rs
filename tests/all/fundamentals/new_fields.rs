@@ -6,7 +6,7 @@ use paft::fundamentals::statements::{
 use paft::money::{Currency, IsoCurrency, Money, Price, QuantityAmount};
 use serde_json::json;
 use url::Url;
-use yfinance_rs::{FundamentalsBuilder, StatementPeriod, Ticker, YfClient};
+use yfinance_rs::{FundamentalsBuilder, OptionLineItemExt, StatementPeriod, Ticker, YfClient};
 
 const USD: Option<Currency> = Some(Currency::Iso(IsoCurrency::USD));
 
@@ -285,7 +285,8 @@ async fn observations_are_matched_to_periods_by_as_of_date() {
     let revenue = |period| {
         row_for(&rows, period, |row| row.period.to_string())
             .total_revenue
-            .clone()
+            .value()
+            .cloned()
     };
     assert_eq!(revenue("2024-09-30"), Some(usd(1000)));
     assert_eq!(revenue("2025-09-30"), Some(usd(2000)));
@@ -324,7 +325,8 @@ async fn revenue_from_observation(value_fields: &str) -> Option<Money> {
         r#"{{"timeseries": {{"result": [{{"meta": {{}}, "EQT07_12M": [{{"asOfDate": "2024-09-30", {value_fields}}}]}}], "error": null}}}}"#
     );
     let rows = annual_income(&server, "VALUES", &body).await;
-    rows.first().and_then(|row| row.total_revenue.clone())
+    rows.first()
+        .and_then(|row| row.total_revenue.value().cloned())
 }
 
 #[tokio::test]
@@ -400,7 +402,7 @@ async fn income_statement_accepts_timeseries_items_without_meta() {
 
     let rows = annual_income(&server, "NOMETA", body).await;
 
-    assert_eq!(rows[0].total_revenue, Some(usd(1000)));
+    assert_eq!(rows[0].total_revenue, Some(usd(1000).into()));
 }
 
 #[tokio::test]
@@ -425,7 +427,7 @@ async fn income_statement_skips_metadata_only_timeseries_items() {
         .income_statement;
 
     mock.assert();
-    assert_eq!(rows[0].total_revenue, Some(usd(1000)));
+    assert_eq!(rows[0].total_revenue, Some(usd(1000).into()));
 }
 
 #[tokio::test]
@@ -436,7 +438,7 @@ async fn income_statement_preserves_large_integer_statement_values() {
 
     let rows = annual_income(&server, "BIG", &body).await;
 
-    assert_eq!(rows[0].total_revenue, Some(usd(exact)));
+    assert_eq!(rows[0].total_revenue, Some(usd(exact).into()));
 }
 
 #[tokio::test]
@@ -455,8 +457,8 @@ async fn income_statement_processes_all_fields_in_grouped_timeseries_item() {
 
     let rows = annual_income(&server, "GROUPED", body).await;
 
-    assert_eq!(rows[0].total_revenue, Some(usd(1000)));
-    assert_eq!(rows[0].net_income, Some(usd(250)));
+    assert_eq!(rows[0].total_revenue, Some(usd(1000).into()));
+    assert_eq!(rows[0].net_income, Some(usd(250).into()));
 }
 
 /* ---------------- income statement ---------------- */
@@ -493,29 +495,35 @@ async fn income_statement_maps_each_type_to_its_paft_field() {
     let rows = annual_income(&server, "INCOME", &body).await;
 
     let row = &rows[0];
-    assert_eq!(row.total_revenue, Some(usd(1)));
-    assert_eq!(row.cost_of_revenue, Some(usd(-2)));
-    assert_eq!(row.gross_profit, Some(usd(3)));
-    assert_eq!(row.operating_income, Some(usd(4)));
-    assert_eq!(row.ebit, Some(usd(5)));
-    assert_eq!(row.net_income, Some(usd(6)));
-    assert_eq!(row.net_income_from_continuing_operations, Some(usd(7)));
-    assert_eq!(row.normalized_net_income, Some(usd(8)));
-    assert_eq!(row.interest_expense, Some(usd(-9)));
-    assert_eq!(row.income_tax_expense, Some(usd(-10)));
-    assert_eq!(row.diluted_average_shares, Some(shares(12)));
-    assert_eq!(row.total_unusual_items, Some(usd(13)));
-    assert_eq!(row.tax_effect_of_unusual_items, Some(usd(14)));
-    assert_eq!(row.stock_based_compensation, Some(usd(15)));
-    assert_eq!(row.research_and_development, Some(usd(-16)));
-    assert_eq!(row.selling_general_and_administrative, Some(usd(-17)));
-    assert_eq!(row.interest_income, Some(usd(18)));
-    assert_eq!(row.net_interest_income, Some(usd(19)));
+    assert_eq!(row.total_revenue, Some(usd(1).into()));
+    assert_eq!(row.cost_of_revenue, Some(usd(-2).into()));
+    assert_eq!(row.gross_profit, Some(usd(3).into()));
+    assert_eq!(row.operating_income, Some(usd(4).into()));
+    assert_eq!(row.ebit, Some(usd(5).into()));
+    assert_eq!(row.net_income, Some(usd(6).into()));
+    assert_eq!(
+        row.net_income_from_continuing_operations,
+        Some(usd(7).into())
+    );
+    assert_eq!(row.normalized_net_income, Some(usd(8).into()));
+    assert_eq!(row.interest_expense, Some(usd(-9).into()));
+    assert_eq!(row.income_tax_expense, Some(usd(-10).into()));
+    assert_eq!(row.diluted_average_shares, Some(shares(12).into()));
+    assert_eq!(row.total_unusual_items, Some(usd(13).into()));
+    assert_eq!(row.tax_effect_of_unusual_items, Some(usd(14).into()));
+    assert_eq!(row.stock_based_compensation, Some(usd(15).into()));
+    assert_eq!(row.research_and_development, Some(usd(-16).into()));
+    assert_eq!(
+        row.selling_general_and_administrative,
+        Some(usd(-17).into())
+    );
+    assert_eq!(row.interest_income, Some(usd(18).into()));
+    assert_eq!(row.net_interest_income, Some(usd(19).into()));
     assert_eq!(
         row.net_income_including_noncontrolling_interests,
-        Some(usd(20))
+        Some(usd(20).into())
     );
-    assert_eq!(row.net_income_common_stockholders, Some(usd(21)));
+    assert_eq!(row.net_income_common_stockholders, Some(usd(21).into()));
 }
 
 #[tokio::test]
@@ -525,7 +533,7 @@ async fn income_statement_depreciation_is_the_negated_cash_flow_add_back() {
 
     let rows = annual_income(&server, "INCOMEDA", &body).await;
 
-    assert_eq!(rows[0].depreciation_and_amortization, Some(usd(-11)));
+    assert_eq!(rows[0].depreciation_and_amortization, Some(usd(-11).into()));
 }
 
 #[tokio::test]
@@ -545,7 +553,7 @@ async fn income_statement_tax_rate_is_the_ratio_yahoo_sends() {
 
     assert_eq!(
         rows[0].tax_rate,
-        Some(paft::Decimal::from_str_exact("0.168").unwrap())
+        Some(paft::Decimal::from_str_exact("0.168").unwrap().into())
     );
 }
 
@@ -574,10 +582,14 @@ async fn income_statement_diluted_average_shares_currency_tag_does_not_set_state
 
     mock.assert();
     let row = &rows[0];
-    assert_eq!(row.normalized_net_income, Some(gbp(900)));
+    assert_eq!(row.normalized_net_income, Some(gbp(900).into()));
     assert_eq!(
         row.diluted_average_shares,
-        Some(QuantityAmount::from_decimal(paft::Decimal::new(15_000_005, 1)).unwrap())
+        Some(
+            QuantityAmount::from_decimal(paft::Decimal::new(15_000_005, 1))
+                .unwrap()
+                .into()
+        )
     );
 }
 
@@ -601,7 +613,8 @@ async fn income_statement_omits_negative_diluted_average_shares() {
     let shares_in = |period| {
         row_for(&rows, period, |row| row.period.to_string())
             .diluted_average_shares
-            .clone()
+            .value()
+            .cloned()
     };
     assert_eq!(shares_in("2023-09-30"), None);
     assert_eq!(shares_in("2024-09-30"), Some(shares(2000)));
@@ -622,7 +635,8 @@ async fn interest_expense_net_of_capitalized_interest_wins_over_interest_expense
     let interest_expense = |period| {
         row_for(&rows, period, |row| row.period.to_string())
             .interest_expense
-            .clone()
+            .value()
+            .cloned()
     };
     assert_eq!(interest_expense("2024-12-31"), Some(usd(-30)));
     assert_eq!(interest_expense("2025-12-31"), Some(usd(-40)));
@@ -642,7 +656,8 @@ async fn interest_expense_cost_of_revenue_fills_periods_without_interest_expense
     let interest_expense = |period| {
         row_for(&rows, period, |row| row.period.to_string())
             .interest_expense
-            .clone()
+            .value()
+            .cloned()
     };
     assert_eq!(interest_expense("2024-12-31"), Some(usd(-300)));
     assert_eq!(interest_expense("2025-12-31"), Some(usd(-40)));
@@ -683,29 +698,29 @@ async fn balance_sheet_maps_each_type_to_its_paft_field() {
     let rows = annual_balance_sheet(&server, "BALANCE", &body).await;
 
     let row = &rows[0];
-    assert_eq!(row.total_assets, Some(usd(1)));
-    assert_eq!(row.total_liabilities, Some(usd(2)));
-    assert_eq!(row.total_equity, Some(usd(3)));
-    assert_eq!(row.cash, Some(usd(4)));
-    assert_eq!(row.long_term_debt, Some(usd(5)));
-    assert_eq!(row.current_debt, Some(usd(6)));
-    assert_eq!(row.total_debt, Some(usd(7)));
-    assert_eq!(row.cash_and_short_term_investments, Some(usd(8)));
-    assert_eq!(row.current_assets, Some(usd(9)));
-    assert_eq!(row.current_liabilities, Some(usd(10)));
-    assert_eq!(row.accounts_receivable, Some(usd(11)));
-    assert_eq!(row.inventory, Some(usd(12)));
-    assert_eq!(row.accounts_payable, Some(usd(13)));
-    assert_eq!(row.net_property_plant_equipment, Some(usd(14)));
-    assert_eq!(row.goodwill, Some(usd(15)));
-    assert_eq!(row.intangible_assets, Some(usd(16)));
-    assert_eq!(row.shares_outstanding, Some(17));
-    assert_eq!(row.working_capital, Some(usd(-18)));
-    assert_eq!(row.tangible_book_value, Some(usd(-19)));
-    assert_eq!(row.invested_capital, Some(usd(20)));
-    assert_eq!(row.treasury_shares, Some(21));
-    assert_eq!(row.common_stock_equity, Some(usd(22)));
-    assert_eq!(row.minority_interest, Some(usd(23)));
+    assert_eq!(row.total_assets, Some(usd(1).into()));
+    assert_eq!(row.total_liabilities, Some(usd(2).into()));
+    assert_eq!(row.total_equity, Some(usd(3).into()));
+    assert_eq!(row.cash, Some(usd(4).into()));
+    assert_eq!(row.long_term_debt, Some(usd(5).into()));
+    assert_eq!(row.current_debt, Some(usd(6).into()));
+    assert_eq!(row.total_debt, Some(usd(7).into()));
+    assert_eq!(row.cash_and_short_term_investments, Some(usd(8).into()));
+    assert_eq!(row.current_assets, Some(usd(9).into()));
+    assert_eq!(row.current_liabilities, Some(usd(10).into()));
+    assert_eq!(row.accounts_receivable, Some(usd(11).into()));
+    assert_eq!(row.inventory, Some(usd(12).into()));
+    assert_eq!(row.accounts_payable, Some(usd(13).into()));
+    assert_eq!(row.net_property_plant_equipment, Some(usd(14).into()));
+    assert_eq!(row.goodwill, Some(usd(15).into()));
+    assert_eq!(row.intangible_assets, Some(usd(16).into()));
+    assert_eq!(row.shares_outstanding, Some(17.into()));
+    assert_eq!(row.working_capital, Some(usd(-18).into()));
+    assert_eq!(row.tangible_book_value, Some(usd(-19).into()));
+    assert_eq!(row.invested_capital, Some(usd(20).into()));
+    assert_eq!(row.treasury_shares, Some(21.into()));
+    assert_eq!(row.common_stock_equity, Some(usd(22).into()));
+    assert_eq!(row.minority_interest, Some(usd(23).into()));
 }
 
 fn schedule(parts: [Option<i64>; 7]) -> MaturitySchedule {
@@ -748,11 +763,11 @@ async fn maturity_schedules_map_each_data_id_to_its_part() {
     let row = &rows[0];
     assert_eq!(
         row.debt_maturities,
-        Some(schedule([1, 2, 3, 4, 5, 6, 7].map(Some)))
+        Some(schedule([1, 2, 3, 4, 5, 6, 7].map(Some)).into())
     );
     assert_eq!(
         row.operating_lease_maturities,
-        Some(schedule([11, 12, 13, 14, 15, 16, 17].map(Some)))
+        Some(schedule([11, 12, 13, 14, 15, 16, 17].map(Some)).into())
     );
 }
 
@@ -768,7 +783,7 @@ async fn maturity_schedule_keeps_missing_parts_missing() {
 
     assert_eq!(
         rows[0].debt_maturities,
-        Some(schedule([Some(0), None, None, None, None, Some(6), None]))
+        Some(schedule([Some(0), None, None, None, None, Some(6), None]).into())
     );
 }
 
@@ -802,7 +817,8 @@ async fn current_trade_receivables_win_over_all_trade_receivables() {
     let receivables = |period| {
         row_for(&rows, period, |row| row.period.to_string())
             .accounts_receivable
-            .clone()
+            .value()
+            .cloned()
     };
     assert_eq!(receivables("2024-12-31"), Some(usd(80)));
     assert_eq!(receivables("2025-12-31"), Some(usd(90)));
@@ -821,7 +837,8 @@ async fn all_trade_receivables_fill_periods_without_current_trade_receivables() 
     let receivables = |period| {
         row_for(&rows, period, |row| row.period.to_string())
             .accounts_receivable
-            .clone()
+            .value()
+            .cloned()
     };
     assert_eq!(receivables("2024-12-31"), Some(usd(100)));
     assert_eq!(receivables("2025-12-31"), Some(usd(90)));
@@ -842,7 +859,8 @@ async fn debt_and_capital_lease_obligations_win_over_total_debt() {
     let total_debt = |period| {
         row_for(&rows, period, |row| row.period.to_string())
             .total_debt
-            .clone()
+            .value()
+            .cloned()
     };
     assert_eq!(total_debt("2024-12-31"), Some(usd(500)));
     assert_eq!(total_debt("2025-12-31"), Some(usd(520)));
@@ -861,7 +879,8 @@ async fn total_debt_fills_periods_without_debt_and_capital_lease_obligations() {
     let total_debt = |period| {
         row_for(&rows, period, |row| row.period.to_string())
             .total_debt
-            .clone()
+            .value()
+            .cloned()
     };
     assert_eq!(total_debt("2024-12-31"), Some(usd(3500)));
     assert_eq!(total_debt("2025-12-31"), Some(usd(520)));
@@ -890,17 +909,20 @@ async fn cashflow_maps_each_type_to_its_paft_field() {
     let rows = annual_cashflow(&server, "CASHFLOW", &body).await;
 
     let row = &rows[0];
-    assert_eq!(row.operating_cashflow, Some(usd(100)));
-    assert_eq!(row.net_income, Some(usd(3)));
-    assert_eq!(row.depreciation_and_amortization, Some(usd(4)));
-    assert_eq!(row.cash_dividends_paid, Some(usd(-5)));
-    assert_eq!(row.stock_based_compensation, Some(usd(6)));
-    assert_eq!(row.repurchase_of_capital_stock, Some(usd(-7)));
-    assert_eq!(row.change_in_working_capital, Some(usd(-8)));
-    assert_eq!(row.income_taxes_paid, Some(usd(-9)));
-    assert_eq!(row.diluted_adjusted_funds_from_operations, Some(usd(10)));
+    assert_eq!(row.operating_cashflow, Some(usd(100).into()));
+    assert_eq!(row.net_income, Some(usd(3).into()));
+    assert_eq!(row.depreciation_and_amortization, Some(usd(4).into()));
+    assert_eq!(row.cash_dividends_paid, Some(usd(-5).into()));
+    assert_eq!(row.stock_based_compensation, Some(usd(6).into()));
+    assert_eq!(row.repurchase_of_capital_stock, Some(usd(-7).into()));
+    assert_eq!(row.change_in_working_capital, Some(usd(-8).into()));
+    assert_eq!(row.income_taxes_paid, Some(usd(-9).into()));
+    assert_eq!(
+        row.diluted_adjusted_funds_from_operations,
+        Some(usd(10).into())
+    );
     // Yahoo sends cash paid for acquisitions as a negative outflow; the fork passes it through.
-    assert_eq!(row.purchase_of_business, Some(usd(-11)));
+    assert_eq!(row.purchase_of_business, Some(usd(-11).into()));
 }
 
 #[tokio::test]
@@ -927,10 +949,13 @@ async fn diluted_affo_per_share_is_a_price_in_the_statement_currency() {
     mock.assert();
     assert_eq!(
         rows[0].diluted_adjusted_funds_from_operations_per_share,
-        Some(Price::new(
-            paft::Decimal::from_str_exact("4.28").unwrap(),
-            Currency::Iso(IsoCurrency::GBP)
-        ))
+        Some(
+            Price::new(
+                paft::Decimal::from_str_exact("4.28").unwrap(),
+                Currency::Iso(IsoCurrency::GBP)
+            )
+            .into()
+        )
     );
 }
 
@@ -941,7 +966,7 @@ async fn capital_expenditure_is_the_negated_calculated_capex() {
 
     let rows = annual_cashflow(&server, "CAPEX", &body).await;
 
-    assert_eq!(rows[0].capital_expenditures, Some(usd(-30)));
+    assert_eq!(rows[0].capital_expenditures, Some(usd(-30).into()));
 }
 
 #[tokio::test]
@@ -954,7 +979,7 @@ async fn free_cash_flow_is_operating_cash_flow_minus_calculated_capex() {
 
     let rows = annual_cashflow(&server, "FCF", &body).await;
 
-    assert_eq!(rows[0].free_cash_flow, Some(usd(70)));
+    assert_eq!(rows[0].free_cash_flow, Some(usd(70).into()));
 }
 
 #[tokio::test]
