@@ -179,7 +179,7 @@ async fn statements_use_timeseries_currency_code_before_enrichment() {
 }
 
 #[tokio::test]
-async fn conflicting_timeseries_currency_codes_omit_only_conflicting_values() {
+async fn values_in_different_currency_codes_each_keep_their_own_currency() {
     let server = MockServer::start();
     let sym = "MIXEDCURRENCY";
     let body = r#"{
@@ -233,23 +233,30 @@ async fn conflicting_timeseries_currency_codes_omit_only_conflicting_values() {
     let rows = FundamentalsBuilder::new(&client, sym)
         .financial_statements(StatementPeriod::Annual, None)
         .await
-        .expect("best-effort currency conflict should not abort the statement")
+        .expect("a currency change should not abort the statement")
         .income_statement;
 
     assert_eq!(rows.len(), 2);
-    let valid = rows
+    let earlier = rows
         .iter()
         .find(|row| row.period.to_string() == "2024-01-01")
         .unwrap();
-    let conflicting = rows
+    let later = rows
         .iter()
         .find(|row| row.period.to_string() == "2025-01-01")
         .unwrap();
     assert_eq!(
-        valid.total_revenue.as_ref().map(Money::currency),
-        Some(&Currency::Iso(IsoCurrency::USD))
+        earlier.total_revenue,
+        Some(
+            money_from_f64(42.0, Currency::Iso(IsoCurrency::USD)).expect("known-good USD literal")
+        )
     );
-    assert!(conflicting.total_revenue.is_none());
+    assert_eq!(
+        later.total_revenue,
+        Some(
+            money_from_f64(43.0, Currency::Iso(IsoCurrency::EUR)).expect("known-good EUR literal")
+        )
+    );
 
     mock.assert();
 }

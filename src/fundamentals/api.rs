@@ -103,7 +103,6 @@ struct TimeseriesSeries<'a> {
     series: TimeseriesType,
     values_json: &'a serde_json::value::RawValue,
     currency: Option<&'a ResolvedCurrencyUnit>,
-    expected_currency_code: Option<&'a str>,
     ignore_value_currency_codes: bool,
 }
 
@@ -115,7 +114,6 @@ impl<'a> TimeseriesSeries<'a> {
             values_json: self.values_json,
             rows_map,
             currency: self.currency,
-            expected_currency_code: self.expected_currency_code,
             ignore_value_currency_codes: self.ignore_value_currency_codes,
         }
     }
@@ -126,7 +124,6 @@ struct TimeseriesItem<'a, T> {
     values_json: &'a serde_json::value::RawValue,
     rows_map: &'a mut BTreeMap<NaiveDate, T>,
     currency: Option<&'a ResolvedCurrencyUnit>,
-    expected_currency_code: Option<&'a str>,
     ignore_value_currency_codes: bool,
 }
 
@@ -209,7 +206,6 @@ where
                 series: *series,
                 values_json,
                 currency: currency.as_ref(),
-                expected_currency_code: direct_currency.as_deref(),
                 ignore_value_currency_codes: has_currency_override,
             });
         }
@@ -469,28 +465,21 @@ where
     )
 }
 
-/// Whether an observation's currency code rules its value out: the code isn't a currency, or
-/// it differs from the code the statement's other values carry.
-fn timeseries_value_currency_conflicts(
+/// The currency unit of one observation's value: the unit its own `currencyCode` names, or
+/// the call's resolved `currency` when it has no code or when a currency override applies.
+/// `None` for a code that isn't a currency.
+fn timeseries_value_unit<'u>(
     currency_code: Option<&str>,
-    expected_code: Option<&str>,
+    currency: Option<&'u ResolvedCurrencyUnit>,
     ignore_value_currency_codes: bool,
-) -> bool {
+) -> Option<std::borrow::Cow<'u, ResolvedCurrencyUnit>> {
     if ignore_value_currency_codes {
-        return false;
+        return currency.map(std::borrow::Cow::Borrowed);
     }
-
-    let Some(code) = nonempty(currency_code) else {
-        return false;
-    };
-
-    let Some(unit) = ResolvedCurrencyUnit::from_code(code) else {
-        return true;
-    };
-
-    nonempty(expected_code)
-        .and_then(ResolvedCurrencyUnit::from_code)
-        .is_some_and(|expected_unit| expected_unit != unit)
+    match nonempty(currency_code) {
+        Some(code) => ResolvedCurrencyUnit::from_code(code).map(std::borrow::Cow::Owned),
+        None => currency.map(std::borrow::Cow::Borrowed),
+    }
 }
 
 fn parse_as_of_date(text: &str) -> Result<(NaiveDate, ReportingPeriod), YfError> {
@@ -555,7 +544,6 @@ fn process_statement_currency_values<T, V>(
         values_json,
         rows_map,
         currency,
-        expected_currency_code,
         ignore_value_currency_codes,
         ..
     } = item;
@@ -565,15 +553,12 @@ fn process_statement_currency_values<T, V>(
         rows_map,
         create_row,
         |row, observation, value| {
-            let amount = if timeseries_value_currency_conflicts(
+            let unit = timeseries_value_unit(
                 observation.currency_code,
-                expected_currency_code,
+                currency,
                 ignore_value_currency_codes,
-            ) {
-                None
-            } else {
-                convert(currency, Some(value))
-            };
+            );
+            let amount = convert(unit.as_deref(), Some(value));
             assign_amount(row, series, amount);
         },
     );

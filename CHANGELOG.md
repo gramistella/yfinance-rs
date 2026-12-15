@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- Statements keep every value as `Money` in its own `currencyCode`. Before, a
+  statements call built every amount in the first currency code it saw and
+  dropped each value with a different code, so a company that changed its
+  reporting currency lost its years in the other currency. A value without a
+  code still uses the call's resolved currency, and a currency override still
+  applies to every value. A code that isn't a currency still leaves the value
+  out.
+
 ### Removed
 
 - `Ticker::income_stmt`, `quarterly_income_stmt`, `ttm_income_stmt`,
