@@ -16,6 +16,7 @@ use crate::{
 };
 use paft::domain::ReportingPeriod;
 use paft::fundamentals::profile::ShareCount;
+use paft::fundamentals::{LineItem, OptionLineItemExt};
 use paft::money::{Currency, Money, Price, QuantityAmount};
 use url::Url;
 
@@ -647,49 +648,54 @@ fn assign_income_statement_money(
     money: Option<Money>,
 ) {
     match series {
-        income::TOTAL_REVENUE => row.total_revenue = money,
-        income::COST_OF_REVENUE => row.cost_of_revenue = money,
-        income::GROSS_PROFIT => row.gross_profit = money,
-        income::OPERATING_INCOME => row.operating_income = money,
-        income::EBIT => row.ebit = money,
-        income::NET_INCOME => row.net_income = money,
+        income::TOTAL_REVENUE => row.total_revenue = money.map(Into::into),
+        income::COST_OF_REVENUE => row.cost_of_revenue = money.map(Into::into),
+        income::GROSS_PROFIT => row.gross_profit = money.map(Into::into),
+        income::OPERATING_INCOME => row.operating_income = money.map(Into::into),
+        income::EBIT => row.ebit = money.map(Into::into),
+        income::NET_INCOME => row.net_income = money.map(Into::into),
         income::NET_INCOME_FROM_CONTINUING_OPERATIONS => {
-            row.net_income_from_continuing_operations = money;
+            row.net_income_from_continuing_operations = money.map(Into::into);
         }
         income::NET_INCOME_INCLUDING_NONCONTROLLING_INTERESTS => {
-            row.net_income_including_noncontrolling_interests = money;
+            row.net_income_including_noncontrolling_interests = money.map(Into::into);
         }
-        income::NET_INCOME_COMMON_STOCKHOLDERS => row.net_income_common_stockholders = money,
-        income::NORMALIZED_INCOME => row.normalized_net_income = money,
-        income::TOTAL_UNUSUAL_ITEMS => row.total_unusual_items = money,
-        income::TAX_EFFECT_OF_UNUSUAL_ITEMS => row.tax_effect_of_unusual_items = money,
+        income::NET_INCOME_COMMON_STOCKHOLDERS => {
+            row.net_income_common_stockholders = money.map(Into::into)
+        }
+        income::NORMALIZED_INCOME => row.normalized_net_income = money.map(Into::into),
+        income::TOTAL_UNUSUAL_ITEMS => row.total_unusual_items = money.map(Into::into),
+        income::TAX_EFFECT_OF_UNUSUAL_ITEMS => {
+            row.tax_effect_of_unusual_items = money.map(Into::into)
+        }
         // Interest expense is `InterestExpenseNetOfCapitalizedInterest` when Yahoo sends it,
         // otherwise `InterestExpenseCostOfRevenue`, which banks report instead. The items arrive
         // in any order.
         income::INTEREST_EXPENSE => {
             if money.is_some() {
-                row.interest_expense = money;
+                row.interest_expense = money.map(Into::into);
             }
         }
         income::INTEREST_EXPENSE_COST_OF_REVENUE => {
             if row.interest_expense.is_none() {
-                row.interest_expense = money;
+                row.interest_expense = money.map(Into::into);
             }
         }
-        income::TAX_PROVISION => row.income_tax_expense = money,
+        income::TAX_PROVISION => row.income_tax_expense = money.map(Into::into),
         // The data ID is the cash flow statement's add-back, which is positive. paft's income
         // rows carry expenses as negative amounts, so the amount is negated.
         income::DEPRECIATION_AND_AMORTIZATION => {
-            row.depreciation_and_amortization =
-                money.and_then(|money| (&money * -paft::Decimal::ONE).ok());
+            row.depreciation_and_amortization = money
+                .and_then(|money| (&money * -paft::Decimal::ONE).ok())
+                .map(Into::into);
         }
-        income::STOCK_BASED_COMPENSATION => row.stock_based_compensation = money,
-        income::RESEARCH_AND_DEVELOPMENT => row.research_and_development = money,
+        income::STOCK_BASED_COMPENSATION => row.stock_based_compensation = money.map(Into::into),
+        income::RESEARCH_AND_DEVELOPMENT => row.research_and_development = money.map(Into::into),
         income::SELLING_GENERAL_AND_ADMINISTRATIVE => {
-            row.selling_general_and_administrative = money;
+            row.selling_general_and_administrative = money.map(Into::into);
         }
-        income::INTEREST_INCOME => row.interest_income = money,
-        income::NET_INTEREST_INCOME => row.net_interest_income = money,
+        income::INTEREST_INCOME => row.interest_income = money.map(Into::into),
+        income::NET_INTEREST_INCOME => row.net_interest_income = money.map(Into::into),
         _ => {}
     }
 }
@@ -700,7 +706,7 @@ fn assign_income_statement_quantity(
     quantity: Option<QuantityAmount>,
 ) {
     if series == income::DILUTED_AVERAGE_SHARES {
-        row.diluted_average_shares = quantity;
+        row.diluted_average_shares = quantity.map(Into::into);
     }
 }
 
@@ -710,7 +716,7 @@ fn assign_income_statement_ratio(
     ratio: Option<paft::Decimal>,
 ) {
     if series == income::TAX_RATE {
-        row.tax_rate = ratio;
+        row.tax_rate = ratio.map(Into::into);
     }
 }
 
@@ -778,50 +784,52 @@ fn assign_balance_sheet_money(
     money: Option<Money>,
 ) {
     match series {
-        balance::TOTAL_ASSETS => row.total_assets = money,
-        balance::TOTAL_LIABILITIES => row.total_liabilities = money,
-        balance::STOCKHOLDERS_EQUITY => row.total_equity = money,
-        balance::COMMON_STOCK_EQUITY => row.common_stock_equity = money,
-        balance::MINORITY_INTEREST => row.minority_interest = money,
-        balance::CASH => row.cash = money,
-        balance::LONG_TERM_DEBT => row.long_term_debt = money,
-        balance::CURRENT_DEBT => row.current_debt = money,
+        balance::TOTAL_ASSETS => row.total_assets = money.map(Into::into),
+        balance::TOTAL_LIABILITIES => row.total_liabilities = money.map(Into::into),
+        balance::STOCKHOLDERS_EQUITY => row.total_equity = money.map(Into::into),
+        balance::COMMON_STOCK_EQUITY => row.common_stock_equity = money.map(Into::into),
+        balance::MINORITY_INTEREST => row.minority_interest = money.map(Into::into),
+        balance::CASH => row.cash = money.map(Into::into),
+        balance::LONG_TERM_DEBT => row.long_term_debt = money.map(Into::into),
+        balance::CURRENT_DEBT => row.current_debt = money.map(Into::into),
         // Total debt is `DebtAndCapitalLeaseObligations` when Yahoo sends it, otherwise
         // `TotalDebt`, because a bank's `TotalDebt` includes customer deposits. The items
         // arrive in any order.
         balance::DEBT_AND_CAPITAL_LEASE_OBLIGATIONS => {
             if money.is_some() {
-                row.total_debt = money;
+                row.total_debt = money.map(Into::into);
             }
         }
         balance::TOTAL_DEBT => {
             if row.total_debt.is_none() {
-                row.total_debt = money;
+                row.total_debt = money.map(Into::into);
             }
         }
-        balance::CASH_AND_SHORT_TERM_INVESTMENTS => row.cash_and_short_term_investments = money,
-        balance::CURRENT_ASSETS => row.current_assets = money,
-        balance::CURRENT_LIABILITIES => row.current_liabilities = money,
+        balance::CASH_AND_SHORT_TERM_INVESTMENTS => {
+            row.cash_and_short_term_investments = money.map(Into::into)
+        }
+        balance::CURRENT_ASSETS => row.current_assets = money.map(Into::into),
+        balance::CURRENT_LIABILITIES => row.current_liabilities = money.map(Into::into),
         // Receivables are the current trade receivables, or, for companies without that
         // split such as banks, all trade receivables. The items arrive in any order.
         balance::TRADE_ACCOUNTS_RECEIVABLE_CURRENT => {
             if money.is_some() {
-                row.accounts_receivable = money;
+                row.accounts_receivable = money.map(Into::into);
             }
         }
         balance::TRADE_ACCOUNTS_RECEIVABLE => {
             if row.accounts_receivable.is_none() {
-                row.accounts_receivable = money;
+                row.accounts_receivable = money.map(Into::into);
             }
         }
-        balance::INVENTORY => row.inventory = money,
-        balance::ACCOUNTS_PAYABLE => row.accounts_payable = money,
-        balance::NET_PPE => row.net_property_plant_equipment = money,
-        balance::GOODWILL => row.goodwill = money,
-        balance::OTHER_INTANGIBLE_ASSETS => row.intangible_assets = money,
-        balance::WORKING_CAPITAL => row.working_capital = money,
-        balance::TANGIBLE_BOOK_VALUE => row.tangible_book_value = money,
-        balance::INVESTED_CAPITAL => row.invested_capital = money,
+        balance::INVENTORY => row.inventory = money.map(Into::into),
+        balance::ACCOUNTS_PAYABLE => row.accounts_payable = money.map(Into::into),
+        balance::NET_PPE => row.net_property_plant_equipment = money.map(Into::into),
+        balance::GOODWILL => row.goodwill = money.map(Into::into),
+        balance::OTHER_INTANGIBLE_ASSETS => row.intangible_assets = money.map(Into::into),
+        balance::WORKING_CAPITAL => row.working_capital = money.map(Into::into),
+        balance::TANGIBLE_BOOK_VALUE => row.tangible_book_value = money.map(Into::into),
+        balance::INVESTED_CAPITAL => row.invested_capital = money.map(Into::into),
         _ => {
             if let Some(part) = maturity_part(&balance::DEBT_MATURITIES, series) {
                 assign_maturity_part(&mut row.debt_maturities, part, money);
@@ -841,15 +849,15 @@ fn maturity_part(schedule: &[TimeseriesType; 7], series: TimeseriesType) -> Opti
 /// Sets one part of a maturity schedule. The schedule is created by its first part with a
 /// value, so it stays `None` when Yahoo sends no part for the period. Yahoo sends each part
 /// independently: some companies report only a few of the years.
-fn assign_maturity_part(
-    schedule: &mut Option<MaturitySchedule>,
+fn assign_maturity_part<T: LineItem<Value = MaturitySchedule> + From<MaturitySchedule>>(
+    schedule: &mut Option<T>,
     part: usize,
     money: Option<Money>,
 ) {
     let Some(money) = money else {
         return;
     };
-    let schedule = schedule.get_or_insert(MaturitySchedule {
+    let mut parts = schedule.value().cloned().unwrap_or(MaturitySchedule {
         year_1: None,
         year_2: None,
         year_3: None,
@@ -859,15 +867,16 @@ fn assign_maturity_part(
         total: None,
     });
     let field = match part {
-        0 => &mut schedule.year_1,
-        1 => &mut schedule.year_2,
-        2 => &mut schedule.year_3,
-        3 => &mut schedule.year_4,
-        4 => &mut schedule.year_5,
-        5 => &mut schedule.beyond,
-        _ => &mut schedule.total,
+        0 => &mut parts.year_1,
+        1 => &mut parts.year_2,
+        2 => &mut parts.year_3,
+        3 => &mut parts.year_4,
+        4 => &mut parts.year_5,
+        5 => &mut parts.beyond,
+        _ => &mut parts.total,
     };
     *field = Some(money);
+    *schedule = Some(parts.into());
 }
 
 fn assign_balance_sheet_shares(
@@ -876,8 +885,8 @@ fn assign_balance_sheet_shares(
     shares: Option<u64>,
 ) {
     match series {
-        balance::COMMON_SHARES_OUTSTANDING => row.shares_outstanding = shares,
-        balance::COMMON_SHARES_TREASURY => row.treasury_shares = shares,
+        balance::COMMON_SHARES_OUTSTANDING => row.shares_outstanding = shares.map(Into::into),
+        balance::COMMON_SHARES_TREASURY => row.treasury_shares = shares.map(Into::into),
         _ => {}
     }
 }
@@ -920,28 +929,38 @@ const fn empty_cashflow_row(period: ReportingPeriod) -> CashflowRow {
 
 fn assign_cashflow_money(row: &mut CashflowRow, series: TimeseriesType, money: Option<Money>) {
     match series {
-        cashflow::OPERATING_CASH_FLOW => row.operating_cashflow = money,
+        cashflow::OPERATING_CASH_FLOW => row.operating_cashflow = money.map(Into::into),
         // Morningstar sends capital expenditure as a positive amount spent. paft's cash flow
         // rows carry outflows as negative amounts, so the amount is negated.
         cashflow::CAPITAL_EXPENDITURE_CALCULATED => {
-            row.capital_expenditures = money.and_then(|money| (&money * -paft::Decimal::ONE).ok());
+            row.capital_expenditures = money
+                .and_then(|money| (&money * -paft::Decimal::ONE).ok())
+                .map(Into::into);
         }
-        cashflow::PURCHASE_OF_BUSINESS => row.purchase_of_business = money,
-        cashflow::NET_INCOME => row.net_income = money,
-        cashflow::DEPRECIATION_AND_AMORTIZATION => row.depreciation_and_amortization = money,
-        cashflow::CASH_DIVIDENDS_PAID => row.cash_dividends_paid = money,
-        cashflow::STOCK_BASED_COMPENSATION => row.stock_based_compensation = money,
-        cashflow::REPURCHASE_OF_CAPITAL_STOCK => row.repurchase_of_capital_stock = money,
-        cashflow::CHANGE_IN_WORKING_CAPITAL => row.change_in_working_capital = money,
-        cashflow::INCOME_TAXES_PAID => row.income_taxes_paid = money,
-        cashflow::DILUTED_AFFO => row.diluted_adjusted_funds_from_operations = money,
+        cashflow::PURCHASE_OF_BUSINESS => row.purchase_of_business = money.map(Into::into),
+        cashflow::NET_INCOME => row.net_income = money.map(Into::into),
+        cashflow::DEPRECIATION_AND_AMORTIZATION => {
+            row.depreciation_and_amortization = money.map(Into::into)
+        }
+        cashflow::CASH_DIVIDENDS_PAID => row.cash_dividends_paid = money.map(Into::into),
+        cashflow::STOCK_BASED_COMPENSATION => row.stock_based_compensation = money.map(Into::into),
+        cashflow::REPURCHASE_OF_CAPITAL_STOCK => {
+            row.repurchase_of_capital_stock = money.map(Into::into)
+        }
+        cashflow::CHANGE_IN_WORKING_CAPITAL => {
+            row.change_in_working_capital = money.map(Into::into)
+        }
+        cashflow::INCOME_TAXES_PAID => row.income_taxes_paid = money.map(Into::into),
+        cashflow::DILUTED_AFFO => {
+            row.diluted_adjusted_funds_from_operations = money.map(Into::into)
+        }
         _ => {}
     }
 }
 
 fn assign_cashflow_price(row: &mut CashflowRow, series: TimeseriesType, price: Option<Price>) {
     if series == cashflow::DILUTED_AFFO_PER_SHARE {
-        row.diluted_adjusted_funds_from_operations_per_share = price;
+        row.diluted_adjusted_funds_from_operations_per_share = price.map(Into::into);
     }
 }
 
@@ -1032,8 +1051,11 @@ pub(super) async fn financial_statements(
     // Free cash flow is operating cash flow minus capital expenditure, which reproduces the
     // figure Yahoo sent before its move to Morningstar. Capex is already negative here.
     for row in &mut cashflow {
-        if let (Some(ocf), Some(capex)) = (&row.operating_cashflow, &row.capital_expenditures) {
-            row.free_cash_flow = (ocf + capex).ok();
+        if let (Some(ocf), Some(capex)) = (
+            row.operating_cashflow.value(),
+            row.capital_expenditures.value(),
+        ) {
+            row.free_cash_flow = (ocf + capex).ok().map(Into::into);
         }
     }
 

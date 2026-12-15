@@ -1,7 +1,7 @@
 use crate::common::live_or_record_enabled;
 use paft::money::{Currency, IsoCurrency};
 use yfinance_rs::core::{Interval, Range};
-use yfinance_rs::{StatementPeriod, Ticker, YfClient};
+use yfinance_rs::{OptionLineItemExt, StatementPeriod, Ticker, YfClient};
 
 /// Checks that Yahoo still lists GS2C.DE in EUR with USD statements. With
 /// `YF_RECORD=1` it records the quote, chart, timeseries and profile fixtures
@@ -31,7 +31,7 @@ async fn live_gs2c_dual_listing_currency() -> Result<(), Box<dyn std::error::Err
     let fundamentals_currency = fundamentals
         .income_statement
         .first()
-        .and_then(|row| row.total_revenue.as_ref().map(|m| m.currency().clone()));
+        .and_then(|row| row.total_revenue.value().map(|m| m.currency().clone()));
     assert_eq!(fundamentals_currency, Some(Currency::Iso(IsoCurrency::USD)));
 
     ticker.profile().await?;

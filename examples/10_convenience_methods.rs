@@ -2,7 +2,7 @@
 
 use std::fmt::Display;
 use yfinance_rs::core::{Action, Interval, Range};
-use yfinance_rs::{StatementPeriod, Ticker, YfClient};
+use yfinance_rs::{OptionLineItemExt, StatementPeriod, Ticker, YfClient};
 
 fn display_opt<T: Display>(value: Option<&T>) -> String {
     value.map_or_else(|| "N/A".to_string(), ToString::to_string)
@@ -80,21 +80,21 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     if let Some(stmt) = annual.income_statement.first() {
         println!(
             "  Latest annual revenue: {}",
-            display_opt(stmt.total_revenue.as_ref())
+            display_opt(stmt.total_revenue.value())
         );
     }
 
     if let Some(stmt) = annual.balance_sheet.first() {
         println!(
             "  Latest annual assets: {}",
-            display_opt(stmt.total_assets.as_ref())
+            display_opt(stmt.total_assets.value())
         );
     }
 
     if let Some(stmt) = annual.cashflow.first() {
         println!(
             "  Latest annual free cash flow: {}",
-            display_opt(stmt.free_cash_flow.as_ref())
+            display_opt(stmt.free_cash_flow.value())
         );
     }
 

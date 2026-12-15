@@ -4,7 +4,9 @@ use paft::domain::ReportingPeriod;
 use paft::money::{Currency, IsoCurrency, Money};
 use url::Url;
 use yfinance_rs::core::conversions::money_from_f64;
-use yfinance_rs::{FinancialStatementRows, StatementPeriod, Ticker, YfClient, YfError};
+use yfinance_rs::{
+    FinancialStatementRows, OptionLineItemExt, StatementPeriod, Ticker, YfClient, YfError,
+};
 
 fn fixture(endpoint: &str, symbol: &str) -> String {
     crate::common::fixture(endpoint, symbol, "json")
@@ -99,11 +101,11 @@ async fn offline_ttm_statements_read_the_ttm_observations_of_one_response() {
     assert_eq!(income.period, income_period);
     assert_eq!(
         income.net_income_from_continuing_operations,
-        Some(net_income)
+        Some(net_income.into())
     );
     let cashflow = statements.cashflow.first().expect("TTM cash flow row");
     assert_eq!(cashflow.period, cashflow_period);
-    assert_eq!(cashflow.operating_cashflow, Some(operating_cashflow));
+    assert_eq!(cashflow.operating_cashflow, Some(operating_cashflow.into()));
 }
 
 #[tokio::test]
@@ -202,8 +204,14 @@ async fn offline_a_data_id_two_statements_read_fills_both_statements() {
 
     mock.assert_calls(1);
     let net_income = Money::new(paft::Decimal::from(500), Currency::Iso(IsoCurrency::USD)).ok();
-    assert_eq!(statements.income_statement[0].net_income, net_income);
-    assert_eq!(statements.cashflow[0].net_income, net_income);
+    assert_eq!(
+        statements.income_statement[0].net_income,
+        net_income.clone().map(Into::into)
+    );
+    assert_eq!(
+        statements.cashflow[0].net_income,
+        net_income.map(Into::into)
+    );
 }
 
 #[tokio::test]
@@ -257,17 +265,17 @@ async fn offline_a_currency_override_labels_every_statements_amounts() {
         .await
         .unwrap();
 
-    let currency = |money: &Option<Money>| money.as_ref().map(|money| money.currency().clone());
+    let currency = |money: Option<&Money>| money.map(|money| money.currency().clone());
     assert_eq!(
-        currency(&statements.income_statement[0].total_revenue),
+        currency(statements.income_statement[0].total_revenue.value()),
         Some(gbp.clone())
     );
     assert_eq!(
-        currency(&statements.balance_sheet[0].total_assets),
+        currency(statements.balance_sheet[0].total_assets.value()),
         Some(gbp.clone())
     );
     assert_eq!(
-        currency(&statements.cashflow[0].operating_cashflow),
+        currency(statements.cashflow[0].operating_cashflow.value()),
         Some(gbp)
     );
 }

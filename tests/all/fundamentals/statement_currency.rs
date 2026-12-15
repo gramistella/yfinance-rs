@@ -3,7 +3,7 @@ use httpmock::MockServer;
 use paft::money::{Currency, IsoCurrency, Money};
 use url::Url;
 use yfinance_rs::core::conversions::money_from_f64;
-use yfinance_rs::{FundamentalsBuilder, StatementPeriod, Ticker, YfClient};
+use yfinance_rs::{FundamentalsBuilder, OptionLineItemExt, StatementPeriod, Ticker, YfClient};
 
 fn gbp(value: f64) -> Money {
     money_from_f64(value, Currency::Iso(IsoCurrency::GBP)).expect("known-good GBP literal")
@@ -103,8 +103,8 @@ async fn statements_use_first_valid_currency_code_and_compare_units() {
         .unwrap();
 
     assert!(invalid.total_revenue.is_none());
-    assert_eq!(first_valid.total_revenue, Some(gbp(42.0)));
-    assert_eq!(equivalent.total_revenue, Some(gbp(43.0)));
+    assert_eq!(first_valid.total_revenue, Some(gbp(42.0).into()));
+    assert_eq!(equivalent.total_revenue, Some(gbp(43.0).into()));
 }
 
 #[tokio::test]
@@ -172,7 +172,7 @@ async fn statements_use_timeseries_currency_code_before_enrichment() {
     assert_eq!(quote_mock.calls(), 0);
     assert_eq!(
         rows.first()
-            .and_then(|row| row.total_revenue.as_ref())
+            .and_then(|row| row.total_revenue.value())
             .map(|money| money.currency().clone()),
         Some(Currency::Iso(IsoCurrency::EUR))
     );
@@ -248,13 +248,17 @@ async fn values_in_different_currency_codes_each_keep_their_own_currency() {
     assert_eq!(
         earlier.total_revenue,
         Some(
-            money_from_f64(42.0, Currency::Iso(IsoCurrency::USD)).expect("known-good USD literal")
+            money_from_f64(42.0, Currency::Iso(IsoCurrency::USD))
+                .expect("known-good USD literal")
+                .into()
         )
     );
     assert_eq!(
         later.total_revenue,
         Some(
-            money_from_f64(43.0, Currency::Iso(IsoCurrency::EUR)).expect("known-good EUR literal")
+            money_from_f64(43.0, Currency::Iso(IsoCurrency::EUR))
+                .expect("known-good EUR literal")
+                .into()
         )
     );
 

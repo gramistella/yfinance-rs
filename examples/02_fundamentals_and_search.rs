@@ -1,5 +1,8 @@
 use std::fmt::Display;
-use yfinance_rs::{FundamentalsBuilder, HoldersBuilder, SearchBuilder, StatementPeriod, YfClient};
+use yfinance_rs::{
+    FundamentalsBuilder, HoldersBuilder, OptionLineItemExt, SearchBuilder, StatementPeriod,
+    YfClient,
+};
 
 fn display_opt<T: Display>(value: Option<&T>) -> String {
     value.map_or_else(|| "N/A".to_string(), ToString::to_string)
@@ -30,7 +33,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         println!(
             "  Period End: {} | Total Revenue: {}",
             stmt.period,
-            display_opt(stmt.total_revenue.as_ref())
+            display_opt(stmt.total_revenue.value())
         );
     }
 
@@ -46,7 +49,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         println!(
             "  Period End: {} | Total Assets: {}",
             stmt.period,
-            display_opt(stmt.total_assets.as_ref())
+            display_opt(stmt.total_assets.value())
         );
     }
 

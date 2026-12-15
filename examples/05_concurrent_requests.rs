@@ -1,6 +1,8 @@
 use futures::future::try_join_all;
 use std::fmt::Display;
-use yfinance_rs::{FundamentalsBuilder, SearchBuilder, StatementPeriod, Ticker, YfClient};
+use yfinance_rs::{
+    FundamentalsBuilder, OptionLineItemExt, SearchBuilder, StatementPeriod, Ticker, YfClient,
+};
 
 fn display_opt<T: Display>(value: Option<&T>) -> String {
     value.map_or_else(|| "N/A".to_string(), ToString::to_string)
@@ -49,14 +51,14 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     if let Some(stmt) = annual_statements.income_statement.first() {
         println!(
             "AAPL Latest Annual Revenue: {} (from {})",
-            display_opt(stmt.total_revenue.as_ref()),
+            display_opt(stmt.total_revenue.value()),
             stmt.period
         );
     }
     if let Some(cf) = annual_statements.cashflow.first() {
         println!(
             "AAPL Latest Annual Free Cash Flow: {}",
-            display_opt(cf.free_cash_flow.as_ref())
+            display_opt(cf.free_cash_flow.value())
         );
     }
     println!();
