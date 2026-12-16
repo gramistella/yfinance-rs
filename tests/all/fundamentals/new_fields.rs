@@ -185,7 +185,7 @@ fn mock_exact_types<'a>(server: &'a MockServer, symbol: &str, types: &str) -> ht
 }
 
 const INCOME_DATA_IDS: &str = "EQT07,EQ8Y4,EQ46Q,EQIEA,EQQWX,EQ7WE,EQVHZ,EQGH5,EQUVT,EQHQA,EQAKX,EQNHK,EQC28,EQDM0,EQYDI,EQ41Y,EQ2LG,EQWH1,EQYWG,EQTCY,EQFK8,EQAFC,EQ4ZG";
-const BALANCE_DATA_IDS: &str = "EQYZU,EQRG7,EQTCA,EQ1HC,EQVX1,EQWXW,EQW4W,EQJGY,EQIPG,EQRIO,EQCAM,EQGNO,EQVQ9,EQHUP,EQ7Y2,EQF4K,EQNFD,EQ4VM,EQBSX,EQ01L,EQZSD,EQDS8,EQ4YW,EQGV8,EQ5MV,EQOUC,EQDDR,EQHP2,EQH7L,EQMWL,EQ253,EQ7H7,EQA37,EQ15C,EQ07R,EQ5WT,EQH7Q,EQIZJ,EQYA3";
+const BALANCE_DATA_IDS: &str = "EQYZU,EQRG7,EQTCA,EQ1HC,EQVX1,EQWXW,EQW4W,EQJGY,EQIPG,EQRIO,EQCAM,EQGNO,EQVQ9,EQHUP,EQ7Y2,EQF4K,EQNFD,EQ4VM,EQBSX,EQ01L,EQ20R,EQZSD,EQDS8,EQ4YW,EQGV8,EQ5MV,EQOUC,EQDDR,EQHP2,EQH7L,EQMWL,EQ253,EQ7H7,EQA37,EQ15C,EQ07R,EQ5WT,EQH7Q,EQIZJ,EQYA3";
 /// The cash flow statement's data IDs that the income statement doesn't read: net income
 /// (EQ7WE), D&A (EQ41Y) and stock-based compensation (EQ2LG) are in `INCOME_DATA_IDS`.
 const CASHFLOW_ONLY_DATA_IDS: &str = "EQ9RO,EQUZ0,EQJ61,EQQUA,EQB2X,EQXNQ,EQ2GM,EQX6C,EQR84";
@@ -693,6 +693,7 @@ async fn balance_sheet_maps_each_type_to_its_paft_field() {
         ("EQYA3_12M", &[(date, 21)]),
         ("EQ1HC_12M", &[(date, 22)]),
         ("EQVX1_12M", &[(date, 23)]),
+        ("EQ20R_12M", &[(date, 24)]),
     ]);
 
     let rows = annual_balance_sheet(&server, "BALANCE", &body).await;
@@ -721,6 +722,7 @@ async fn balance_sheet_maps_each_type_to_its_paft_field() {
     assert_eq!(row.treasury_shares, Some(21.into()));
     assert_eq!(row.common_stock_equity, Some(usd(22).into()));
     assert_eq!(row.minority_interest, Some(usd(23).into()));
+    assert_eq!(row.retained_earnings, Some(usd(24).into()));
 }
 
 fn schedule(parts: [Option<i64>; 7]) -> MaturitySchedule {

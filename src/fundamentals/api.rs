@@ -827,6 +827,7 @@ fn assign_balance_sheet_money(
         balance::NET_PPE => row.net_property_plant_equipment = money.map(Into::into),
         balance::GOODWILL => row.goodwill = money.map(Into::into),
         balance::OTHER_INTANGIBLE_ASSETS => row.intangible_assets = money.map(Into::into),
+        balance::RETAINED_EARNINGS => row.retained_earnings = money.map(Into::into),
         balance::WORKING_CAPITAL => row.working_capital = money.map(Into::into),
         balance::TANGIBLE_BOOK_VALUE => row.tangible_book_value = money.map(Into::into),
         balance::INVESTED_CAPITAL => row.invested_capital = money.map(Into::into),
