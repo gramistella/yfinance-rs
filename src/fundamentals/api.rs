@@ -608,40 +608,6 @@ fn process_statement_quantity_values<T>(
     );
 }
 
-const fn empty_income_statement_row(period: ReportingPeriod) -> IncomeStatementRow {
-    IncomeStatementRow {
-        period,
-        total_revenue: None,
-        cost_of_revenue: None,
-        gross_profit: None,
-        research_and_development: None,
-        selling_general_and_administrative: None,
-        operating_expenses: None,
-        operating_income: None,
-        interest_income: None,
-        net_interest_income: None,
-        interest_expense: None,
-        ebit: None,
-        ebitda: None,
-        pretax_income: None,
-        income_tax_expense: None,
-        depreciation_and_amortization: None,
-        net_income_from_continuing_operations: None,
-        net_income_including_noncontrolling_interests: None,
-        net_income: None,
-        net_income_common_stockholders: None,
-        normalized_net_income: None,
-        total_unusual_items: None,
-        tax_effect_of_unusual_items: None,
-        stock_based_compensation: None,
-        tax_rate: None,
-        basic_eps: None,
-        diluted_eps: None,
-        basic_average_shares: None,
-        diluted_average_shares: None,
-    }
-}
-
 fn assign_income_statement_money(
     row: &mut IncomeStatementRow,
     series: TimeseriesType,
@@ -724,57 +690,21 @@ fn process_income_statement_item(item: TimeseriesItem<'_, IncomeStatementRow>) {
     if item.series == income::DILUTED_AVERAGE_SHARES {
         process_statement_quantity_values(
             item,
-            empty_income_statement_row,
+            IncomeStatementRow::empty,
             assign_income_statement_quantity,
         )
     } else if item.series == income::TAX_RATE {
         process_statement_values::<RawDecimal, _>(
             item,
-            empty_income_statement_row,
+            IncomeStatementRow::empty,
             assign_income_statement_ratio,
         )
     } else {
         process_statement_money_values(
             item,
-            empty_income_statement_row,
+            IncomeStatementRow::empty,
             assign_income_statement_money,
         )
-    }
-}
-
-const fn empty_balance_sheet_row(period: ReportingPeriod) -> BalanceSheetRow {
-    BalanceSheetRow {
-        period,
-        total_assets: None,
-        total_liabilities: None,
-        total_equity: None,
-        common_stock_equity: None,
-        cash: None,
-        long_term_debt: None,
-        shares_outstanding: None,
-        treasury_shares: None,
-        current_assets: None,
-        current_liabilities: None,
-        accounts_receivable: None,
-        inventory: None,
-        accounts_payable: None,
-        net_property_plant_equipment: None,
-        goodwill: None,
-        intangible_assets: None,
-        total_debt: None,
-        current_debt: None,
-        cash_and_short_term_investments: None,
-        other_current_assets: None,
-        other_current_liabilities: None,
-        retained_earnings: None,
-        common_stock: None,
-        treasury_stock: None,
-        minority_interest: None,
-        working_capital: None,
-        tangible_book_value: None,
-        invested_capital: None,
-        debt_maturities: None,
-        operating_lease_maturities: None,
     }
 }
 
@@ -896,35 +826,11 @@ fn process_balance_sheet_item(item: TimeseriesItem<'_, BalanceSheetRow>) {
     if balance::SHARE_COUNTS.contains(&item.series) {
         process_statement_values::<RawNumU64, _>(
             item,
-            empty_balance_sheet_row,
+            BalanceSheetRow::empty,
             assign_balance_sheet_shares,
         )
     } else {
-        process_statement_money_values(item, empty_balance_sheet_row, assign_balance_sheet_money)
-    }
-}
-
-const fn empty_cashflow_row(period: ReportingPeriod) -> CashflowRow {
-    CashflowRow {
-        period,
-        operating_cashflow: None,
-        capital_expenditures: None,
-        purchase_of_business: None,
-        free_cash_flow: None,
-        net_income: None,
-        depreciation_and_amortization: None,
-        stock_based_compensation: None,
-        change_in_working_capital: None,
-        investing_cashflow: None,
-        financing_cashflow: None,
-        issuance_of_debt: None,
-        repayment_of_debt: None,
-        repurchase_of_capital_stock: None,
-        cash_dividends_paid: None,
-        end_cash_position: None,
-        income_taxes_paid: None,
-        diluted_adjusted_funds_from_operations: None,
-        diluted_adjusted_funds_from_operations_per_share: None,
+        process_statement_money_values(item, BalanceSheetRow::empty, assign_balance_sheet_money)
     }
 }
 
@@ -969,12 +875,12 @@ fn process_cashflow_item(item: TimeseriesItem<'_, CashflowRow>) {
     if item.series == cashflow::DILUTED_AFFO_PER_SHARE {
         process_statement_currency_values(
             item,
-            empty_cashflow_row,
+            CashflowRow::empty,
             price_in_from_decimal,
             assign_cashflow_price,
         )
     } else {
-        process_statement_money_values(item, empty_cashflow_row, assign_cashflow_money)
+        process_statement_money_values(item, CashflowRow::empty, assign_cashflow_money)
     }
 }
 
