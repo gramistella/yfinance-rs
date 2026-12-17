@@ -683,7 +683,7 @@ pub(super) const CASH_FLOW_QUARTERLY: Case = Case {
         Row {
             period: "2025-06-30",
             values: &[
-                ("capital_expenditures", "-102000000"),
+                ("capital_expenditures", "102000000"),
                 ("repurchase_of_capital_stock", "-13000000"),
             ],
         },

@@ -648,12 +648,9 @@ fn assign_income_statement_money(
             }
         }
         income::TAX_PROVISION => row.income_tax_expense = money.map(Into::into),
-        // The data ID is the cash flow statement's add-back, which is positive. paft's income
-        // rows carry expenses as negative amounts, so the amount is negated.
+        // The data ID is the cash flow statement's add-back, stored positive as Yahoo sends it.
         income::DEPRECIATION_AND_AMORTIZATION => {
-            row.depreciation_and_amortization = money
-                .and_then(|money| (&money * -paft::Decimal::ONE).ok())
-                .map(Into::into);
+            row.depreciation_and_amortization = money.map(Into::into);
         }
         income::STOCK_BASED_COMPENSATION => row.stock_based_compensation = money.map(Into::into),
         income::RESEARCH_AND_DEVELOPMENT => row.research_and_development = money.map(Into::into),
@@ -837,12 +834,9 @@ fn process_balance_sheet_item(item: TimeseriesItem<'_, BalanceSheetRow>) {
 fn assign_cashflow_money(row: &mut CashflowRow, series: TimeseriesType, money: Option<Money>) {
     match series {
         cashflow::OPERATING_CASH_FLOW => row.operating_cashflow = money.map(Into::into),
-        // Morningstar sends capital expenditure as a positive amount spent. paft's cash flow
-        // rows carry outflows as negative amounts, so the amount is negated.
+        // Morningstar sends capital expenditure as a positive amount spent, stored as sent.
         cashflow::CAPITAL_EXPENDITURE_CALCULATED => {
-            row.capital_expenditures = money
-                .and_then(|money| (&money * -paft::Decimal::ONE).ok())
-                .map(Into::into);
+            row.capital_expenditures = money.map(Into::into);
         }
         cashflow::PURCHASE_OF_BUSINESS => row.purchase_of_business = money.map(Into::into),
         cashflow::NET_INCOME => row.net_income = money.map(Into::into),
@@ -956,13 +950,13 @@ pub(super) async fn financial_statements(
     // Rows come newest first.
     let mut cashflow: Vec<CashflowRow> = cashflow_rows.into_values().rev().collect();
     // Free cash flow is operating cash flow minus capital expenditure, which reproduces the
-    // figure Yahoo sent before its move to Morningstar. Capex is already negative here.
+    // figure Yahoo sent before its move to Morningstar. Capex is the positive amount spent.
     for row in &mut cashflow {
         if let (Some(ocf), Some(capex)) = (
             row.operating_cashflow.value(),
             row.capital_expenditures.value(),
         ) {
-            row.free_cash_flow = (ocf + capex).ok().map(Into::into);
+            row.free_cash_flow = (ocf - capex).ok().map(Into::into);
         }
     }
 
