@@ -300,7 +300,7 @@ async fn statement_values_without_reported_raw_do_not_create_rows() {
             .query_param("symbol", symbol)
             .query_param(
                 "type",
-                "annualTotalRevenue,annualGrossProfit,annualOperatingIncome,annualNetIncome,annualInterestExpense,annualTaxProvision,annualDepreciationAndAmortization",
+                "annualTotalRevenue,annualGrossProfit,annualOperatingIncome,annualNetIncome,annualNetIncomeFromContinuingOperations,annualInterestExpense,annualTaxProvision,annualDepreciationAndAmortization",
             )
             .query_param("crumb", "crumb")
             .query_param_exists("period1")
@@ -328,7 +328,7 @@ async fn statement_values_without_reported_raw_do_not_create_rows() {
             .query_param("symbol", symbol)
             .query_param(
                 "type",
-                "annualTotalAssets,annualTotalLiabilitiesNetMinorityInterest,annualStockholdersEquity,annualCashAndCashEquivalents,annualLongTermDebt,annualOrdinarySharesNumber,annualCurrentAssets,annualCurrentLiabilities,annualAccountsReceivable,annualInventory,annualAccountsPayable,annualNetPPE,annualGoodwill,annualOtherIntangibleAssets",
+                "annualTotalAssets,annualTotalLiabilitiesNetMinorityInterest,annualStockholdersEquity,annualCashAndCashEquivalents,annualLongTermDebt,annualCurrentDebt,annualOrdinarySharesNumber,annualCurrentAssets,annualCurrentLiabilities,annualAccountsReceivable,annualInventory,annualAccountsPayable,annualNetPPE,annualGoodwill,annualOtherIntangibleAssets",
             )
             .query_param("crumb", "crumb")
             .query_param_exists("period1")
@@ -475,4 +475,79 @@ async fn cashflow_new_fields_are_mapped_to_paft_names() {
         row.depreciation_and_amortization,
         Some(usd(14_000_000_000.0))
     );
+}
+
+#[tokio::test]
+async fn net_income_from_continuing_operations_is_mapped_to_paft() {
+    let server = MockServer::start();
+    let symbol = "MMM";
+    let body = r#"{
+      "timeseries": {
+        "result": [
+          {"meta": {}, "timestamp": [1672444800], "annualNetIncomeFromContinuingOperations": [{"reportedValue": {"raw": 5791000000}}]}
+        ],
+        "error": null
+      }
+    }"#;
+
+    let mock = server.mock(|when, then| {
+        when.method(GET)
+            .path(format!(
+                "/ws/fundamentals-timeseries/v1/finance/timeseries/{symbol}"
+            ))
+            .query_param_exists("type");
+        then.status(200)
+            .header("content-type", "application/json")
+            .body(body);
+    });
+
+    let ticker = make_ticker(&server, symbol);
+    let rows = ticker
+        .income_stmt(Some(Currency::Iso(IsoCurrency::USD)))
+        .await
+        .unwrap();
+
+    mock.assert();
+    let row = rows.first().expect("statement row should be present");
+    assert_eq!(
+        row.net_income_from_continuing_operations,
+        Some(usd(5_791_000_000.0))
+    );
+}
+
+#[tokio::test]
+async fn current_debt_is_mapped_to_paft_balance_sheet() {
+    let server = MockServer::start();
+    let symbol = "AAPL";
+    let body = r#"{
+      "timeseries": {
+        "result": [
+          {"meta": {}, "timestamp": [1735603200], "annualCurrentDebt": [{"reportedValue": {"raw": 15000000000}}]},
+          {"meta": {}, "timestamp": [1735603200], "annualLongTermDebt": [{"reportedValue": {"raw": 85000000000}}]}
+        ],
+        "error": null
+      }
+    }"#;
+
+    let mock = server.mock(|when, then| {
+        when.method(GET)
+            .path(format!(
+                "/ws/fundamentals-timeseries/v1/finance/timeseries/{symbol}"
+            ))
+            .query_param_exists("type");
+        then.status(200)
+            .header("content-type", "application/json")
+            .body(body);
+    });
+
+    let ticker = make_ticker(&server, symbol);
+    let rows = ticker
+        .balance_sheet(Some(Currency::Iso(IsoCurrency::USD)))
+        .await
+        .unwrap();
+
+    mock.assert();
+    let row = rows.first().expect("statement row should be present");
+    assert_eq!(row.current_debt, Some(usd(15_000_000_000.0)));
+    assert_eq!(row.long_term_debt, Some(usd(85_000_000_000.0)));
 }

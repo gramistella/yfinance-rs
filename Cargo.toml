@@ -83,3 +83,10 @@ required-features = ["dataframe"]
 [[example]]
 name = "16_diagnostics_audit"
 required-features = ["stream"]
+
+# Temporary: track the paft branch that adds net_income_from_continuing_operations
+# (plus the expanded statement rows already on paft main) until it is published
+# to crates.io. When paft 0.10 is out, bump the paft dependency above, remove
+# this patch, and update Cargo.lock.
+[patch.crates-io]
+paft = { git = "https://github.com/alex-egger/paft", branch = "feat/income-continuing-ops" }
