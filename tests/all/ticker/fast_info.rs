@@ -137,7 +137,7 @@ async fn fast_info_errors_without_required_currency() {
     assert!(matches!(
         err,
         Err(YfError::InvalidData(message))
-            if message.contains("invalid snapshot currency: currency unresolved")
+            if message == "invalid snapshot currency: the quote has no currency"
     ));
 }
 

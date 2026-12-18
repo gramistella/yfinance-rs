@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Changed
 
+- A quote without a `currency` code fails with `invalid snapshot currency: the
+  quote has no currency`. Before, the reason read `currency unresolved`.
 - Statement rows hold each line item in its own type, from paft's new
   `LineItem` module: `row.total_revenue` is an `Option<TotalRevenue>`, not an
   `Option<Money>`. Read a field with `.value()` (an `Option<&Money>`, from
