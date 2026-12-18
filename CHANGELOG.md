@@ -25,6 +25,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   applies to every value. A code that isn't a currency still leaves the value
   out.
 
+- `capital_expenditures` and the income statement's `depreciation_and_amortization`
+  keep Yahoo's sign: `CapitalExpenditureCalculated` (EQUZ0) is the positive
+  amount spent and `DepreciationAndAmortizationNonCashAdjustment` (EQ41Y) is a
+  positive add-back. Before, the fork negated both. `free_cash_flow` is still
+  operating cash flow minus capital expenditures, now computed as `ocf - capex`,
+  so its value is unchanged.
+
 ### Removed
 
 - `Ticker::income_stmt`, `quarterly_income_stmt`, `ttm_income_stmt`,

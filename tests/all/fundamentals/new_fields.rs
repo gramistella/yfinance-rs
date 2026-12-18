@@ -185,7 +185,7 @@ fn mock_exact_types<'a>(server: &'a MockServer, symbol: &str, types: &str) -> ht
 }
 
 const INCOME_DATA_IDS: &str = "EQT07,EQ8Y4,EQ46Q,EQIEA,EQQWX,EQ7WE,EQVHZ,EQGH5,EQUVT,EQHQA,EQAKX,EQNHK,EQC28,EQDM0,EQYDI,EQ41Y,EQ2LG,EQWH1,EQYWG,EQTCY,EQFK8,EQAFC,EQ4ZG";
-const BALANCE_DATA_IDS: &str = "EQYZU,EQRG7,EQTCA,EQ1HC,EQVX1,EQWXW,EQW4W,EQJGY,EQIPG,EQRIO,EQCAM,EQGNO,EQVQ9,EQHUP,EQ7Y2,EQF4K,EQNFD,EQ4VM,EQBSX,EQ01L,EQZSD,EQDS8,EQ4YW,EQGV8,EQ5MV,EQOUC,EQDDR,EQHP2,EQH7L,EQMWL,EQ253,EQ7H7,EQA37,EQ15C,EQ07R,EQ5WT,EQH7Q,EQIZJ,EQYA3";
+const BALANCE_DATA_IDS: &str = "EQYZU,EQRG7,EQTCA,EQ1HC,EQVX1,EQWXW,EQW4W,EQJGY,EQIPG,EQRIO,EQCAM,EQGNO,EQVQ9,EQHUP,EQ7Y2,EQF4K,EQNFD,EQ4VM,EQBSX,EQ01L,EQ20R,EQZSD,EQDS8,EQ4YW,EQGV8,EQ5MV,EQOUC,EQDDR,EQHP2,EQH7L,EQMWL,EQ253,EQ7H7,EQA37,EQ15C,EQ07R,EQ5WT,EQH7Q,EQIZJ,EQYA3";
 /// The cash flow statement's data IDs that the income statement doesn't read: net income
 /// (EQ7WE), D&A (EQ41Y) and stock-based compensation (EQ2LG) are in `INCOME_DATA_IDS`.
 const CASHFLOW_ONLY_DATA_IDS: &str = "EQ9RO,EQUZ0,EQJ61,EQQUA,EQB2X,EQXNQ,EQ2GM,EQX6C,EQR84";
@@ -527,13 +527,13 @@ async fn income_statement_maps_each_type_to_its_paft_field() {
 }
 
 #[tokio::test]
-async fn income_statement_depreciation_is_the_negated_cash_flow_add_back() {
+async fn income_statement_depreciation_is_the_cash_flow_add_back_as_sent() {
     let server = MockServer::start();
     let body = timeseries_body(&[("EQ41Y_12M", &[("2024-09-30", 11)])]);
 
     let rows = annual_income(&server, "INCOMEDA", &body).await;
 
-    assert_eq!(rows[0].depreciation_and_amortization, Some(usd(-11).into()));
+    assert_eq!(rows[0].depreciation_and_amortization, Some(usd(11).into()));
 }
 
 #[tokio::test]
@@ -693,6 +693,7 @@ async fn balance_sheet_maps_each_type_to_its_paft_field() {
         ("EQYA3_12M", &[(date, 21)]),
         ("EQ1HC_12M", &[(date, 22)]),
         ("EQVX1_12M", &[(date, 23)]),
+        ("EQ20R_12M", &[(date, 24)]),
     ]);
 
     let rows = annual_balance_sheet(&server, "BALANCE", &body).await;
@@ -721,6 +722,7 @@ async fn balance_sheet_maps_each_type_to_its_paft_field() {
     assert_eq!(row.treasury_shares, Some(21.into()));
     assert_eq!(row.common_stock_equity, Some(usd(22).into()));
     assert_eq!(row.minority_interest, Some(usd(23).into()));
+    assert_eq!(row.retained_earnings, Some(usd(24).into()));
 }
 
 fn schedule(parts: [Option<i64>; 7]) -> MaturitySchedule {
@@ -910,6 +912,7 @@ async fn cashflow_maps_each_type_to_its_paft_field() {
 
     let row = &rows[0];
     assert_eq!(row.operating_cashflow, Some(usd(100).into()));
+    assert_eq!(row.capital_expenditures, Some(usd(30).into()));
     assert_eq!(row.net_income, Some(usd(3).into()));
     assert_eq!(row.depreciation_and_amortization, Some(usd(4).into()));
     assert_eq!(row.cash_dividends_paid, Some(usd(-5).into()));
@@ -960,13 +963,13 @@ async fn diluted_affo_per_share_is_a_price_in_the_statement_currency() {
 }
 
 #[tokio::test]
-async fn capital_expenditure_is_the_negated_calculated_capex() {
+async fn capital_expenditure_is_the_calculated_capex_as_sent() {
     let server = MockServer::start();
     let body = timeseries_body(&[("EQUZ0_12M", &[("2024-12-31", 30)])]);
 
     let rows = annual_cashflow(&server, "CAPEX", &body).await;
 
-    assert_eq!(rows[0].capital_expenditures, Some(usd(-30).into()));
+    assert_eq!(rows[0].capital_expenditures, Some(usd(30).into()));
 }
 
 #[tokio::test]
@@ -980,6 +983,27 @@ async fn free_cash_flow_is_operating_cash_flow_minus_calculated_capex() {
     let rows = annual_cashflow(&server, "FCF", &body).await;
 
     assert_eq!(rows[0].free_cash_flow, Some(usd(70).into()));
+}
+
+#[tokio::test]
+async fn equz0_and_eq41y_are_stored_as_sent_and_free_cash_flow_subtracts_capex() {
+    let server = MockServer::start();
+    let body = timeseries_body(&[
+        ("EQ9RO_12M", &[("2024-12-31", 100)]),
+        ("EQUZ0_12M", &[("2024-12-31", 30)]),
+        ("EQ41Y_12M", &[("2024-12-31", 4)]),
+    ]);
+
+    let cashflow = annual_cashflow(&server, "SENTCF", &body).await;
+    let income = annual_income(&server, "SENTIS", &body).await;
+
+    assert_eq!(cashflow[0].capital_expenditures, Some(usd(30).into()));
+    assert_eq!(
+        cashflow[0].depreciation_and_amortization,
+        Some(usd(4).into())
+    );
+    assert_eq!(income[0].depreciation_and_amortization, Some(usd(4).into()));
+    assert_eq!(cashflow[0].free_cash_flow, Some(usd(70).into()));
 }
 
 #[tokio::test]

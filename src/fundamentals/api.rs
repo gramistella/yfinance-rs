@@ -608,40 +608,6 @@ fn process_statement_quantity_values<T>(
     );
 }
 
-const fn empty_income_statement_row(period: ReportingPeriod) -> IncomeStatementRow {
-    IncomeStatementRow {
-        period,
-        total_revenue: None,
-        cost_of_revenue: None,
-        gross_profit: None,
-        research_and_development: None,
-        selling_general_and_administrative: None,
-        operating_expenses: None,
-        operating_income: None,
-        interest_income: None,
-        net_interest_income: None,
-        interest_expense: None,
-        ebit: None,
-        ebitda: None,
-        pretax_income: None,
-        income_tax_expense: None,
-        depreciation_and_amortization: None,
-        net_income_from_continuing_operations: None,
-        net_income_including_noncontrolling_interests: None,
-        net_income: None,
-        net_income_common_stockholders: None,
-        normalized_net_income: None,
-        total_unusual_items: None,
-        tax_effect_of_unusual_items: None,
-        stock_based_compensation: None,
-        tax_rate: None,
-        basic_eps: None,
-        diluted_eps: None,
-        basic_average_shares: None,
-        diluted_average_shares: None,
-    }
-}
-
 fn assign_income_statement_money(
     row: &mut IncomeStatementRow,
     series: TimeseriesType,
@@ -682,12 +648,9 @@ fn assign_income_statement_money(
             }
         }
         income::TAX_PROVISION => row.income_tax_expense = money.map(Into::into),
-        // The data ID is the cash flow statement's add-back, which is positive. paft's income
-        // rows carry expenses as negative amounts, so the amount is negated.
+        // The data ID is the cash flow statement's add-back, stored positive as Yahoo sends it.
         income::DEPRECIATION_AND_AMORTIZATION => {
-            row.depreciation_and_amortization = money
-                .and_then(|money| (&money * -paft::Decimal::ONE).ok())
-                .map(Into::into);
+            row.depreciation_and_amortization = money.map(Into::into);
         }
         income::STOCK_BASED_COMPENSATION => row.stock_based_compensation = money.map(Into::into),
         income::RESEARCH_AND_DEVELOPMENT => row.research_and_development = money.map(Into::into),
@@ -724,57 +687,21 @@ fn process_income_statement_item(item: TimeseriesItem<'_, IncomeStatementRow>) {
     if item.series == income::DILUTED_AVERAGE_SHARES {
         process_statement_quantity_values(
             item,
-            empty_income_statement_row,
+            IncomeStatementRow::empty,
             assign_income_statement_quantity,
         )
     } else if item.series == income::TAX_RATE {
         process_statement_values::<RawDecimal, _>(
             item,
-            empty_income_statement_row,
+            IncomeStatementRow::empty,
             assign_income_statement_ratio,
         )
     } else {
         process_statement_money_values(
             item,
-            empty_income_statement_row,
+            IncomeStatementRow::empty,
             assign_income_statement_money,
         )
-    }
-}
-
-const fn empty_balance_sheet_row(period: ReportingPeriod) -> BalanceSheetRow {
-    BalanceSheetRow {
-        period,
-        total_assets: None,
-        total_liabilities: None,
-        total_equity: None,
-        common_stock_equity: None,
-        cash: None,
-        long_term_debt: None,
-        shares_outstanding: None,
-        treasury_shares: None,
-        current_assets: None,
-        current_liabilities: None,
-        accounts_receivable: None,
-        inventory: None,
-        accounts_payable: None,
-        net_property_plant_equipment: None,
-        goodwill: None,
-        intangible_assets: None,
-        total_debt: None,
-        current_debt: None,
-        cash_and_short_term_investments: None,
-        other_current_assets: None,
-        other_current_liabilities: None,
-        retained_earnings: None,
-        common_stock: None,
-        treasury_stock: None,
-        minority_interest: None,
-        working_capital: None,
-        tangible_book_value: None,
-        invested_capital: None,
-        debt_maturities: None,
-        operating_lease_maturities: None,
     }
 }
 
@@ -827,6 +754,7 @@ fn assign_balance_sheet_money(
         balance::NET_PPE => row.net_property_plant_equipment = money.map(Into::into),
         balance::GOODWILL => row.goodwill = money.map(Into::into),
         balance::OTHER_INTANGIBLE_ASSETS => row.intangible_assets = money.map(Into::into),
+        balance::RETAINED_EARNINGS => row.retained_earnings = money.map(Into::into),
         balance::WORKING_CAPITAL => row.working_capital = money.map(Into::into),
         balance::TANGIBLE_BOOK_VALUE => row.tangible_book_value = money.map(Into::into),
         balance::INVESTED_CAPITAL => row.invested_capital = money.map(Into::into),
@@ -895,47 +823,20 @@ fn process_balance_sheet_item(item: TimeseriesItem<'_, BalanceSheetRow>) {
     if balance::SHARE_COUNTS.contains(&item.series) {
         process_statement_values::<RawNumU64, _>(
             item,
-            empty_balance_sheet_row,
+            BalanceSheetRow::empty,
             assign_balance_sheet_shares,
         )
     } else {
-        process_statement_money_values(item, empty_balance_sheet_row, assign_balance_sheet_money)
-    }
-}
-
-const fn empty_cashflow_row(period: ReportingPeriod) -> CashflowRow {
-    CashflowRow {
-        period,
-        operating_cashflow: None,
-        capital_expenditures: None,
-        purchase_of_business: None,
-        free_cash_flow: None,
-        net_income: None,
-        depreciation_and_amortization: None,
-        stock_based_compensation: None,
-        change_in_working_capital: None,
-        investing_cashflow: None,
-        financing_cashflow: None,
-        issuance_of_debt: None,
-        repayment_of_debt: None,
-        repurchase_of_capital_stock: None,
-        cash_dividends_paid: None,
-        end_cash_position: None,
-        income_taxes_paid: None,
-        diluted_adjusted_funds_from_operations: None,
-        diluted_adjusted_funds_from_operations_per_share: None,
+        process_statement_money_values(item, BalanceSheetRow::empty, assign_balance_sheet_money)
     }
 }
 
 fn assign_cashflow_money(row: &mut CashflowRow, series: TimeseriesType, money: Option<Money>) {
     match series {
         cashflow::OPERATING_CASH_FLOW => row.operating_cashflow = money.map(Into::into),
-        // Morningstar sends capital expenditure as a positive amount spent. paft's cash flow
-        // rows carry outflows as negative amounts, so the amount is negated.
+        // Morningstar sends capital expenditure as a positive amount spent, stored as sent.
         cashflow::CAPITAL_EXPENDITURE_CALCULATED => {
-            row.capital_expenditures = money
-                .and_then(|money| (&money * -paft::Decimal::ONE).ok())
-                .map(Into::into);
+            row.capital_expenditures = money.map(Into::into);
         }
         cashflow::PURCHASE_OF_BUSINESS => row.purchase_of_business = money.map(Into::into),
         cashflow::NET_INCOME => row.net_income = money.map(Into::into),
@@ -968,12 +869,12 @@ fn process_cashflow_item(item: TimeseriesItem<'_, CashflowRow>) {
     if item.series == cashflow::DILUTED_AFFO_PER_SHARE {
         process_statement_currency_values(
             item,
-            empty_cashflow_row,
+            CashflowRow::empty,
             price_in_from_decimal,
             assign_cashflow_price,
         )
     } else {
-        process_statement_money_values(item, empty_cashflow_row, assign_cashflow_money)
+        process_statement_money_values(item, CashflowRow::empty, assign_cashflow_money)
     }
 }
 
@@ -1049,13 +950,13 @@ pub(super) async fn financial_statements(
     // Rows come newest first.
     let mut cashflow: Vec<CashflowRow> = cashflow_rows.into_values().rev().collect();
     // Free cash flow is operating cash flow minus capital expenditure, which reproduces the
-    // figure Yahoo sent before its move to Morningstar. Capex is already negative here.
+    // figure Yahoo sent before its move to Morningstar. Capex is the positive amount spent.
     for row in &mut cashflow {
         if let (Some(ocf), Some(capex)) = (
             row.operating_cashflow.value(),
             row.capital_expenditures.value(),
         ) {
-            row.free_cash_flow = (ocf + capex).ok().map(Into::into);
+            row.free_cash_flow = (ocf - capex).ok().map(Into::into);
         }
     }
 

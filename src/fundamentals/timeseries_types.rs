@@ -168,6 +168,9 @@ pub(super) mod balance {
     pub(in crate::fundamentals) const OTHER_INTANGIBLE_ASSETS: TimeseriesType =
         TimeseriesType("EQ01L");
 
+    /// `RetainedEarnings`, which Yahoo's balance sheet template lists as
+    /// `RetainedEarningsAccumulatedDeficit`.
+    pub(in crate::fundamentals) const RETAINED_EARNINGS: TimeseriesType = TimeseriesType("EQ20R");
     /// `WorkingCapital`.
     pub(in crate::fundamentals) const WORKING_CAPITAL: TimeseriesType = TimeseriesType("EQZSD");
     /// `TangibleBookValue`, which for banks includes preferred stock.
@@ -175,7 +178,7 @@ pub(super) mod balance {
     /// `InvestedCapital`: total equity plus `TotalDebt`, so customer deposits for banks.
     pub(in crate::fundamentals) const INVESTED_CAPITAL: TimeseriesType = TimeseriesType("EQ4YW");
 
-    pub(in crate::fundamentals) const MONETARY: [TimeseriesType; 23] = [
+    pub(in crate::fundamentals) const MONETARY: [TimeseriesType; 24] = [
         TOTAL_ASSETS,
         TOTAL_LIABILITIES,
         STOCKHOLDERS_EQUITY,
@@ -196,6 +199,7 @@ pub(super) mod balance {
         NET_PPE,
         GOODWILL,
         OTHER_INTANGIBLE_ASSETS,
+        RETAINED_EARNINGS,
         WORKING_CAPITAL,
         TANGIBLE_BOOK_VALUE,
         INVESTED_CAPITAL,

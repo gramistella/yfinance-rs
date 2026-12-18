@@ -93,10 +93,13 @@ const PLANNED_SECTION_FIELDS: [&str; 18] = [
 /// values.
 const NEGATIVE_EXPENSES: [&str; 3] = ["cost_of_revenue", "income_tax_expense", "interest_expense"];
 
+/// Cash flow statement capital expenditures. Yahoo sends them positive and the fork stores
+/// them as sent, while the cache has the old negated values.
+const NEGATED_IN_CACHE: [&str; 1] = ["capital_expenditures"];
+
 /// The cash flow case for an income case's symbol and period. The fork reads the income
-/// statement's D&A from the cash flow statement's data ID and negates it, so it is the cash
-/// flow case's expected D&A, negated: the cached figure, or the case's change where the cache
-/// has none.
+/// statement's D&A from the cash flow statement's data ID as sent, so it is the cash flow
+/// case's expected D&A: the cached figure, or the case's change where the cache has none.
 fn cash_flow_case(case: &Case) -> &'static Case {
     match (case.symbol, case.period) {
         ("GOOG", Period::Annual) => &goog::CASH_FLOW_ANNUAL,
@@ -114,7 +117,7 @@ fn cash_flow_case(case: &Case) -> &'static Case {
     }
 }
 
-/// Replaces each income row's cached D&A with the cash flow case's D&A, negated.
+/// Replaces each income row's cached D&A with the cash flow case's D&A.
 fn set_income_da_from_cash_flow(case: &Case, rows: &mut [(String, Values)]) {
     let field = "depreciation_and_amortization";
     let cash_flow_rows = expected_rows(cash_flow_case(case));
@@ -125,7 +128,7 @@ fn set_income_da_from_cash_flow(case: &Case, rows: &mut [(String, Values)]) {
             .find(|(cash_flow_period, _)| cash_flow_period == period)
             .and_then(|(_, cash_flow_values)| cash_flow_values.get(field));
         if let Some(value) = cash_flow_da {
-            values.insert(field.to_owned(), negated(value));
+            values.insert(field.to_owned(), value.clone());
         }
     }
 }
@@ -155,6 +158,13 @@ fn expected_rows(case: &Case) -> Vec<(String, Values)> {
             let mut values = values(row);
             if case.statement == Statement::Income {
                 for field in NEGATIVE_EXPENSES {
+                    if let Some(value) = values.get_mut(field) {
+                        *value = negated(value);
+                    }
+                }
+            }
+            if case.statement == Statement::CashFlow {
+                for field in NEGATED_IN_CACHE {
                     if let Some(value) = values.get_mut(field) {
                         *value = negated(value);
                     }
