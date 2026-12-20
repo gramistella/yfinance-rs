@@ -466,7 +466,7 @@ impl QuoteCurrencyUnits {
             .ok_or_else(|| {
                 self.quote_failure
                     .as_deref()
-                    .unwrap_or("currency unresolved")
+                    .unwrap_or("the quote has no currency")
             })
     }
 }
