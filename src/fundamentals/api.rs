@@ -634,6 +634,14 @@ fn assign_income_statement_money(
         income::TAX_EFFECT_OF_UNUSUAL_ITEMS => {
             row.tax_effect_of_unusual_items = money.map(Into::into)
         }
+        income::IRREGULAR_INCOME_EXPENSES => row.irregular_income_expenses = money.map(Into::into),
+        income::NET_INVESTMENT_INCOME => row.net_investment_income = money.map(Into::into),
+        income::DIVIDEND_AND_INVESTMENT_INCOME => {
+            row.dividend_and_investment_income = money.map(Into::into);
+        }
+        income::INCOME_FROM_ASSOCIATES_AND_JOINT_VENTURES => {
+            row.income_from_associates_and_joint_ventures = money.map(Into::into);
+        }
         // Interest expense is `InterestExpenseNetOfCapitalizedInterest` when Yahoo sends it,
         // otherwise `InterestExpenseCostOfRevenue`, which banks report instead. The items arrive
         // in any order.
@@ -850,6 +858,18 @@ fn assign_cashflow_money(row: &mut CashflowRow, series: TimeseriesType, money: O
         }
         cashflow::CHANGE_IN_WORKING_CAPITAL => {
             row.change_in_working_capital = money.map(Into::into)
+        }
+        cashflow::NET_INVESTMENT_INCOME_ADJUSTMENT => {
+            row.net_investment_income_adjustment = money.map(Into::into);
+        }
+        cashflow::DIVIDEND_AND_INTEREST_INCOME_ADJUSTMENT => {
+            row.dividend_and_interest_income_adjustment = money.map(Into::into);
+        }
+        cashflow::ASSOCIATES_AND_JOINT_VENTURES_ADJUSTMENT => {
+            row.associates_and_joint_ventures_adjustment = money.map(Into::into);
+        }
+        cashflow::FOREIGN_EXCHANGE_GAIN_LOSS_ADJUSTMENT => {
+            row.foreign_exchange_gain_loss_adjustment = money.map(Into::into);
         }
         cashflow::INCOME_TAXES_PAID => row.income_taxes_paid = money.map(Into::into),
         cashflow::DILUTED_AFFO => {

@@ -184,11 +184,12 @@ fn mock_exact_types<'a>(server: &'a MockServer, symbol: &str, types: &str) -> ht
     })
 }
 
-const INCOME_DATA_IDS: &str = "EQT07,EQ8Y4,EQ46Q,EQIEA,EQQWX,EQ7WE,EQVHZ,EQGH5,EQUVT,EQHQA,EQAKX,EQNHK,EQC28,EQDM0,EQYDI,EQ41Y,EQ2LG,EQWH1,EQYWG,EQTCY,EQFK8,EQAFC,EQ4ZG";
+const INCOME_DATA_IDS: &str = "EQT07,EQ8Y4,EQ46Q,EQIEA,EQQWX,EQ7WE,EQVHZ,EQGH5,EQUVT,EQHQA,EQAKX,EQNHK,EQO2Y,EQYSV,EQF0Z,EQZU4,EQC28,EQDM0,EQYDI,EQ41Y,EQ2LG,EQWH1,EQYWG,EQTCY,EQFK8,EQAFC,EQ4ZG";
 const BALANCE_DATA_IDS: &str = "EQYZU,EQRG7,EQTCA,EQ1HC,EQVX1,EQWXW,EQW4W,EQJGY,EQIPG,EQRIO,EQCAM,EQGNO,EQVQ9,EQHUP,EQ7Y2,EQF4K,EQNFD,EQ4VM,EQBSX,EQ01L,EQ20R,EQZSD,EQDS8,EQ4YW,EQGV8,EQ5MV,EQOUC,EQDDR,EQHP2,EQH7L,EQMWL,EQ253,EQ7H7,EQA37,EQ15C,EQ07R,EQ5WT,EQH7Q,EQIZJ,EQYA3";
 /// The cash flow statement's data IDs that the income statement doesn't read: net income
 /// (EQ7WE), D&A (EQ41Y) and stock-based compensation (EQ2LG) are in `INCOME_DATA_IDS`.
-const CASHFLOW_ONLY_DATA_IDS: &str = "EQ9RO,EQUZ0,EQJ61,EQQUA,EQB2X,EQXNQ,EQ2GM,EQX6C,EQR84";
+const CASHFLOW_ONLY_DATA_IDS: &str =
+    "EQ9RO,EQUZ0,EQJ61,EQQUA,EQB2X,EQXNQ,EQDIO,EQKUL,EQNTP,EQ7WB,EQ2GM,EQX6C,EQR84";
 
 /// The `type` value of a request for `data_ids` of a period suffix, such as `12M`.
 fn requested_types(data_ids: &[&str], suffix: &str) -> String {
@@ -490,6 +491,10 @@ async fn income_statement_maps_each_type_to_its_paft_field() {
         ("EQFK8_12M", &[(date, 19)]),
         ("EQGH5_12M", &[(date, 20)]),
         ("EQUVT_12M", &[(date, 21)]),
+        ("EQO2Y_12M", &[(date, -22)]),
+        ("EQYSV_12M", &[(date, 23)]),
+        ("EQF0Z_12M", &[(date, 24)]),
+        ("EQZU4_12M", &[(date, 25)]),
     ]);
 
     let rows = annual_income(&server, "INCOME", &body).await;
@@ -524,6 +529,14 @@ async fn income_statement_maps_each_type_to_its_paft_field() {
         Some(usd(20).into())
     );
     assert_eq!(row.net_income_common_stockholders, Some(usd(21).into()));
+    // The irregular items keep Yahoo's sign: an expense is negative.
+    assert_eq!(row.irregular_income_expenses, Some(usd(-22).into()));
+    assert_eq!(row.net_investment_income, Some(usd(23).into()));
+    assert_eq!(row.dividend_and_investment_income, Some(usd(24).into()));
+    assert_eq!(
+        row.income_from_associates_and_joint_ventures,
+        Some(usd(25).into())
+    );
 }
 
 #[tokio::test]
@@ -906,6 +919,10 @@ async fn cashflow_maps_each_type_to_its_paft_field() {
         ("EQ2GM_12M", &[(date, -9)]),
         ("EQX6C_12M", &[(date, 10)]),
         ("EQJ61_12M", &[(date, -11)]),
+        ("EQDIO_12M", &[(date, -12)]),
+        ("EQKUL_12M", &[(date, -13)]),
+        ("EQNTP_12M", &[(date, -14)]),
+        ("EQ7WB_12M", &[(date, 15)]),
     ]);
 
     let rows = annual_cashflow(&server, "CASHFLOW", &body).await;
@@ -926,6 +943,20 @@ async fn cashflow_maps_each_type_to_its_paft_field() {
     );
     // Yahoo sends cash paid for acquisitions as a negative outflow; the fork passes it through.
     assert_eq!(row.purchase_of_business, Some(usd(-11).into()));
+    // A gain is negative: it is reversed out of operating cash flow.
+    assert_eq!(row.net_investment_income_adjustment, Some(usd(-12).into()));
+    assert_eq!(
+        row.dividend_and_interest_income_adjustment,
+        Some(usd(-13).into())
+    );
+    assert_eq!(
+        row.associates_and_joint_ventures_adjustment,
+        Some(usd(-14).into())
+    );
+    assert_eq!(
+        row.foreign_exchange_gain_loss_adjustment,
+        Some(usd(15).into())
+    );
 }
 
 #[tokio::test]

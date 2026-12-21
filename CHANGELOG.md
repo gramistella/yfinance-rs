@@ -6,6 +6,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Statements fill eight more line items for annual, quarterly and TTM periods,
+  in the same request as the others. Income statement:
+  `irregular_income_expenses` (EQO2Y, a gain positive and an expense negative),
+  `net_investment_income` (EQYSV), `dividend_and_investment_income` (EQF0Z, a
+  child of EQYSV) and `income_from_associates_and_joint_ventures` (EQZU4, a
+  child of EQYSV in template N and a top-level line in templates B and I), income
+  positive. Cash flow: `net_investment_income_adjustment` (EQDIO, a gain
+  negative because it is reversed out of operating cash flow) and its children
+  `dividend_and_interest_income_adjustment` (EQKUL),
+  `associates_and_joint_ventures_adjustment` (EQNTP) and
+  `foreign_exchange_gain_loss_adjustment` (EQ7WB). Values keep the sign Yahoo
+  sends. The line item types are re-exported from the crate root. Existing
+  fields, including `total_unusual_items`, `tax_effect_of_unusual_items` and
+  `stock_based_compensation`, are filled as before.
+
 ### Changed
 
 - A quote without a `currency` code fails with `invalid snapshot currency: the

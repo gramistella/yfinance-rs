@@ -52,6 +52,20 @@ pub(super) mod income {
     /// `TaxEffectOfUnusualItems`.
     pub(in crate::fundamentals) const TAX_EFFECT_OF_UNUSUAL_ITEMS: TimeseriesType =
         TimeseriesType("EQNHK");
+    /// `IrregularIncomeExpenses`, a gain positive and an expense negative as Yahoo sends it.
+    pub(in crate::fundamentals) const IRREGULAR_INCOME_EXPENSES: TimeseriesType =
+        TimeseriesType("EQO2Y");
+    /// `NetInvestmentIncome`, income positive. Its children are `DividendAndInvestmentIncome`
+    /// and, in template N, `IncomeFromAssociatesJointVenturesAndOtherParticipatingInterests`.
+    pub(in crate::fundamentals) const NET_INVESTMENT_INCOME: TimeseriesType =
+        TimeseriesType("EQYSV");
+    /// `DividendAndInvestmentIncome`, income positive, a child of `NetInvestmentIncome`.
+    pub(in crate::fundamentals) const DIVIDEND_AND_INVESTMENT_INCOME: TimeseriesType =
+        TimeseriesType("EQF0Z");
+    /// `IncomeFromAssociatesJointVenturesAndOtherParticipatingInterests`, income positive. A
+    /// child of `NetInvestmentIncome` in template N and a top-level line in templates B and I.
+    pub(in crate::fundamentals) const INCOME_FROM_ASSOCIATES_AND_JOINT_VENTURES: TimeseriesType =
+        TimeseriesType("EQZU4");
     /// `InterestExpenseNetOfCapitalizedInterest`, negative as Yahoo sends it. Banks have no
     /// rows.
     pub(in crate::fundamentals) const INTEREST_EXPENSE: TimeseriesType = TimeseriesType("EQC28");
@@ -85,7 +99,7 @@ pub(super) mod income {
     pub(in crate::fundamentals) const DILUTED_AVERAGE_SHARES: TimeseriesType =
         TimeseriesType("EQAFC");
 
-    pub(in crate::fundamentals) const MONETARY: [TimeseriesType; 21] = [
+    pub(in crate::fundamentals) const MONETARY: [TimeseriesType; 25] = [
         TOTAL_REVENUE,
         COST_OF_REVENUE,
         GROSS_PROFIT,
@@ -98,6 +112,10 @@ pub(super) mod income {
         NORMALIZED_INCOME,
         TOTAL_UNUSUAL_ITEMS,
         TAX_EFFECT_OF_UNUSUAL_ITEMS,
+        IRREGULAR_INCOME_EXPENSES,
+        NET_INVESTMENT_INCOME,
+        DIVIDEND_AND_INVESTMENT_INCOME,
+        INCOME_FROM_ASSOCIATES_AND_JOINT_VENTURES,
         INTEREST_EXPENSE,
         INTEREST_EXPENSE_COST_OF_REVENUE,
         TAX_PROVISION,
@@ -266,6 +284,21 @@ pub(super) mod cashflow {
     /// `ChangesInOperatingCapital`.
     pub(in crate::fundamentals) const CHANGE_IN_WORKING_CAPITAL: TimeseriesType =
         TimeseriesType("EQXNQ");
+    /// `NetInvestmentIncomeLossNonCashAdjustment`, a gain negative because it is reversed out of
+    /// operating cash flow, as Yahoo sends it.
+    pub(in crate::fundamentals) const NET_INVESTMENT_INCOME_ADJUSTMENT: TimeseriesType =
+        TimeseriesType("EQDIO");
+    /// `DividendAndInterestIncomeNonCashAdjustment`, a child of `NetInvestmentIncome...`
+    /// (EQDIO).
+    pub(in crate::fundamentals) const DIVIDEND_AND_INTEREST_INCOME_ADJUSTMENT: TimeseriesType =
+        TimeseriesType("EQKUL");
+    /// `ShareOfProfitLossFromAssociatesJointVenturesAndOtherEquityInvestmentsNonCashAdjustment`,
+    /// a child of EQDIO.
+    pub(in crate::fundamentals) const ASSOCIATES_AND_JOINT_VENTURES_ADJUSTMENT: TimeseriesType =
+        TimeseriesType("EQNTP");
+    /// `NetForeignExchangeGainLossNonCashAdjustment`, a child of EQDIO.
+    pub(in crate::fundamentals) const FOREIGN_EXCHANGE_GAIN_LOSS_ADJUSTMENT: TimeseriesType =
+        TimeseriesType("EQ7WB");
 
     /// `IncomeTaxPaidSupplemental`, negative for tax paid as Yahoo sends it.
     pub(in crate::fundamentals) const INCOME_TAXES_PAID: TimeseriesType = TimeseriesType("EQ2GM");
@@ -275,7 +308,7 @@ pub(super) mod cashflow {
     pub(in crate::fundamentals) const DILUTED_AFFO_PER_SHARE: TimeseriesType =
         TimeseriesType("EQR84");
 
-    pub(in crate::fundamentals) const MONETARY: [TimeseriesType; 11] = [
+    pub(in crate::fundamentals) const MONETARY: [TimeseriesType; 15] = [
         OPERATING_CASH_FLOW,
         CAPITAL_EXPENDITURE_CALCULATED,
         PURCHASE_OF_BUSINESS,
@@ -285,6 +318,10 @@ pub(super) mod cashflow {
         STOCK_BASED_COMPENSATION,
         REPURCHASE_OF_CAPITAL_STOCK,
         CHANGE_IN_WORKING_CAPITAL,
+        NET_INVESTMENT_INCOME_ADJUSTMENT,
+        DIVIDEND_AND_INTEREST_INCOME_ADJUSTMENT,
+        ASSOCIATES_AND_JOINT_VENTURES_ADJUSTMENT,
+        FOREIGN_EXCHANGE_GAIN_LOSS_ADJUSTMENT,
         INCOME_TAXES_PAID,
         DILUTED_AFFO,
     ];
